@@ -1317,6 +1317,7 @@ function mark(kind){
   else if(liveSelection&&!liveSelection.isCollapsed&&liveSelection.rangeCount)range=liveSelection.getRangeAt(0).cloneRange();
  }catch(e){}
  if(!range||range.collapsed){alert('Select the text you want to format first.');return;}
+ const originalSelectedText=range.toString();
  const allowed='#noiTranslit,#noiSynonyms,#noiTranslation,#noiPurport,#bgView .bg-content,#bgView .bg-purport';
  const startEl=range.startContainer.nodeType===1?range.startContainer:range.startContainer.parentElement;
  const endEl=range.endContainer.nodeType===1?range.endContainer:range.endContainer.parentElement;
@@ -1357,7 +1358,7 @@ function mark(kind){
    applied=true;
   });
   if(!applied){alert('No text was changed. Please select the passage again.');return;}
-  selectedPassageText=range.toString();
+  selectedPassageText=originalSelectedText;
   selectedPassageRange=null;
   if(liveSelection)liveSelection.removeAllRanges();
   const toolbar=document.getElementById('selectionAction');
