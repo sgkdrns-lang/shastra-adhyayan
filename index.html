@@ -1907,8 +1907,17 @@ function openInfoPanel(kind){
   title.textContent='About Śāstra Adhyayan';
   body.innerHTML='<p>Śāstra Adhyayan is your personal scripture study workspace for reading, organizing and revisiting scriptural passages.</p><p>Your current scripture library and saved passages are stored in this browser.</p>';
  }else if(kind==='login'){
-  title.textContent='Login';
-  body.innerHTML='<p>Online account sign-in is not connected in this personal version yet.</p>';
+  title.textContent='Śāstra Adhyayan Account';
+  body.innerHTML=`<div id="saAuthStatus" class="mini" role="status">Checking account status…</div>
+   <form id="saLoginForm" onsubmit="saHandleLogin(event)" style="display:grid;gap:10px;margin-top:12px">
+    <label>Email address<input id="saLoginEmail" type="email" autocomplete="username" required style="display:block;width:100%;margin-top:5px;padding:10px;border:1px solid var(--line);border-radius:8px"></label>
+    <label>Password<input id="saLoginPassword" type="password" autocomplete="current-password" required style="display:block;width:100%;margin-top:5px;padding:10px;border:1px solid var(--line);border-radius:8px"></label>
+    <button type="submit" class="settings-reset" id="saLoginSubmit">Sign in</button>
+   </form>
+   <button type="button" class="settings-reset" style="margin-top:8px" onclick="saHandlePasswordReset()">Forgot password?</button>
+   <button type="button" id="saLogoutButton" class="settings-reset" style="display:none;margin-top:8px" onclick="saHandleLogout()">Sign out</button>
+   <p class="mini" style="margin-top:12px">Access is invitation-only. New accounts can only be created by an administrator-approved invitation.</p>`;
+  if(window.saRefreshAuthUI)window.saRefreshAuthUI();
  }else{
   title.textContent='Settings';
   const current=Number(localStorage.getItem('readerFontSize')||17);
@@ -5121,6 +5130,125 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
  #noiView .noi-versehead #noiNextText{left:46px!important}
 }
 </style>
+<script type="module">
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.89.0';
+const SA_SUPABASE_URL = 'https://ctyexlnccxbhrjezlcfa.supabase.co';
+const SA_SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_xMhHWkNhmbVBU_NAF7P-fQ_xJjTxbzt';
+const saSupabase = createClient(SA_SUPABASE_URL, SA_SUPABASE_PUBLISHABLE_KEY, {
+  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+});
+window.saSupabase = saSupabase;
+function setStatus(message, isError=false) {
+  const el=document.getElementById('saAuthStatus');
+  if(el){el.textContent=message;el.style.color=isError?'#b42318':'';}
+}
+window.saRefreshAuthUI = async function(){
+  const {data:{session}}=await saSupabase.auth.getSession();
+  const form=document.getElementById('saLoginForm');
+  const logout=document.getElementById('saLogoutButton');
+  const email=document.getElementById('saLoginEmail');
+  const pass=document.getElementById('saLoginPassword');
+  const submit=document.getElementById('saLoginSubmit');
+  if(session){
+    setStatus('Signed in as '+(session.user.email||'your account'));
+    if(form)form.style.display='none'; if(logout)logout.style.display='block';
+    if(email)email.value=''; if(pass)pass.value='';
+  }else{
+    setStatus('Please sign in with an approved account.');
+    if(form)form.style.display='grid'; if(logout)logout.style.display='none';
+    if(submit)submit.disabled=false;
+  }
+};
+window.saHandleLogin=async function(event){
+  event.preventDefault();
+  const email=document.getElementById('saLoginEmail')?.value.trim();
+  const password=document.getElementById('saLoginPassword')?.value;
+  const submit=document.getElementById('saLoginSubmit');
+  if(submit){submit.disabled=true;submit.textContent='Signing in…';}
+  setStatus('Signing in…');
+  const {error}=await saSupabase.auth.signInWithPassword({email,password});
+  if(error){setStatus(error.message,true);if(submit){submit.disabled=false;submit.textContent='Sign in';}return;}
+  await window.saRefreshAuthUI();
+  if(submit){submit.disabled=false;submit.textContent='Sign in';}
+};
+window.saHandleLogout=async function(){
+  setStatus('Signing out…');
+  const {error}=await saSupabase.auth.signOut();
+  if(error){setStatus(error.message,true);return;}
+  await window.saRefreshAuthUI();
+};
+window.saHandlePasswordReset=async function(){
+  const email=document.getElementById('saLoginEmail')?.value.trim();
+  if(!email){setStatus('Enter your email address first, then select Forgot password.',true);return;}
+  setStatus('Sending password reset email…');
+  const {error}=await saSupabase.auth.resetPasswordForEmail(email,{redirectTo:location.href.split('#')[0]});
+  setStatus(error?error.message:'If this email belongs to an approved account, a password reset link has been sent.',!!error);
+};
+// Cloud backup for app-owned localStorage. Local data remains available offline.
+const SA_SYNC_PREFIX = 'saCloudSync';
+const saSyncConflicts = new Set();
+let saSyncUserId = null;
+let saSyncReady = false;
+let saSyncTimer = null;
+function saIsAppStorageKey(key){
+  if(!key || key.startsWith(SA_SYNC_PREFIX) || key.startsWith('sb-') || key.startsWith('supabase.')) return false;
+  return /^(bgHeadings|bgSections_|noiCaptures|noiHeadings|noiSections|readerFontFamily|readerFontSize|readerLineHeight|readerParagraphGap|sa[A-Z0-9_]|scriptureBookOrder)/.test(key);
+}
+function saReadStorageValue(raw){try{return JSON.parse(raw);}catch(_){return raw;}}
+function saCanonical(value){try{return JSON.stringify(value);}catch(_){return String(value);}}
+async function saCloudUpsert(key, value){
+  if(!saSyncUserId || saSyncConflicts.has(key)) return;
+  const {error}=await saSupabase.from('user_app_data').upsert({user_id:saSyncUserId,data_key:key,data_value:value},{onConflict:'user_id,data_key'});
+  if(error) throw error;
+}
+async function saStartCloudSync(user){
+  if(!user?.id) return;
+  saSyncUserId=user.id; saSyncReady=false; saSyncConflicts.clear();
+  setStatus('Signed in. Checking your saved study data…');
+  const {data:remoteRows,error}=await saSupabase.from('user_app_data').select('data_key,data_value').eq('user_id',user.id);
+  if(error){setStatus('Signed in, but cloud data could not be loaded: '+error.message,true);return;}
+  const remote=new Map((remoteRows||[]).map(row=>[row.data_key,row.data_value]));
+  const localKeys=[];
+  for(let i=0;i<localStorage.length;i++){const key=localStorage.key(i);if(saIsAppStorageKey(key))localKeys.push(key);}
+  const localSet=new Set(localKeys);
+  let uploaded=0, downloaded=0, conflicts=0;
+  // Upload only keys absent from cloud. Never overwrite existing cloud rows during first reconciliation.
+  for(const key of localKeys){
+    const localValue=saReadStorageValue(localStorage.getItem(key));
+    if(!remote.has(key)){try{await saCloudUpsert(key,localValue);uploaded++;}catch(e){setStatus('Cloud backup paused for '+key+': '+e.message,true);return;}}
+    else if(saCanonical(localValue)!==saCanonical(remote.get(key))){saSyncConflicts.add(key);conflicts++;}
+  }
+  // Restore cloud-only keys without replacing anything already saved on this device.
+  for(const [key,value] of remote){
+    if(!saIsAppStorageKey(key)) continue;
+    if(!localSet.has(key)){localStorage.setItem(key,JSON.stringify(value));downloaded++;}
+  }
+  saSyncReady=true;
+  const msg=conflicts
+    ? `Cloud sync active. ${uploaded} new item(s) backed up, ${downloaded} restored. ${conflicts} item(s) differ on this device and in cloud; both versions have been left untouched.`
+    : `Cloud sync active. ${uploaded} item(s) backed up and ${downloaded} restored. Your study data remains available offline.`;
+  setStatus(msg,!!conflicts);
+}
+function saQueueCloudSave(key,value){
+  if(!saSyncReady || !saSyncUserId || !saIsAppStorageKey(key) || saSyncConflicts.has(key)) return;
+  clearTimeout(saSyncTimer);
+  saSyncTimer=setTimeout(()=>saCloudUpsert(key,saReadStorageValue(value)).catch(e=>setStatus('Cloud save failed: '+e.message,true)),700);
+}
+// Catch same-tab writes made by the existing app without rewriting its storage code.
+const saNativeSetItem=Storage.prototype.setItem;
+Storage.prototype.setItem=function(key,value){
+  const result=saNativeSetItem.call(this,key,value);
+  if(this===window.localStorage) saQueueCloudSave(String(key),String(value));
+  return result;
+};
+saSupabase.auth.onAuthStateChange((event,session)=>{
+  window.saRefreshAuthUI();
+  if((event==='SIGNED_IN' || event==='INITIAL_SESSION') && session?.user) saStartCloudSync(session.user);
+  if(event==='SIGNED_OUT'){saSyncReady=false;saSyncUserId=null;saSyncConflicts.clear();}
+});
+
+window.addEventListener('DOMContentLoaded',()=>window.saRefreshAuthUI());
+</script>
 </body></html>
 
 
