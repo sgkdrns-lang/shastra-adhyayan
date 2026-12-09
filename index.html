@@ -1048,7 +1048,6 @@ function renderVerse(){
  const sectionLabels=getCurrentSectionLabels(v.number).map(x=>[x.section,...(x.subsections||[])].join(' · '));
  const repeatsSection=sectionLabels.some(x=>x.trim().toLowerCase()===customHeading.trim().toLowerCase());
  document.getElementById('noiCustomHeading').textContent=customHeading&&!repeatsSection?'— '+customHeading:'';
- document.getElementById('noiHeadingButton').textContent='✎';
  document.getElementById('noiTranslit').textContent=v.transliteration;
  document.getElementById('noiSynonyms').textContent=v.synonyms;
  document.getElementById('noiTranslation').textContent=v.translation;
@@ -1167,6 +1166,7 @@ function saveSection(){
 }
 function renderSections(){
  const el=document.getElementById('noiSectionsList');
+ if(!el||document.querySelector('.chapter-contents-panel.sa-dynamic-contents'))return;
  if(!noiSections.length){
   el.innerHTML='<div class="noi-section-row"><strong>No sections added yet</strong><small>Use “Add section / subsection” to organise the texts.</small></div>';
   return;
@@ -2492,7 +2492,7 @@ function saExec(command,value){document.getElementById('saEditorContent')?.focus
 function saInsertTable(){const rows=prompt('Number of rows:', '2'),cols=prompt('Number of columns:','2');if(!rows||!cols)return;let h='<table style="border-collapse:collapse;width:100%" border="1">';for(let r=0;r<Math.min(20,Math.max(1,+rows));r++){h+='<tr>';for(let c=0;c<Math.min(10,Math.max(1,+cols));c++)h+='<td style="padding:6px">&nbsp;</td>';h+='</tr>';}h+='</table><p></p>';saExec('insertHTML',h);}
 function saOpenEditor(title,key,element){
  saEditorState={key,element};document.getElementById('saEditorTitle').textContent='Edit '+title;
- const saved=localStorage.getItem(key),isShloka=/shloka|śloka|translit/i.test(String(title||''));document.getElementById('saEditorContent').innerHTML=isShloka&&element?(element.innerHTML):(saved!==null?saved:(element?.innerHTML||''));
+ const saved=localStorage.getItem(key),isShloka=key.startsWith('saEdit_noi_')||/shloka|śloka|translit/i.test(String(title||''));document.getElementById('saEditorContent').innerHTML=isShloka&&element?(element.innerHTML):(saved!==null?saved:(element?.innerHTML||''));
  document.getElementById('saEditorBackdrop').classList.add('show');
 }
 function saCloseEditor(){document.getElementById('saEditorBackdrop').classList.remove('show');saEditorState=null;}
@@ -4757,7 +4757,7 @@ window.saSbOverviewReady=true;
   const host=$('#noiView:not([hidden])')||$('#bgView:not([hidden])')||$('.main');
   let ref='';
   if(book==='bg')ref=$('#bg-verse-reference')?.textContent||$('.bg-verse-nav h3',host)?.textContent||'';
-  else if(book==='noi')ref=$('#noiTextNumber')?.textContent||$('#noiVerseMeta')?.textContent||'';
+  else if(book==='noi')ref=noiData[noiIndex]?.reference||'';
   else ref=$('.bg-verse-nav h3',host)?.textContent||$('.bg-chapter-heading h2',host)?.textContent||'';
   ref=ref.trim().replace(/\s+—\s+.*/, '');
   if(!ref){const h=$('.versehead h2',host)||$('.versehead h3',host);ref=h?.textContent?.trim()||'entry-'+(window.importedVerseIndex??window.noiIndex??window.bgIndex??0);}
@@ -4779,7 +4779,10 @@ window.saSbOverviewReady=true;
   const pop=document.createElement('span');pop.className='sa-unified-menu-popup';pop.hidden=true;pop.setAttribute('role','menu');
   const action=(name,glyph,fn)=>{const b=document.createElement('button');b.type='button';b.setAttribute('role','menuitem');b.innerHTML='<span class="sa-menu-icon" aria-hidden="true">'+glyph+'</span><span>'+name+'</span>';b.addEventListener('click',e=>{e.stopPropagation();closeMenus();fn()});pop.appendChild(b)};
   action('Copy','⧉',()=>copyNode(copyEl||el));
-  action('Edit','✎',()=>editNode(el,label,key));
+  action('Edit','✎',()=>{
+   const editKey=el.closest('#noiView')?'saEdit_noi_'+noiData[noiIndex].number+'_'+el.id:key;
+   editNode(el,label,editKey);
+  });
   if(withTitle)action('Title','T',()=>editVerseTitle());
   trigger.addEventListener('click',e=>{e.stopPropagation();const opening=pop.hidden;closeMenus(pop);pop.hidden=!opening;trigger.setAttribute('aria-expanded',String(opening));});
   wrap.append(trigger,pop);row.appendChild(wrap);
@@ -5017,7 +5020,12 @@ window.saSbOverviewReady=true;
       normalizeDom(editor);
       const markup=editor.innerHTML.normalize('NFC');
       localStorage.setItem(saEditorState.key,markup);
-      if(saEditorState.element)saEditorState.element.innerHTML=markup;
+      const {key,element}=saEditorState;
+      if(key.startsWith('saEdit_noi_')){
+        if(activeBookId==='noi')renderVerse();
+      }else if(element){
+        element.innerHTML=markup;
+      }
       window.saCloseEditor();
     };
   }
@@ -5417,7 +5425,7 @@ window.addEventListener('DOMContentLoaded',()=>window.saRefreshAuthUI());
  'use strict';
  function plain(value){
   const box=document.createElement('div');
-  box.innerHTML=String(value??'');
+  box.innerHTML=String(value??'').replace(/<br\s*\/?>|<\/(?:p|div|li|blockquote)>/gi,'$& ');
   return String(box.textContent||box.innerText||'').normalize('NFC').replace(/\u00a0/g,' ').replace(/\s+/g,' ').trim();
  }
  function overlayBelongsToAnotherVerse(savedText,field,currentNumber){
