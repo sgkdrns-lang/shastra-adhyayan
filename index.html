@@ -4679,12 +4679,16 @@ window.saSbOverviewReady=true;
   displayTitle(ctx);
  }
  function displayTitle(ctx){
-  const titles=readTitles(ctx),title=titles[ctx.ref]||'';
+  const titles=readTitles(ctx),title=String(titles[ctx.ref]||'').trim();
   const heading=(ctx.book==='bg'?$('.bg-verse-nav h3',ctx.host):ctx.book==='noi'?$('#noiTextNumber',ctx.host):$('.bg-verse-nav h3',ctx.host)||$('.versehead h2',ctx.host));
   if(!heading)return;
   let node=$('.sa-custom-verse-title',heading);
   if(!node){node=document.createElement('span');node.className='sa-custom-verse-title';heading.appendChild(node)}
-  node.textContent=title?' - '+title:'';
+  // Some scripture renderers already include the saved custom title.
+  // Append it only when it is not already present in the heading.
+  const headingText=String(heading.textContent||'').replace(/\s+/g,' ').trim();
+  const alreadyRendered=!!title && (headingText===title || headingText.endsWith(' — '+title) || headingText.endsWith(' - '+title));
+  node.textContent=title&&!alreadyRendered?' - '+title:'';
   node.style.cssText='display:inline;color:var(--green);font:italic 0.82em Georgia,serif;margin-left:0.18em;white-space:normal';
  }
  function removeLegacyControls(host){$$('.bg-copy-btn,.inline-copy,.sa-edit-inline',host).forEach(x=>x.remove());}
