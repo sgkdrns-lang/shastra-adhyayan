@@ -2505,7 +2505,7 @@ function saAddEditButton(el,title,key){
  if(!el||el.dataset.saEditAdded)return;el.dataset.saEditAdded='1';
  const b=document.createElement('button');b.type='button';b.className='sa-edit-inline';b.textContent='✎ Edit';b.title='Edit '+title;
  b.addEventListener('click',()=>saOpenEditor(title,key,el));el.parentNode.insertBefore(b,el);
- const saved=localStorage.getItem(key);if(saved!==null)el.innerHTML=saved;
+ const saved=localStorage.getItem(key);if(saved!==null&&!/^saEdit_noi_/.test(key))el.innerHTML=saved; // NOI overlays are validated centrally before use.
 }
 function saEnhanceReaderEditors(){
  const bg=document.getElementById('bgView'),noi=document.getElementById('noiView');
@@ -5412,6 +5412,53 @@ window.addEventListener('DOMContentLoaded',()=>window.saRefreshAuthUI());
 }
 </style>
 
+<script id="sa-noi-authoritative-render-fix">
+(function(){
+ 'use strict';
+ function plain(value){
+  const box=document.createElement('div');
+  box.innerHTML=String(value??'');
+  return String(box.textContent||box.innerText||'').normalize('NFC').replace(/\u00a0/g,' ').replace(/\s+/g,' ').trim();
+ }
+ function overlayBelongsToAnotherVerse(savedText,field,currentNumber){
+  return noiData.some(other=>{
+   if(Number(other.number)===Number(currentNumber))return false;
+   const original=Array.isArray(other[field])?other[field].join(' '):other[field];
+   return plain(original)===savedText;
+  });
+ }
+ // Only restore a saved NOI edit when it is not another verse's original text.
+ // This blocks legacy cross-verse contamination while retaining genuine edits.
+ window.saEnhanceReaderEditors=function(){
+  const host=document.getElementById('noiView');
+  if(!host||host.hidden||!Array.isArray(noiData))return;
+  const v=noiData[noiIndex];
+  if(!v)return;
+  [['noiTranslit','transliteration'],['noiSynonyms','synonyms'],['noiTranslation','translation'],['noiPurport','purport']].forEach(([id,field])=>{
+   const el=host.querySelector('#'+id);
+   const saved=localStorage.getItem('saEdit_noi_'+v.number+'_'+id);
+   if(!el||saved===null)return;
+   const savedText=plain(saved);
+   if(!savedText||overlayBelongsToAnotherVerse(savedText,field,v.number))return;
+   el.innerHTML=saved;
+  });
+ };
+ const prior=window.renderVerse;
+ if(typeof prior==='function'&&!prior.__saNoiAuthoritative){
+  const synced=function(){
+   const result=prior.apply(this,arguments);
+   // Render the sidebar from the exact same record used by the reader.
+   if(typeof renderSidebarNoi==='function')renderSidebarNoi();
+   const v=Array.isArray(noiData)?noiData[noiIndex]:null;
+   const heading=document.getElementById('noiTextNumber');
+   if(v&&heading)heading.textContent=v.reference||('NOI '+v.number);
+   return result;
+  };
+  synced.__saNoiAuthoritative=true;
+  window.renderVerse=synced;
+ }
+})();
+</script>
 </body></html>
 
 
