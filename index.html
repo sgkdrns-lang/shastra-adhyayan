@@ -1735,7 +1735,7 @@ function renderSidebarNoi(){
  const host=document.getElementById('sidebarNoiTexts');
  if(!host)return;
  const selectedNumber=Number(noiData[noiIndex]?.number);
- host.innerHTML=noiData.map((v,index)=>`<button type="button" class="${Number(v.number)===selectedNumber?'active':''}" data-noi-index="${index}">${esc(v.reference||('NOI '+v.number))}</button>`).join('');
+ host.innerHTML=noiData.map((v,index)=>`<button type="button" class="${Number(v.number)===selectedNumber?'active':''}" data-noi-index="${index}">${Number(v.number)}</button>`).join('');
  host.querySelectorAll('button[data-noi-index]').forEach(btn=>btn.addEventListener('click',e=>{
   e.preventDefault();e.stopPropagation();goVerse(Number(btn.dataset.noiIndex));
  }));
