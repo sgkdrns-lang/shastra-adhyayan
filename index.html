@@ -1208,17 +1208,33 @@ function getActiveCaptureContext(){
  const v=noiData[noiIndex];return v?{reference:`NOI ${v.number}`,verse:v}:null;
 }
 function captureSelectedText(){
- const sel=window.getSelection();
- if(sel && !sel.isCollapsed && sel.toString().length) selectedPassageText=sel.toString();
- if(!selectedPassageText)return;
- const ctx=getActiveCaptureContext();if(!ctx)return;
+ // Use the text and Range snapshot taken when the toolbar appeared. Clicking a
+ // toolbar button can change the browser's live selection in some browsers.
+ const live=window.getSelection();
+ if(live&&!live.isCollapsed&&live.toString().trim())selectedPassageText=live.toString().trim();
+ if(!selectedPassageText||!selectedPassageText.trim()){
+  alert('Select a passage in the scripture reader first, then choose + Theme.');
+  return;
+ }
+ const ctx=getActiveCaptureContext();
+ if(!ctx){
+  alert('Please open a scripture verse before adding a selected passage to Themes.');
+  return;
+ }
  captureMode='Selected Passage';
  document.querySelectorAll('.capture').forEach(x=>x.classList.toggle('chosen',x.textContent.includes('Selected Passage')));
- document.getElementById('captureHeading').value='';
- document.getElementById('capturePreview').textContent=`${ctx.reference} · Selected Passage: ${selectedPassageText.slice(0,180)}`;
- captureSelectedThemes=[];document.getElementById('captureThemeSearch').value='';
- document.getElementById('tagModal').classList.add('show');filterCaptureThemes();
- document.getElementById('selectionAction').classList.remove('show');
+ const heading=document.getElementById('captureHeading');
+ const preview=document.getElementById('capturePreview');
+ const search=document.getElementById('captureThemeSearch');
+ const modal=document.getElementById('tagModal');
+ if(heading)heading.value='';
+ if(preview)preview.textContent=`${ctx.reference} · Selected Passage: ${selectedPassageText.slice(0,180)}`;
+ captureSelectedThemes=[];
+ if(search)search.value='';
+ if(modal)modal.classList.add('show');
+ filterCaptureThemes();
+ const toolbar=document.getElementById('selectionAction');
+ if(toolbar)toolbar.classList.remove('show');
 }
 function saBuildCaptureParts(verse,mode,selectedText){
  const source=verse||{};
@@ -1292,27 +1308,65 @@ async function copyElementText(id){
 function copyPart(id){copyElementText(id);}
 function copyBgPart(id){copyElementText(id);}
 function mark(kind){
- const sel=window.getSelection();let range=null;
- try{if(selectedPassageRange)range=selectedPassageRange.cloneRange();else if(sel&&!sel.isCollapsed)range=sel.getRangeAt(0).cloneRange();}catch(e){}
+ // Scripture content is intentionally not contenteditable. execCommand('hiliteColor'/'underline')
+ // therefore does not reliably format it. Apply formatting directly to the saved Range instead.
+ const liveSelection=window.getSelection();
+ let range=null;
+ try{
+  if(selectedPassageRange&&!selectedPassageRange.collapsed)range=selectedPassageRange.cloneRange();
+  else if(liveSelection&&!liveSelection.isCollapsed&&liveSelection.rangeCount)range=liveSelection.getRangeAt(0).cloneRange();
+ }catch(e){}
  if(!range||range.collapsed){alert('Select the text you want to format first.');return;}
  const allowed='#noiTranslit,#noiSynonyms,#noiTranslation,#noiPurport,#bgView .bg-content,#bgView .bg-purport';
  const startEl=range.startContainer.nodeType===1?range.startContainer:range.startContainer.parentElement;
  const endEl=range.endContainer.nodeType===1?range.endContainer:range.endContainer.parentElement;
  const root=startEl?.closest(allowed);
  if(!root||!endEl||!root.contains(endEl)){alert('Please select text within one scripture section at a time.');return;}
+ const styles={
+  yellow:{backgroundColor:'#fff2a8'},
+  green:{backgroundColor:'#d9eee2'},
+  blue:{backgroundColor:'#dce9ff'},
+  underline:{textDecoration:'underline',textDecorationColor:'#3c7257',textDecorationThickness:'2px',textUnderlineOffset:'3px'}
+ };
+ const style=styles[kind];
+ if(!style){alert('Unknown formatting option.');return;}
  try{
-  sel.removeAllRanges();sel.addRange(range);
-  if(kind==='underline')document.execCommand('underline',false,null);
-  else{
-   const colors={yellow:'#fff2a8',green:'#d9eee2',blue:'#dce9ff'};
-   const color=colors[kind]||colors.yellow;
-   const ok=document.execCommand('hiliteColor',false,color);
-   if(!ok)document.execCommand('backColor',false,color);
+  const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+  const nodes=[];
+  while(walker.nextNode()){
+   const node=walker.currentNode;
+   if(!node.nodeValue||!node.nodeValue.length)continue;
+   try{if(range.intersectsNode(node))nodes.push(node);}catch(e){}
   }
+  if(!nodes.length){alert('The selected text could not be formatted. Please select it again.');return;}
+  let applied=false;
+  // Process from the end so splitting text nodes cannot disturb later offsets.
+  nodes.reverse().forEach(node=>{
+   let start=range.startContainer===node?range.startOffset:0;
+   let end=range.endContainer===node?range.endOffset:node.nodeValue.length;
+   start=Math.max(0,Math.min(start,node.nodeValue.length));
+   end=Math.max(start,Math.min(end,node.nodeValue.length));
+   if(end<=start)return;
+   const after=node.splitText(end);
+   const selected=node.splitText(start);
+   const span=document.createElement('span');
+   span.className='sa-scripture-annotation '+(kind==='underline'?'sa-underline-'+kind:'sa-highlight-'+kind);
+   Object.assign(span.style,style);
+   selected.parentNode.insertBefore(span,selected);
+   span.appendChild(selected);
+   applied=true;
+  });
+  if(!applied){alert('No text was changed. Please select the passage again.');return;}
+  selectedPassageText=range.toString();
   selectedPassageRange=null;
- }catch(e){alert('Could not apply formatting to that selection. Please select a shorter passage within one section.');}
+  if(liveSelection)liveSelection.removeAllRanges();
+  const toolbar=document.getElementById('selectionAction');
+  if(toolbar)toolbar.classList.remove('show');
+ }catch(e){
+  console.error('Scripture text formatting failed:',e);
+  alert('Could not apply formatting to that selection. Please select a shorter passage within one section.');
+ }
 }
-
 function applySavedBookOrder(){
  const list=document.querySelector('.booklist');if(!list)return;
  const saved=JSON.parse(localStorage.getItem('scriptureBookOrder')||'null');
