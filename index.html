@@ -1092,7 +1092,9 @@ document.getElementById('noiPurport').innerHTML=v.purport.map(renderNOIPurportPa
  document.getElementById('capturePreview').textContent=`NOI ${v.number} · ${captureMode}`;
 }
 function goVerse(i){
- noiIndex=Math.max(0,Math.min(noiData.length-1,Number(i)||0));
+ const requested=Number(i);
+ const safeIndex=Number.isInteger(requested)?requested:0;
+ noiIndex=Math.max(0,Math.min(noiData.length-1,safeIndex));
  activeBookId='noi';setBookPanelActive('noi');
  document.getElementById('bgView').hidden=true;document.getElementById('noiView').hidden=false;
  const right=document.querySelector('.rightcard:not(.noi-personal-study)');
@@ -1155,6 +1157,10 @@ function saveSection(){
 }
 function renderSections(){
  const el=document.getElementById('noiSectionsList');
+ // The universal Chapter Contents renderer owns the live right sidebar.
+ // This legacy renderer is retained only for the fallback markup; do not let
+ // it throw or overwrite the universal three-dot section-action menu.
+ if(!el||document.querySelector('.chapter-contents-panel.sa-dynamic-contents'))return;
  if(!noiSections.length){
   el.innerHTML='<div class="noi-section-row"><strong>No sections added yet</strong><small>Use “Add section / subsection” to organise the texts.</small></div>';
   return;
@@ -1719,14 +1725,22 @@ function openNoiPreface(){
 }
 
 function renderSidebarNoi(){
- // Sort the existing NOI records by their original numeric text number.
- noiData.sort((a,b)=>Number(a.number)-Number(b.number));
+ // Render each original NOI record once, in numeric order, without changing
+ // the source array or deriving its position from a presumed 1-based sequence.
  const host=document.getElementById('sidebarNoiTexts');
- host.innerHTML=noiData.map(v=>`<button type="button" class="${v.number===noiIndex+1?'active':''}" data-noi-index="${v.number-1}">${esc(v.reference||('NOI '+v.number))}</button>`).join('');
- host.querySelectorAll('button[data-noi-index]').forEach(btn=>btn.addEventListener('click',e=>{
-  e.preventDefault();e.stopPropagation();goVerse(Number(btn.dataset.noiIndex));
+ if(!host||!Array.isArray(noiData))return;
+ const ordered=noiData.map((verse,index)=>({verse,index})).sort((a,b)=>Number(a.verse.number)-Number(b.verse.number));
+ const selectedNumber=Number(noiData[noiIndex]?.number);
+ host.innerHTML=ordered.map(({verse,index})=>`<button type="button" class="${Number(verse.number)===selectedNumber?'active':''}" data-noi-number="${Number(verse.number)}" data-noi-index="${index}">${esc(verse.reference||('NOI '+verse.number))}</button>`).join('');
+ host.querySelectorAll('button[data-noi-number]').forEach(btn=>btn.addEventListener('click',e=>{
+  e.preventDefault();e.stopPropagation();goNOITextNumber(btn.dataset.noiNumber);
  }));
  const active=host.querySelector('button.active');active?.scrollIntoView({block:'nearest'});
+}
+function goNOITextNumber(number){
+ const index=noiData.findIndex(verse=>Number(verse.number)===Number(number));
+ if(index<0)return;
+ goVerse(index);
 }
 function openTheme(theme){
  const shell=document.querySelector('.shell');if(shell)shell.classList.add('theme-fullscreen');
