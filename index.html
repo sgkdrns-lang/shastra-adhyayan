@@ -4682,9 +4682,10 @@ window.saSbOverviewReady=true;
   const titles=readTitles(ctx),title=titles[ctx.ref]||'';
   const heading=(ctx.book==='bg'?$('.bg-verse-nav h3',ctx.host):ctx.book==='noi'?$('#noiTextNumber',ctx.host):$('.bg-verse-nav h3',ctx.host)||$('.versehead h2',ctx.host));
   if(!heading)return;
-  let node=$('.sa-custom-verse-title',heading.parentElement);
-  if(!node){node=document.createElement('span');node.className='sa-custom-verse-title';node.style.cssText='display:block;color:var(--green);font:italic 13px Georgia;margin-top:3px';heading.insertAdjacentElement('afterend',node)}
-  node.textContent=title;
+  let node=$('.sa-custom-verse-title',heading);
+  if(!node){node=document.createElement('span');node.className='sa-custom-verse-title';heading.appendChild(node)}
+  node.textContent=title?' - '+title:'';
+  node.style.cssText='display:inline;color:var(--green);font:italic 0.82em Georgia,serif;margin-left:0.18em;white-space:normal';
  }
  function removeLegacyControls(host){$$('.bg-copy-btn,.inline-copy,.sa-edit-inline',host).forEach(x=>x.remove());}
  function apply(){
@@ -5249,6 +5250,48 @@ saSupabase.auth.onAuthStateChange((event,session)=>{
 
 window.addEventListener('DOMContentLoaded',()=>window.saRefreshAuthUI());
 </script>
+
+<style id="sa-final-sloka-header-layout">
+/* Center the verse reference and user-entered custom title as one heading.
+   Keep the next arrow immediately before the three-dot actions menu. */
+#bgView .bg-verse-nav,#book-sb .bg-verse-nav {
+  display:grid!important;grid-template-columns:40px minmax(0,1fr) 40px 40px!important;
+  align-items:center!important;column-gap:8px!important;
+}
+#bgView .bg-verse-nav > h3,#book-sb .bg-verse-nav > h3 {
+  grid-column:2!important;display:block!important;min-width:0!important;
+  text-align:center!important;line-height:1.35!important;margin:0!important;
+}
+#bgView .bg-verse-nav > button:first-child,#book-sb .bg-verse-nav > button:first-child {grid-column:1!important}
+#bgView .bg-verse-nav > button:nth-of-type(2),#book-sb .bg-verse-nav > button:nth-of-type(2) {grid-column:3!important}
+#bgView .bg-verse-nav > .sa-unified-menu,#book-sb .bg-verse-nav > .sa-unified-menu {
+  grid-column:4!important;justify-self:end!important;margin:0!important;
+}
+.sa-custom-verse-title {display:inline!important;margin-left:.18em!important;font-style:italic!important;font-weight:400!important}
+#noiView .noi-versehead {
+  display:grid!important;grid-template-columns:40px minmax(0,1fr) 40px 40px!important;
+  align-items:center!important;gap:8px!important;padding:0!important;min-height:48px!important;
+}
+#noiView .noi-versehead > #noiPrevText {grid-column:1!important;position:static!important;justify-self:start!important}
+#noiView .noi-versehead > h2 {
+  grid-column:2!important;display:block!important;width:auto!important;min-width:0!important;
+  min-height:40px!important;padding:0!important;margin:0!important;text-align:center!important;line-height:1.35!important;
+}
+#noiView .noi-versehead > div:has(> #noiNextText) {display:contents!important}
+#noiView .noi-versehead #noiNextText {
+  grid-column:3!important;position:static!important;justify-self:center!important;z-index:2!important;
+}
+#noiView .noi-versehead > .sa-unified-menu {
+  grid-column:4!important;position:static!important;justify-self:end!important;margin:0!important;z-index:3!important;
+}
+@media(max-width:600px){
+ #bgView .bg-verse-nav,#book-sb .bg-verse-nav,#noiView .noi-versehead {
+   grid-template-columns:36px minmax(0,1fr) 36px 36px!important;column-gap:5px!important;
+ }
+ #bgView .bg-verse-nav h3,#book-sb .bg-verse-nav h3,#noiView .noi-versehead h2 {font-size:18px!important}
+}
+</style>
+
 </body></html>
 
 
