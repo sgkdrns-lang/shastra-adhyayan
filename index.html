@@ -1092,12 +1092,24 @@ document.getElementById('noiPurport').innerHTML=v.purport.map(renderNOIPurportPa
  document.getElementById('capturePreview').textContent=`NOI ${v.number} · ${captureMode}`;
 }
 function goVerse(i){
- noiIndex=Math.max(0,Math.min(noiData.length-1,Number(i)||0));
+ const requestedIndex=Number(i);
+ if(!Number.isInteger(requestedIndex)||requestedIndex<0||requestedIndex>=noiData.length)return;
+ // The index is the stable array position used by both the reader and sidebar.
+ noiIndex=requestedIndex;
+ const v=noiData[noiIndex];
+ if(!v||Number(v.number)!==requestedIndex+1){
+  const resolvedIndex=noiData.findIndex(record=>Number(record.number)===requestedIndex+1);
+  if(resolvedIndex<0)return;
+  noiIndex=resolvedIndex;
+ }
  activeBookId='noi';setBookPanelActive('noi');
  document.getElementById('bgView').hidden=true;document.getElementById('noiView').hidden=false;
  const right=document.querySelector('.rightcard:not(.noi-personal-study)');
  if(right){right.style.display='';const h=right.querySelector('h3');if(h)h.textContent='The Nectar of Instruction · Sections';}
- activeSectionBook='noi';renderVerse();renderSidebarNoi();renderSections();
+ activeSectionBook='noi';
+ renderVerse();
+ renderSidebarNoi();
+ renderSections();
  const activeLink=document.querySelector('#sidebarNoiTexts button.active');
  if(activeLink)activeLink.scrollIntoView({block:'nearest',behavior:'smooth'});
 }
@@ -1719,10 +1731,11 @@ function openNoiPreface(){
 }
 
 function renderSidebarNoi(){
- // Sort the existing NOI records by their original numeric text number.
- noiData.sort((a,b)=>Number(a.number)-Number(b.number));
+ // Preserve source order and use the selected record's stable verse number.
  const host=document.getElementById('sidebarNoiTexts');
- host.innerHTML=noiData.map(v=>`<button type="button" class="${v.number===noiIndex+1?'active':''}" data-noi-index="${v.number-1}">${esc(v.reference||('NOI '+v.number))}</button>`).join('');
+ if(!host)return;
+ const selectedNumber=Number(noiData[noiIndex]?.number);
+ host.innerHTML=noiData.map((v,index)=>`<button type="button" class="${Number(v.number)===selectedNumber?'active':''}" data-noi-index="${index}">${esc(v.reference||('NOI '+v.number))}</button>`).join('');
  host.querySelectorAll('button[data-noi-index]').forEach(btn=>btn.addEventListener('click',e=>{
   e.preventDefault();e.stopPropagation();goVerse(Number(btn.dataset.noiIndex));
  }));
