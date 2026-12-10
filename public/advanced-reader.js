@@ -1,0 +1,225 @@
+(() => {
+  const workspace = document.querySelector('.shell > .main');
+  if (!workspace) return;
+
+  const fields = [
+    ['devanagari', 'Devanagari'],
+    ['bengali', 'Bengali script'],
+    ['transliteration', 'Śloka · Roman transliteration'],
+    ['synonyms', 'Synonyms · Word for word'],
+    ['translation', 'Translation'],
+    ['purport', 'Purport'],
+  ];
+  const storageKey = 'saAdvancedReaderFields';
+  let selected = new Set(['translation']);
+  try {
+    const saved = JSON.parse(localStorage.getItem(storageKey));
+    if (Array.isArray(saved)) selected = new Set(saved);
+  } catch {}
+
+  function element(tag, className, text) {
+    const node = document.createElement(tag);
+    node.className = className;
+    if (text) node.textContent = text;
+    return node;
+  }
+
+  function control(text, action) {
+    const button = element('button', 'soft', text);
+    button.type = 'button';
+    button.addEventListener('click', action);
+    return button;
+  }
+
+  function context(host) {
+    const book = activeBookId;
+    if (book === 'noi' && host.id === 'noiView') {
+      return { key: 'noi', title: 'The Nectar of Instruction', records: async () => noiData.map((verse, index) => ({
+        ...verse, open: () => goVerse(index),
+      })) };
+    }
+    if (book === 'bg' && !bgFrontKey && host.querySelector('.bg-chapter-heading, .sa-bg-overview')) {
+      const chapter = Number(host.querySelector('[data-bg-chapter]')?.dataset.bgChapter) || bgChapter;
+      return { key: 'bg/' + chapter, title: 'Chapter ' + chapter + ' — ' + bgChapterTitles[chapter],
+        records: async () => bgRecordsForChapter(chapter).map(verse => ({
+          ...verse, open: () => goBgReference(verse.reference),
+          load: async () => {
+            await loadGitaSource(verse.reference, () => gitaSourceVerse(verse));
+            return verse;
+          },
+        })) };
+    }
+    if (book === 'sb' && importedChapterKey && host.querySelector('.sa-sb-overview, .versecard')) {
+      const chapter = importedChapterKey;
+      const [canto, number] = chapter.split('.').map(Number);
+      const title = importedScriptureCache.sb?.cantos.find(c => c.number === canto)?.chapters.find(c => c.number === number)?.title;
+      return { key: 'sb/' + chapter, title: 'Canto ' + canto + ' · Chapter ' + number + (title ? ' — ' + title : ''),
+        records: async (wanted) => {
+          const verses = await sbLoadChapter(chapter);
+          let translations;
+          if (wanted.size === 1 && wanted.has('translation')) {
+            try {
+              const path = chapter.replace('.', '/');
+              const doc = await vedabasePage('sb', path);
+              translations = new Map([...doc.querySelectorAll('main a[href]')].map(link => [
+                link.getAttribute('href'), link.nextElementSibling?.matches('span') ? link.nextElementSibling.textContent.trim() : '',
+              ]).filter(([, text]) => text));
+            } catch {}
+          }
+          return verses.map((verse, index) => ({
+            ...verse,
+            translation: verse.translation || translations?.get('/en/library/sb/' + chapter.replace('.', '/') + '/' + verse.verseLabel + '/'),
+            open: () => showImportedVerse(index, chapter),
+            load: async () => { await sbLoadVerse(verse); return verse; },
+          }));
+        },
+      };
+    }
+    if (book === 'cc' && sourceReadingContext && host.querySelector('.source-chapter-verse')) {
+      const ctx = sourceReadingContext;
+      return { key: 'cc/' + ctx.key, title: ctx.subtitle + ' · ' + ctx.title, records: async () => {
+        const records = await loadLocalCcChapter(ctx.key.replace('.', '/'));
+        return ctx.pages.map(page => {
+          const [transliteration, translation, purport] = records[page.slug.split('/').pop()] || [];
+          return { reference: page.title, transliteration, translation, purport: purport ?? '',
+            open: () => openVedabaseReading('cc', page.slug, page.title, ctx.pages),
+            load: async () => vedabaseVerse(await vedabasePage('cc', page.slug)),
+          };
+        });
+      } };
+    }
+    if (book === 'iso' && host.querySelector('[data-source-reference] .bg-translation, [data-source-reference] #importedTranslation')) {
+      return { key: 'iso', title: 'Śrī Īśopaniṣad · Mantras', records: async () => {
+        const { iso } = await readVedabaseCatalog();
+        return iso.filter(page => /^(invocation|\d+)$/.test(page.slug)).map(page => ({
+          reference: page.title, open: () => openVedabaseReading('iso', page.slug, page.title, iso),
+          load: async () => vedabaseVerse(await vedabasePage('iso', page.slug)),
+        }));
+      } };
+    }
+    return null;
+  }
+
+  function textFor(verse, field) {
+    if (verse[field]) return verse[field];
+    const html = verse[field + 'Html'];
+    if (!html) return '';
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    return [...doc.body.children].map(sbBlockText).filter(Boolean).join('\n\n') || doc.body.textContent;
+  }
+
+  function show(host, chapter, toolbar) {
+    const panel = element('section', 'sa-advanced-panel');
+    panel.append(element('h2', '', chapter.title));
+    const options = element('fieldset', 'sa-advanced-fields');
+    options.append(element('legend', '', 'Show in each verse'));
+    const available = fields.filter(([key]) => chapter.key.startsWith('cc/') ? key !== 'devanagari' : key !== 'bengali');
+    const chosen = new Set(available.map(([key]) => key).filter(key => selected.has(key)));
+    if (!chosen.size) chosen.add('translation');
+    const list = element('div', 'sa-advanced-verses');
+    let revision = 0;
+    const close = () => {
+      revision++;
+      panel.remove();
+      host.classList.remove('sa-advanced-active');
+      toolbar.setAttribute('aria-expanded', 'false');
+      toolbar.focus({preventScroll:true});
+    };
+
+    async function render() {
+      const request = ++revision;
+      const wanted = new Set(chosen);
+      list.replaceChildren();
+      const status = element('p', 'sa-advanced-status', wanted.size ? 'Preparing chapter…' : 'Choose at least one section to read.');
+      status.setAttribute('role', 'status');
+      list.append(status);
+      if (!wanted.size) return;
+      try {
+        const records = await chapter.records(wanted);
+        if (request !== revision || !panel.isConnected) return;
+        status.remove();
+        const cards = records.map(verse => {
+          const card = element('article', 'sa-advanced-verse');
+          const heading = element('h3', '');
+          heading.append(control(verse.reference, () => { close(); verse.open(); }));
+          card.append(heading);
+          list.append(card);
+          return card;
+        });
+        for (let start = 0; start < records.length; start += 6) {
+          if (request !== revision || !panel.isConnected) return;
+          await Promise.all(records.slice(start, start + 6).map(async (verse, offset) => {
+            const card = cards[start + offset];
+            let enriched = verse;
+            let failed = false;
+            if (verse.load && [...wanted].some(field => verse[field] == null && !textFor(verse, field))) {
+              try { enriched = { ...verse, ...await verse.load() }; } catch { failed = true; }
+            }
+            if (request !== revision || !panel.isConnected) return;
+            for (const [field, label] of fields) {
+              if (!wanted.has(field)) continue;
+              const value = textFor(enriched, field) || textFor(verse, field);
+              if (!value || (Array.isArray(value) && !value.length)) continue;
+              if (wanted.size > 1) card.append(element('h4', '', label));
+              card.append(element('p', 'sa-advanced-text', Array.isArray(value) ? value.join('\n\n') : value));
+            }
+            if (failed) card.append(element('p', '', 'Some text could not be retrieved. Open the verse to try again.'));
+          }));
+        }
+      } catch {
+        if (request === revision && panel.isConnected) {
+          status.textContent = 'The chapter could not be loaded. ';
+          status.append(control('Retry', render));
+        }
+      }
+    }
+
+    for (const [field, label] of available) {
+      const choice = element('label', '');
+      const input = element('input', '');
+      input.type = 'checkbox';
+      input.value = field;
+      input.checked = chosen.has(field);
+      input.addEventListener('change', () => {
+        if (input.checked) chosen.add(field);
+        else chosen.delete(field);
+        selected = new Set(chosen);
+        localStorage.setItem(storageKey, JSON.stringify([...selected]));
+        render();
+      });
+      choice.append(input, ' ' + label);
+      options.append(choice);
+    }
+    panel.append(options, control('Return to verse view', close), list);
+    toolbar.after(panel);
+    host.classList.add('sa-advanced-active');
+    toolbar.setAttribute('aria-expanded', 'true');
+    panel.tabIndex = -1;
+    panel.focus({preventScroll:true});
+    void render();
+  }
+
+  function refresh() {
+    const host = workspace.querySelector('#noiView:not([hidden]), #bgView:not([hidden])');
+    if (!host) return;
+    const chapter = context(host);
+    const existing = host.querySelector(':scope > .sa-advanced-toggle');
+    if (chapter && existing?.dataset.chapter === chapter.key) return;
+    existing?.remove();
+    host.querySelector(':scope > .sa-advanced-panel')?.remove();
+    host.classList.remove('sa-advanced-active');
+    if (!chapter) return;
+    const toolbar = control('Advanced View', () => {
+      if (host.querySelector('.sa-advanced-panel')) return;
+      show(host, chapter, toolbar);
+    });
+    toolbar.classList.add('sa-advanced-toggle');
+    toolbar.dataset.chapter = chapter.key;
+    toolbar.setAttribute('aria-expanded', 'false');
+    const breadcrumb = host.querySelector(':scope > .breadcrumb');
+    if (breadcrumb) breadcrumb.after(toolbar);
+    else host.prepend(toolbar);
+  }
+  new MutationObserver(refresh).observe(workspace, { childList:true, subtree:true, attributes:true, attributeFilter:['hidden'] });
+  refresh();
+})();

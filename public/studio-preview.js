@@ -29,10 +29,10 @@
   let selected = '';
   const select = (id) => {
     selected = id;
-    const section = ['home', 'spiritual', 'themes'].includes(id) ? id : 'prabhupada';
+    const section = ['home', 'spiritual', 'themes', 'presentations', 'authors'].includes(id) ? id : 'prabhupada';
     shell.dataset.studioSection = section;
     for (const item of links.querySelectorAll('button')) {
-      if (item.dataset.studioSection === id) item.setAttribute('aria-current', 'page');
+      if (item.dataset.studioSection === section) item.setAttribute('aria-current', 'page');
       else item.removeAttribute('aria-current');
     }
   };
@@ -62,7 +62,19 @@
   }
 
   function showBooks() {
-    const view = showIndex('studio-books', 'Books');
+    const view = showIndex('studio-books', 'Śrīla Prabhupāda');
+    const tabs = document.createElement('nav');
+    tabs.className = 'studio-collection-nav';
+    tabs.setAttribute('aria-label', 'Śrīla Prabhupāda collections');
+    for (const row of library.querySelectorAll('#authorTree > [data-library-order]')) {
+      const id = row.dataset.libraryOrder;
+      const source = row.matches('button') ? row : row.querySelector('button');
+      const title = source.querySelector('strong')?.textContent || source.textContent;
+      const item = button(title, id === 'books' ? showBooks : id === 'others' ? showOthers : () => source.click(), 'soft');
+      if (id === 'books') item.setAttribute('aria-current', 'page');
+      tabs.append(item);
+    }
+    view.append(tabs);
     const grid = document.createElement('div');
     grid.className = 'studio-book-grid';
     for (const book of books()) {
@@ -110,14 +122,7 @@
   }
 
   addLink('home', 'Home', () => saShowWelcome());
-  for (const row of library.querySelectorAll('#authorTree > [data-library-order]')) {
-    const id = row.dataset.libraryOrder;
-    const source = row.matches('button') ? row : row.querySelector('button');
-    const title = source.querySelector('strong')?.textContent || source.textContent;
-    if (id === 'books') addLink(id, title, showBooks);
-    else if (id === 'others') addLink(id, title, showOthers);
-    else addLink(id, title, () => source.click());
-  }
+  addLink('prabhupada', 'Śrīla Prabhupāda', showBooks);
   function showSpiritual() {
     const original = document.getElementById('spiritualTree');
     if (original.hidden) toggleLibraryTree('spiritualTree');
@@ -126,6 +131,17 @@
   }
   addLink('spiritual', 'Spiritual Master', showSpiritual);
   addLink('themes', 'Themes', showThemes);
+  for (const [id, title, message] of [
+    ['presentations', 'My Presentations', 'Presentations will appear here when that feature is available.'],
+    ['authors', 'Other Authors', 'Additional author collections will appear here when they’re added.'],
+  ]) {
+    addLink(id, title, () => {
+      const view = showIndex('studio-' + id, title);
+      const info = document.createElement('p');
+      info.textContent = message;
+      view.append(info);
+    });
+  }
   const original = document.createElement('a');
   original.href = '/';
   original.className = 'studio-original';
@@ -207,7 +223,14 @@
         heading.append(number, name);
         const verses = document.createElement('div');
         verses.className = 'studio-chapter-verses';
-        chapter.append(heading, verses);
+        const read = button('Read chapter in order', () => {
+          contents.open = false;
+          const chapterNumber = Number(number.textContent.match(/\d+/)?.[0]);
+          if (!chapterNumber) return;
+          goBgChapter(chapterNumber);
+          requestAnimationFrame(() => workspace.querySelector('.sa-advanced-toggle')?.click());
+        }, 'soft studio-read-chapter');
+        chapter.append(heading, read, verses);
         chapter.addEventListener('toggle', () => {
           if (chapter.open && !verses.childElementCount) {
             verses.append(...[...source.nextElementSibling.querySelectorAll('button')].map(contentsItem));

@@ -167,8 +167,8 @@ html[data-studio] #saAddThemePopover {display:none!important}
 .studio-chapter-verses .studio-contents-item { padding: 4px 7px; }
 
 .studio-landing { display: none; }
-html[data-studio] .shell.studio-at-home { display: block !important; }
-html[data-studio] .shell.studio-at-home > :is(.left, .main, .right) { display: none !important; }
+html[data-studio] .shell.studio-at-home { grid-template-columns: 218px minmax(0,1fr) !important; }
+html[data-studio] .shell.studio-at-home > :is(.main, .right) { display: none !important; }
 .studio-at-home > .studio-landing {
   display: block;
   max-width: 960px;
@@ -201,12 +201,6 @@ html[data-studio] .shell.studio-at-home > :is(.left, .main, .right) { display: n
 .studio-entry-card:hover { border-color: var(--studio-gold); background: #f8f2e4; }
 .studio-entry-card::after { content: '→'; position: absolute; inset-inline-end: 16px; top: 16px; }
 .studio-entry-card span { display: block; margin-top: 5px; color: var(--studio-muted); font-size: 14px; font-weight: 400; }
-.studio-links .studio-link:is([data-studio-section="spiritual"],[data-studio-section="themes"]) { display: none; }
-.shell[data-studio-section="spiritual"] .studio-link:not(:is([data-studio-section="home"],[data-studio-section="spiritual"])),
-.shell[data-studio-section="themes"] .studio-link:not(:is([data-studio-section="home"],[data-studio-section="themes"])) { display: none; }
-.shell[data-studio-section="spiritual"] .studio-link[data-studio-section="spiritual"],
-.shell[data-studio-section="themes"] .studio-link[data-studio-section="themes"] { display: block; }
-
 .studio-chapter-index { grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr)); }
 .studio-chapter-index > .studio-chapter { grid-column: 1 / -1; }
 .studio-chapter > summary {
@@ -221,3 +215,13 @@ html[data-studio] .shell.studio-at-home > :is(.left, .main, .right) { display: n
 .studio-chapter > summary::after { position: absolute; inset-inline-end: 13px; top: 8px; }
 .studio-chapter-verses { gap: 4px; }
 .studio-chapter-verses .studio-contents-item { font-size: .8rem; }
+
+.studio-at-home > .studio-landing { grid-column: 2; grid-row: 1; width: 100%; }
+.studio-at-home > .left { grid-column: 1; grid-row: 1; }
+.studio-collection-nav { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 18px; }
+.studio-collection-nav [aria-current="page"] { background: var(--studio-active); }
+.studio-read-chapter { margin: 0 10px 8px; }
+@media(max-width:760px){
+  html[data-studio] .shell.studio-at-home { display: flex !important; flex-direction: column; }
+  .studio-at-home > .left { order: -1; }
+}

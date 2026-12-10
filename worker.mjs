@@ -25,7 +25,7 @@ export default {
       return new HTMLRewriter()
         .on('html', { element(element) { element.setAttribute('data-studio', ''); } })
         .on('head', { element(element) {
-          element.prepend('<base href="/"><link rel="stylesheet" href="/studio-preview.css"><script defer src="/studio-preview.js"></script>', { html: true });
+          element.prepend('<base href="/"><link rel="stylesheet" href="/studio-preview.css?v=4"><script defer src="/studio-preview.js?v=4"></script>', { html: true });
         } })
         .transform(page);
     }

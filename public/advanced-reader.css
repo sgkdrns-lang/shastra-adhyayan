@@ -1,0 +1,10 @@
+.sa-advanced-toggle { margin-block: 5px 14px; }
+.sa-advanced-active > :not(.breadcrumb, .sa-advanced-toggle, .sa-advanced-panel) { display: none !important; }
+.sa-advanced-panel h2 { margin: 0 0 12px; }
+.sa-advanced-fields { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 0 0 10px; padding: 10px 14px; border: 1px solid var(--line, #deded4); border-radius: 8px; }
+.sa-advanced-fields legend { padding-inline: 4px; font-weight: 600; }
+.sa-advanced-fields label { display: flex; align-items: center; gap: 5px; cursor: pointer; }
+.sa-advanced-verses { margin-block-start: 12px; }
+.sa-advanced-verse { padding: 13px 0; border-block-start: 1px solid var(--line, #deded4); }
+.sa-advanced-verse h3, .sa-advanced-verse h4 { margin: 0 0 6px; }
+.sa-advanced-text { margin: 0 0 12px; white-space: pre-line; line-height: var(--reader-line-height, 1.65); font-size: var(--reader-font-size, 1rem); text-align: justify; }

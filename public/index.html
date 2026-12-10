@@ -810,6 +810,8 @@ body.sa-home-active .shell>.main{overflow-y:auto}
 #noiCurrentSection[hidden]{display:none!important}
 </style>
 
+<link rel="stylesheet" href="/advanced-reader.css?v=1">
+<script defer src="/advanced-reader.js?v=1"></script>
 </head>
 <body class="sa-home-active">
 <header class="top">
@@ -2095,7 +2097,19 @@ function renderBgReader(){
  const arr=bgRecordsForChapter(bgChapter),v=arr[bgIndex]; if(!v)return;
  document.getElementById('noiView').hidden=true;document.getElementById('bgView').hidden=false;
  renderBgSections();
- if(!loadedGitaPages.has(v.reference)){renderGitaWhenLoaded(host,v.reference,()=>gitaSourceVerse(v));return;}
+ if(!loadedGitaPages.has(v.reference)){
+  loadGitaSource(v.reference,()=>gitaSourceVerse(v)).then(()=>{
+   const text=host.querySelector('#bgTranslit');
+   if(!text||host.classList.contains('sa-advanced-active')||activeBookId!=='bg'||bgRecordsForChapter(bgChapter)[bgIndex]!==v)return;
+   if(v.devanagari&&!host.querySelector('.noi-devanagari')){
+    const script=document.createElement('div');script.className='noi-devanagari';script.lang='sa-Deva';script.textContent=v.devanagari;
+    host.querySelector('.bg-verse-nav')?.after(script);
+   }
+  }).catch(()=>{});
+ }
+ for(const neighbor of [arr[bgIndex+1],arr[bgIndex-1]]){
+  if(neighbor)loadGitaSource(neighbor.reference,()=>gitaSourceVerse(neighbor)).catch(()=>{});
+ }
  document.getElementById('bgView').innerHTML=`${bookBreadcrumb("bg","Bhagavad-gītā As It Is")}
  <div class="bg-chapter-heading"><button onclick="changeBgChapter(-1)" ${bgChapter===1?'disabled':''} aria-label="Previous chapter">‹</button><h2>Chapter ${bgChapter} — ${esc(bgChapterTitles[bgChapter])}</h2><button onclick="changeBgChapter(1)" ${bgChapter===18?'disabled':''} aria-label="Next chapter">›</button></div>
  <div class="bg-chapter-subtitle" aria-live="polite"></div>
@@ -2566,7 +2580,8 @@ async function openVedabaseReading(book,path,title,pages=[]){
  sourceReadingContext=null;
  const proseBook=book==='kb'||book==='nod';
  const ccMatch=book==='cc'&&path.match(/^((?:adi|madhya|antya)\/\d+)\/(\d+(?:-\d+)?)$/);
- const status=sbLoading(host,'Loading '+title+'…');
+ const readingVerse=ccMatch||book==='iso'&&/^(?:invocation|\d+)$/.test(path);
+ const status=readingVerse?saKeepVerseWhileLoading(host,'Loading '+title+'…'):sbLoading(host,'Loading '+title+'…');
  try{
   let verse,prose='',purport='';
   if(ccMatch){
@@ -2590,6 +2605,10 @@ async function openVedabaseReading(book,path,title,pages=[]){
    }
   }
   if(activeBookId!==book||!status.isConnected)return;
+  if(book==='iso'){
+   const index=pages.findIndex(page=>page.slug===path);
+   if(index>=0)for(const adjacent of [pages[index+1],pages[index-1]])if(adjacent)vedabasePage(book,adjacent.slug).catch(()=>{});
+  }
   const key='saEdit_'+book+'_'+title+'_';
   const saved=(id,original)=>localStorage.getItem(key+id)??original;
   const heading=label=>'<div class="imported-content-heading"><h3 class="bg-section-label">'+label+'</h3></div>';
@@ -2626,7 +2645,7 @@ async function openVedabaseReading(book,path,title,pages=[]){
   }
   document.querySelector('.main').scrollTop=0;
  }catch(error){
-  if(status.isConnected)sbLoadError(status,error,()=>openVedabaseReading(book,path,title,pages));
+  if(status.isConnected){status.hidden=false;sbLoadError(status,error,()=>openVedabaseReading(book,path,title,pages));}
  }
 }
 const loadedGitaPages=new Set();
@@ -2769,6 +2788,17 @@ function sbLoading(host,message){
  box.textContent=message;
  host.replaceChildren(box);
  return box;
+}
+function saKeepVerseWhileLoading(host,message){
+ if(!host.querySelector('.versecard'))return sbLoading(host,message);
+ host.querySelector('[data-pending-verse]')?.remove();
+ const status=document.createElement('p');
+ status.className='sb-load-status';
+ status.setAttribute('role','status');
+ status.dataset.pendingVerse='';
+ status.hidden=true;
+ host.append(status);
+ return status;
 }
 function sbLoadError(box,error,retry){
  box.textContent=error.message+' ';
@@ -2962,17 +2992,18 @@ async function showImportedVerse(index,key=importedChapterKey){
   return;
  }
  const host=document.getElementById('bgView');
- const status=sbLoading(host,'Loading full verse…');
+ const status=saKeepVerseWhileLoading(host,'Loading full verse…');
  try{
   const verses=await sbLoadChapter(key);
   if(!verses[index])throw new Error('Verse could not be found.');
   await sbLoadVerse(verses[index]);
+  for(const neighbor of [verses[index+1],verses[index-1]])if(neighbor)sbLoadVerse(neighbor).catch(()=>{});
   if(activeBookId!=='sb'||!status.isConnected)return;
   importedChapterKey=key;importedVerseIndex=index;
   renderImportedCurrent(verses);
   window.saRenderChapterContents?.();
  }catch(error){
-  if(status.isConnected)sbLoadError(status,error,()=>showImportedVerse(index,key));
+  if(status.isConnected){status.hidden=false;sbLoadError(status,error,()=>showImportedVerse(index,key));}
  }
 }
 function renderImportedCurrent(arr){
@@ -5068,7 +5099,7 @@ window.saSbOverviewReady=true;
  };
  window.saBgShowChapterOverview=function(n){
   n=Math.max(1,Math.min(18,Number(n)||1));const h=host();if(!h)return;const d=meta('chapter:'+n),arr=records(n);
-  h.innerHTML=`<div class="sa-sb-overview sa-bg-overview">${header('chapter',n,`Bhagavad-gītā As It Is · ${arr.length} original verses`)}
+  h.innerHTML=`<div class="sa-sb-overview sa-bg-overview" data-bg-chapter="${n}">${header('chapter',n,`Bhagavad-gītā As It Is · ${arr.length} original verses`)}
    <div class="sa-sb-hero"><div class="sa-sb-hero-copy"><div class="sa-sb-kicker">CHAPTER INTRODUCTION</div><h2>${escTextBG(title(n))}</h2>${d.introduction?`<p>${escTextBG(d.introduction).replace(/\n/g,'<br>')}</p>`:placeholder('Chapter introduction to be added from an authentic source.')}</div><div class="sa-sb-image-placeholder">${placeholder('Chapter devotional image area — optional approved artwork.')}</div></div>
    <div class="sa-sb-overview-panels"><section class="sa-sb-note"><h3>Central Theme</h3>${d.theme?`<p>${escTextBG(d.theme)}</p>`:placeholder('Central theme to be added from an authentic source.')}</section><section class="sa-sb-note"><h3>Important Topics</h3>${d.topics?`<p>${escTextBG(d.topics)}</p>`:placeholder('Important topics to be added from an authentic source.')}</section></div>
    <section class="sa-sb-note"><h3>Chapter Summary</h3>${d.summary?`<p>${escTextBG(d.summary).replace(/\n/g,'<br>')}</p>`:placeholder('Chapter summary to be added from an authentic source.')}</section>
