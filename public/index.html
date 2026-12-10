@@ -558,7 +558,6 @@ button,input,textarea,select{font:inherit}button{cursor:pointer;border:1px solid
 .imported-reading-card .bg-content{line-height:1.75;margin:14px 0}
 .imported-source-link{margin-top:24px;padding-top:14px;border-top:1px solid #e5e9e6}
 .imported-source-link a{color:#315e4c;text-decoration:underline}
-.sb-verse-reader :is(#importedTranslation,#importedSynonyms,#importedPurport p){white-space:pre-line}
 .imported-open-chapter{margin-top:10px;padding:10px 16px;border:1px solid #dbe5de;border-radius:8px;background:#edf3ef;color:#315e4c;cursor:pointer;font:inherit}
 </style>
 
@@ -2146,11 +2145,13 @@ function sbLoadChapter(key){
 async function sbLoadVerse(verse){
  if(verse.translation!==undefined)return;
  const doc=await sbReadPage([verse.canto,verse.chapter,verse.verseLabel].join('/'));
- const read=kind=>[...doc.querySelectorAll('main .av-'+kind+' .copy > div')].map(sbBlockText).filter(Boolean);
+ const blocks=kind=>[...doc.querySelectorAll('main .av-'+kind+' .copy > div')];
+ const read=kind=>blocks(kind).map(sbBlockText).filter(Boolean);
  const translation=read('translation');
  const devanagari=read('devanagari').join('\n'),transliteration=read('verse_text').join('\n');
  if(!translation.length&&!devanagari&&!transliteration)throw new Error('The source did not return verse content.');
- Object.assign(verse,{devanagari,transliteration,synonyms:read('synonyms').join('\n'),translation:translation.join('\n\n'),purport:read('purport')});
+ const purport=blocks('purport').map(block=>({text:sbBlockText(block),centered:block.classList.contains('text-center')})).filter(block=>block.text);
+ Object.assign(verse,{devanagari,transliteration,synonyms:read('synonyms').join('\n'),translation:translation.join('\n\n'),purport:purport.map(block=>block.text),centeredPurports:purport.flatMap((block,index)=>block.centered?[index]:[])});
 }
 function sbLoading(host,message){
  const box=document.createElement('p');
@@ -4633,7 +4634,7 @@ window.saSbOverviewReady=true;
   return `${v.transliteration?`<div class="bg-content bg-scripture" id="importedTranslit" style="text-align:center;white-space:pre-line">${value('importedTranslit',v.transliteration)}</div>`:''}
    ${v.synonyms?`<div class="imported-content-heading"><div class="bg-section-label">WORD-FOR-WORD</div></div><p class="bg-content" id="importedSynonyms">${value('importedSynonyms',v.synonyms)}</p>`:''}
    ${v.translation?`<div class="imported-content-heading"><div class="bg-section-label">TRANSLATION</div></div><p class="bg-content" id="importedTranslation">${value('importedTranslation',v.translation)}</p>`:''}
-   ${purports.length?`<div class="imported-content-heading"><div class="bg-section-label">PURPORT</div></div><div class="bg-purport" id="importedPurport">${purports.map((p,i)=>`<p class="bg-content" data-purport-index="${i}">${escv(p)}</p>`).join('')}</div>`:''}`;
+   ${purports.length?`<div class="imported-content-heading"><div class="bg-section-label">PURPORT</div></div><div class="bg-purport" id="importedPurport">${purports.map((p,i)=>`<p class="bg-content${v.centeredPurports?.includes(i)?' sb-quoted-verse':''}" data-purport-index="${i}">${escv(p)}</p>`).join('')}</div>`:''}`;
  };
  // Replace original render function wrappers only after all original declarations have run.
  const oldBg=window.renderBgReader;
@@ -4782,7 +4783,7 @@ window.saSbOverviewReady=true;
   return `${v.transliteration?`<div class="bg-content bg-scripture" id="importedTranslit" style="text-align:center;white-space:pre-line">${value('importedTranslit',v.transliteration)}</div>`:''}
    ${v.synonyms?`<div class="imported-content-heading"><div class="bg-section-label">WORD-FOR-WORD</div></div><p class="bg-content" id="importedSynonyms">${value('importedSynonyms',v.synonyms)}</p>`:''}
    ${v.translation?`<div class="imported-content-heading"><div class="bg-section-label">TRANSLATION</div></div><p class="bg-content" id="importedTranslation">${value('importedTranslation',v.translation)}</p>`:''}
-   ${purports.length?`<div class="imported-content-heading"><div class="bg-section-label">PURPORT</div></div><div class="bg-purport" id="importedPurport">${purports.map((p,i)=>`<p class="bg-content" data-purport-index="${i}">${escv(p)}</p>`).join('')}</div>`:''}`;
+   ${purports.length?`<div class="imported-content-heading"><div class="bg-section-label">PURPORT</div></div><div class="bg-purport" id="importedPurport">${purports.map((p,i)=>`<p class="bg-content${v.centeredPurports?.includes(i)?' sb-quoted-verse':''}" data-purport-index="${i}">${escv(p)}</p>`).join('')}</div>`:''}`;
  };
  // Replace original render function wrappers only after all original declarations have run.
  const oldBg=window.renderBgReader;
@@ -5549,8 +5550,9 @@ window.addEventListener('DOMContentLoaded',()=>window.saRefreshAuthUI());
 </script>
 
 <style>
-/* Keep both Nectar of Instruction reading views centered within the reader. */
-:is(#noiView,#noiPrefaceView) > .versecard {
+/* Keep scripture reading columns centered within the reader. */
+:is(#noiView,#noiPrefaceView) > .versecard,
+#bgView > .sb-verse-reader {
   box-sizing:border-box;
   inline-size:100%;
   max-inline-size:80ch;
@@ -5582,6 +5584,16 @@ window.addEventListener('DOMContentLoaded',()=>window.saRefreshAuthUI());
   white-space:pre-line;
   font-size:var(--reader-font-size,17px);
   line-height:var(--reader-line-height,1.65);
+}
+#bgView .sb-verse-reader :is(#importedTranslation,#importedSynonyms,#importedPurport p) {
+  text-align:justify;
+  text-align-last:start;
+  white-space:pre-line;
+}
+#bgView .sb-verse-reader #importedPurport p.sb-quoted-verse {
+  text-align:center;
+  text-align-last:auto;
+  font-style:italic;
 }
 .noi-source {margin-block-end:0}
 </style>
