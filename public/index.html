@@ -1831,7 +1831,7 @@ function renderBgSidebar(){
  const host=document.getElementById('bgSidebarTree');
  const savedScroll=host?.scrollTop||0;
  const frontHtml=`<div class="bg-chapter-tree bg-frontmatter-group"><div class="bg-verse-list">${Object.keys(bgFrontMatter).map(name=>`<button type="button" class="bg-verse-row bg-front-row${bgFrontKey===name?' active':''}" data-bg-front="${esc(name)}">${esc(name)}</button>`).join('')}</div></div>`;
- host.innerHTML=frontHtml+Object.keys(bgChapterTitles).map(ch=>{const n=Number(ch),arr=bgRecordsForChapter(n),expanded=!bgFrontKey&&n===bgChapter;return `<div class="bg-chapter-tree"><button class="bg-chapter-row" type="button" aria-expanded="${expanded}" data-tooltip="${esc(bgChapterTitles[ch]||('Chapter '+n))}" title="${esc(bgChapterTitles[ch]||('Chapter '+n))}" onclick="toggleBgChapter(${n},event)"><span id="bgCaret${n}">${expanded?'−':'＋'}</span><strong>Chapter ${n}</strong></button><div id="bgChapterList${n}" class="bg-verse-list" ${expanded?'':'hidden'}>${arr.map(v=>`<button type="button" class="bg-verse-row${!bgFrontKey&&v.reference===((arr[bgIndex]||{}).reference)?' active':''}" data-bg-ref="${esc(v.reference)}">${esc(v.reference)}</button>`).join('')}</div></div>`}).join('');
+ host.innerHTML=frontHtml+Object.keys(bgChapterTitles).map(ch=>{const n=Number(ch),arr=bgRecordsForChapter(n),expanded=!bgFrontKey&&n===bgChapter;return `<div class="bg-chapter-tree"><button class="bg-chapter-row" type="button" aria-expanded="${expanded}" data-tooltip="${esc(bgChapterTitles[ch]||('Chapter '+n))}" onclick="toggleBgChapter(${n},event)"><span id="bgCaret${n}">${expanded?'−':'＋'}</span><strong>Chapter ${n}</strong></button><div id="bgChapterList${n}" class="bg-verse-list" ${expanded?'':'hidden'}>${arr.map(v=>`<button type="button" class="bg-verse-row${!bgFrontKey&&v.reference===((arr[bgIndex]||{}).reference)?' active':''}" data-bg-ref="${esc(v.reference)}">${esc(v.reference)}</button>`).join('')}</div></div>`}).join('');
  host.querySelectorAll('.bg-verse-row[data-bg-ref]').forEach(btn=>btn.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();goBgReference(btn.dataset.bgRef);}));
  host.querySelectorAll('.bg-front-row[data-bg-front]').forEach(btn=>btn.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();goBgFrontMatter(btn.dataset.bgFront);}));
  host.scrollTop=savedScroll;
@@ -2134,7 +2134,8 @@ function readVedabaseCatalog(){
 function vedabasePage(book,path){
  const key=book+'/'+path;
  if(!readingPageRequests.has(key)){
-  const request=fetch('/api/'+key+'/').then(async response=>{
+  const ccFront=book==='cc'&&/^adi\/(?:dedication|introduction|preface|foreword)$/.test(path);
+  const request=fetch(ccFront?'./cc-text/'+path+'.txt':'/api/'+key+'/').then(async response=>{
    if(!response.ok)throw new Error(response.status===404?'The source page could not be found.':'The reading text is temporarily unavailable.');
    return new DOMParser().parseFromString(await response.text(),'text/html');
   }).catch(error=>{readingPageRequests.delete(key);throw error;});
@@ -2178,7 +2179,7 @@ function vedabaseSourceRow(label,title,open){
  const button=document.createElement('button');
  button.type='button';button.className='bg-verse-row';
  button.textContent=label;
- if(title){button.title=title;button.dataset.tooltip=title;}
+ if(title)button.dataset.tooltip=title;
  button.addEventListener('click',open);
  return button;
 }
@@ -2202,7 +2203,7 @@ async function buildVedabaseBookSidebar(book){
   if(book==='cc'){
    for(const division of catalog.cc){
     const group=document.createElement('details');
-    const heading=document.createElement('summary');heading.textContent=division.title;
+    const heading=document.createElement('summary');heading.className='bg-chapter-row';heading.textContent=division.title;
     group.append(heading);
     for(const item of division.items){
      const path=division.slug+'/'+item.slug;
@@ -2211,22 +2212,25 @@ async function buildVedabaseBookSidebar(book){
       continue;
      }
      const chapter=document.createElement('details');
-     const label=document.createElement('summary');label.textContent='Chapter '+item.slug;label.title=sourceBookTitle(item);
-     label.dataset.tooltip=label.title;
+     const label=document.createElement('summary');label.className='bg-chapter-row';label.textContent='Chapter '+item.slug;label.dataset.tooltip=sourceBookTitle(item);
      const list=document.createElement('div');
      chapter.append(label,list);
+     let chapterPages;
      chapter.addEventListener('toggle',async()=>{
-      if(!chapter.open||list.dataset.loaded)return;
+      if(!chapter.open)return;
+      if(chapterPages){if(activeBookId==='cc')showLocalCcChapter(path,item.title,chapterPages);return;}
+      if(list.dataset.loaded)return;
       list.dataset.loaded='loading';list.textContent='Loading texts…';
       try{
-       const doc=await vedabasePage(book,path);
-       const slugs=vedabaseChildSlugs(doc,book,path);
+       const verses=await loadLocalCcChapter(path);
+       const slugs=Object.keys(verses).sort(importedCompareNumeric);
        if(!slugs.length)throw new Error('No texts were found in this chapter.');
        const pages=slugs.map(slug=>({slug:path+'/'+slug,title:'CC '+division.title.split('-')[0]+' '+item.slug+'.'+slug}));
        const summary=vedabaseSourceRow('Chapter Summary','',()=>openVedabaseReading(book,path,item.title));
-       const summaryText=sourceChapterSummary(doc,book,path);
-       list.replaceChildren(...(summaryText?[summary]:[]),...pages.map(page=>vedabaseSourceRow(page.title,'',()=>openVedabaseReading(book,page.slug,page.title,pages))));
+       list.replaceChildren(summary,...pages.map(page=>vedabaseSourceRow(page.title,'',()=>openVedabaseReading(book,page.slug,page.title,pages))));
+       chapterPages=pages;
        list.dataset.loaded='ready';
+       if(activeBookId==='cc'&&chapter.open)showLocalCcChapter(path,item.title,pages);
       }catch(error){
        delete list.dataset.loaded;
        sbLoadError(list,error,()=>{chapter.open=false;requestAnimationFrame(()=>{chapter.open=true;});});
@@ -2254,29 +2258,100 @@ function sourceChapterSummary(doc,book,path){
  });
  return vedabaseProse(copy);
 }
+const ccChapterData=new Map();
+let sourceReadingContext=null;
+function loadLocalCcChapter(chapter){
+ if(!ccChapterData.has(chapter)){
+  const request=fetch('./cc-text/'+chapter+'.json').then(response=>{
+   if(!response.ok)throw new Error('The local chapter could not be loaded.');
+   return response.json();
+  }).catch(error=>{ccChapterData.delete(chapter);throw error;});
+  if(ccChapterData.size>=10)ccChapterData.delete(ccChapterData.keys().next().value);
+  ccChapterData.set(chapter,request);
+ }
+ return ccChapterData.get(chapter);
+}
+function setCcChapterContext(chapter,pages,selected){
+ const [division,number]=chapter.split('/');
+ const lila={adi:'Ādi',madhya:'Madhya',antya:'Antya'}[division];
+ sourceReadingContext={book:'cc',key:division+'.'+number,title:'Chapter '+number,subtitle:'Caitanya-caritāmṛta · '+lila+'-līlā',pages,selected};
+ window.saRenderChapterContents?.();
+}
+function showLocalCcChapter(chapter,title,pages){
+ const host=document.getElementById('bgView');
+ host.innerHTML=`${bookBreadcrumb('cc',scriptureOverviewTitles.cc)}<section class="versecard source-book-reader source-chapter-verse"><h2>${esc(title)}</h2><button type="button" class="soft">Begin reading</button></section>`;
+ host.querySelector('.source-chapter-verse button').addEventListener('click',()=>{
+  const first=pages[0];
+  if(first)openVedabaseReading('cc',first.slug,first.title,pages);
+ });
+ setCcChapterContext(chapter,pages,-1);
+}
+async function enrichLocalCcVerse(path,card,key){
+ try{
+  const doc=await vedabasePage('cc',path);
+  if(!card.isConnected||activeBookId!=='cc')return;
+  const verse=vedabaseVerse(doc);
+  const bengali=card.querySelector('[data-source-bengali]');
+  const synonyms=card.querySelector('[data-source-synonyms]');
+  if(verse.bengali){bengali.querySelector('p').textContent=verse.bengali;bengali.hidden=false;}
+  if(verse.synonyms){synonyms.querySelector('p').textContent=verse.synonyms;synonyms.hidden=false;}
+  const transliteration=card.querySelector('#importedTranslit');
+  const selection=window.getSelection();
+  if(transliteration&&verse.transliteration&&localStorage.getItem(key+'importedTranslit')===null&&!transliteration.contains(selection?.anchorNode)){
+   transliteration.textContent=verse.transliteration;
+  }
+ }catch{/* The local reading text remains available. */}
+}
 async function openVedabaseReading(book,path,title,pages=[]){
  const host=document.getElementById('bgView');
  if(!host||activeBookId!==book)return;
+ sourceReadingContext=null;
+ const ccMatch=book==='cc'&&path.match(/^((?:adi|madhya|antya)\/\d+)\/(\d+(?:-\d+)?)$/);
  const status=sbLoading(host,'Loading '+title+'…');
  try{
-  const doc=await vedabasePage(book,path);
+  let verse,prose='',purport='';
+  if(ccMatch){
+   const [,chapter,number]=ccMatch,records=await loadLocalCcChapter(chapter),record=records[number];
+   if(!record)throw new Error('This verse is missing from the local chapter.');
+   const [transliteration,translation,commentary]=record;
+   verse={transliteration,translation};
+   purport=commentary?'<p class="bg-content">'+esc(commentary)+'</p>':'';
+   if(!pages.length){
+    const division={adi:'Ādi',madhya:'Madhya',antya:'Antya'}[chapter.split('/')[0]];
+    pages=Object.keys(records).sort(importedCompareNumeric).map(slug=>({slug:chapter+'/'+slug,title:'CC '+division+' '+chapter.split('/')[1]+'.'+slug}));
+   }
+  }else{
+   const doc=await vedabasePage(book,path);
+   verse=vedabaseVerse(doc);
+   const purportBlock=doc.querySelector('.av-purport');
+   purport=purportBlock?vedabaseProse(purportBlock):'';
+   if(!verse.transliteration&&!verse.translation&&!verse.devanagari&&!verse.bengali){
+    prose=book==='cc'&&/\/\d+$/.test(path)?sourceChapterSummary(doc,book,path):vedabaseProse(doc);
+    if(!prose&&book==='cc')prose='<p class="bg-content">No separate chapter summary is available.</p>';
+   }
+  }
   if(activeBookId!==book||!status.isConnected)return;
-  const verse=vedabaseVerse(doc);
-  const isVerse=!!(verse.transliteration||verse.translation||verse.devanagari||verse.bengali);
-  const prose=isVerse?'':(book==='cc'&&/\/\d+$/.test(path)?sourceChapterSummary(doc,book,path):vedabaseProse(doc));
-  if(!isVerse&&!prose)throw new Error('The source did not return readable text.');
-  const blocks=[
-   ['SANSKRIT',verse.devanagari,'bg-scripture'],['BENGALI',verse.bengali,'bg-scripture'],['ROMAN TRANSLITERATION',verse.transliteration,'bg-scripture'],
-   ['WORD-FOR-WORD',verse.synonyms,''],['TRANSLATION',verse.translation,'']
-  ].filter(([,value])=>value).map(([label,value,style])=>`<h3 class="bg-section-label">${label}</h3><p class="bg-content ${style}">${esc(value)}</p>`).join('');
-  const sections=doc.querySelector('.av-purport')?vedabaseProse(doc.querySelector('.av-purport')):'';
-  const purport=sections||verse.purport.map(p=>`<p class="bg-content">${esc(p)}</p>`).join('');
-  host.innerHTML=`${bookBreadcrumb(book,scriptureOverviewTitles[book])}<section class="versecard source-book-reader"><div class="bg-verse-nav"><button aria-label="Previous text">‹</button><h3>${esc(title)}</h3><button aria-label="Next text">›</button></div>${blocks}${purport?`<h3 class="bg-section-label">PURPORT</h3>${purport}`:''}${prose}<p class="imported-source-link">Source: Vedabase</p></section>`;
+  const key='saEdit_'+book+'_'+title+'_';
+  const saved=(id,original)=>localStorage.getItem(key+id)??original;
+  const heading=label=>'<div class="imported-content-heading"><h3 class="bg-section-label">'+label+'</h3></div>';
+  const block=(label,value,style='',id='')=>value?heading(label)+`<p class="bg-content ${style}"${id?' id="'+id+'"':''}>${id?saved(id,esc(value)):esc(value)}</p>`:'';
+  const blocks=block('SANSKRIT',verse.devanagari,'bg-scripture')+
+   (ccMatch?'<div data-source-bengali hidden>'+heading('BENGALI')+'<p class="bg-content bg-scripture"></p></div>':block('BENGALI',verse.bengali,'bg-scripture'))+
+   block('ROMAN TRANSLITERATION',verse.transliteration,'bg-scripture','importedTranslit')+
+   (ccMatch?'<div data-source-synonyms hidden>'+heading('WORD-FOR-WORD')+'<p class="bg-content"></p></div>':block('WORD-FOR-WORD',verse.synonyms))+
+   block('TRANSLATION',verse.translation);
+  if(!blocks&&!prose)throw new Error('The source did not return readable text.');
+  const purportHtml=purport||localStorage.getItem(key+'importedPurport');
+  host.innerHTML=`${bookBreadcrumb(book,scriptureOverviewTitles[book])}<section class="versecard source-book-reader${ccMatch?' source-chapter-verse':''}" data-source-reference="${esc(title)}"><div class="bg-verse-nav"><button aria-label="Previous text">‹</button><h3>${esc(title)}</h3><button aria-label="Next text">›</button></div>${blocks}${purportHtml?heading('PURPORT')+`<div class="bg-purport" id="importedPurport">${saved('importedPurport',purport||'')}</div>`:''}${prose}<p class="imported-source-link">Source: Vedabase</p></section>`;
   const index=pages.findIndex(page=>page.slug===path);
   for(const [button,offset] of [[host.querySelector('[aria-label="Previous text"]'),-1],[host.querySelector('[aria-label="Next text"]'),1]]){
    const next=index<0?null:pages[index+offset];
    button.disabled=!next;
    if(next)button.addEventListener('click',()=>openVedabaseReading(book,next.slug,next.title,pages));
+  }
+  if(ccMatch){
+   setCcChapterContext(ccMatch[1],pages,index);
+   enrichLocalCcVerse(path,host.querySelector('.source-chapter-verse'),key);
   }
   document.querySelector('.main').scrollTop=0;
  }catch(error){
@@ -2474,12 +2549,12 @@ async function openImportedScripture(id,showFirst=true,preserveWorkspace=false){
    </div>`+cantos.map(c=>{
     const cantoKey=String(c.number);
     return `<div class="bg-chapter-tree imported-canto-group" data-canto-group="${cantoKey}">
-     <button type="button" class="bg-chapter-row imported-canto-row" data-toggle-canto="${cantoKey}" aria-expanded="false" data-tooltip="${esc(c.title||("Canto "+c.number))}" title="${esc(c.title||("Canto "+c.number))}"><span class="imported-caret">＋</span><strong>Canto ${c.number}</strong></button>
+     <button type="button" class="bg-chapter-row imported-canto-row" data-toggle-canto="${cantoKey}" aria-expanded="false" data-tooltip="${esc(c.title||("Canto "+c.number))}"><span class="imported-caret">＋</span><strong>Canto ${c.number}</strong></button>
      <div class="imported-canto-content" data-canto-content="${cantoKey}" hidden>
      ${[...(c.chapters||[])].sort((a,b)=>Number(a.number)-Number(b.number)).map(ch=>{
       const key=c.number+'.'+ch.number;
       return `<div class="imported-chapter-group" data-chapter-group="${key}">
-       <button type="button" class="imported-chapter-row" data-toggle-chapter="${key}" aria-expanded="false" data-tooltip="${esc(ch.title||('Chapter '+ch.number))}" title="${esc(ch.title||('Chapter '+ch.number))}"><span class="imported-caret">＋</span><strong class="imported-chapter-label">Chapter ${ch.number}</strong></button>
+       <button type="button" class="imported-chapter-row" data-toggle-chapter="${key}" aria-expanded="false" data-tooltip="${esc(ch.title||('Chapter '+ch.number))}"><span class="imported-caret">＋</span><strong class="imported-chapter-label">Chapter ${ch.number}</strong></button>
        <div class="imported-chapter-content" data-chapter-content="${key}" hidden>
         ${ch.summary&&ch.summary.length?`<button type="button" class="imported-summary-link" data-summary-canto="${c.number}" data-summary-chapter="${ch.number}">Chapter Summary</button>`:''}
         <div class="imported-verse-list" data-verse-list="${key}" hidden>
@@ -4289,6 +4364,10 @@ body.sa-home-active .topright>.sa-home-button{display:none}
    const verses=sortedImported((data.verses||[]).filter(v=>Number(v.canto)===canto&&Number(v.chapter)===chapter));
    return {book:id,key:canto+'.'+chapter,title:'Canto '+canto+' · Chapter '+chapter+(ch?.title?' — '+ch.title:''),subtitle:'Śrīmad-Bhāgavatam',refs:verses.map((v,i)=>({ref:v.reference||('SB '+canto+'.'+chapter+'.'+(v.verseLabel||i+1)),label:v.reference||('SB '+canto+'.'+chapter+'.'+(v.verseLabel||i+1)),index:i})),selected:summaryMode?-1:(Number(importedVerseIndex)||0),chapter:true};
   }
+  if(id==='cc'&&sourceReadingContext&&document.querySelector('#bgView:not([hidden]) .source-chapter-verse')){
+   const ctx=sourceReadingContext;
+   return {...ctx,refs:ctx.pages.map((page,index)=>({ref:page.title,label:page.title,index})),chapter:true};
+  }
   if(id==='iso'&&importedScriptureCache?.iso){const refs=sortedImported(importedScriptureCache.iso.verses||[]).map((v,i)=>({ref:v.reference||v.verseLabel||('Mantra '+(i+1)),label:v.verseLabel||v.reference||('Mantra '+(i+1)),index:i}));return {book:id,key:'mantras',title:'Mantras',subtitle:'Śrī Īśopaniṣad',refs,selected:Number(importedVerseIndex)||0,chapter:true};}
   return {book:id,key:'unavailable',title:'',subtitle:'',refs:[],selected:-1,chapter:false};
  }
@@ -4324,7 +4403,7 @@ body.sa-home-active .topright>.sa-home-button{display:none}
   p.querySelectorAll('[data-sa-cc-delete]').forEach(b=>b.addEventListener('click',()=>{if(!confirm('Delete this section and its subsections?'))return;const a=getSections(ctx);a.splice(Number(b.dataset.saCcDelete),1);saveSections(ctx,a);}));
   p.querySelectorAll('[data-sa-cc-move]').forEach(b=>b.addEventListener('click',()=>{const [i,d]=b.dataset.saCcMove.split(':').map(Number),a=getSections(ctx),to=i+d;if(to<0||to>=a.length)return;[a[i],a[to]]=[a[to],a[i]];saveSections(ctx,a);}));
  }
- function navigate(index){const ctx=context();if(index<0||index>=ctx.refs.length)return;if(ctx.book==='noi'&&typeof window.goVerse==='function')goVerse(index);else if(ctx.book==='bg'&&typeof changeBgVerse==='function'){bgIndex=index;renderBgSidebar();renderBgReader();}else if((ctx.book==='sb'||ctx.book==='iso')&&typeof window.showImportedVerse==='function')showImportedVerse(index);}
+ function navigate(index){const ctx=context();if(index<0||index>=ctx.refs.length)return;if(ctx.book==='noi'&&typeof window.goVerse==='function')goVerse(index);else if(ctx.book==='bg'&&typeof changeBgVerse==='function'){bgIndex=index;renderBgSidebar();renderBgReader();}else if(ctx.book==='cc'){const item=ctx.pages[index];openVedabaseReading('cc',item.slug,item.title,ctx.pages);}else if((ctx.book==='sb'||ctx.book==='iso')&&typeof window.showImportedVerse==='function')showImportedVerse(index);}
  function ensureDialog(){
   let d=document.getElementById('saChapterOrganisationDialog');if(d)return d;
   d=document.createElement('div');d.id='saChapterOrganisationDialog';d.className='modalback';d.innerHTML=`<div class="modal sa-organisation-modal" role="dialog" aria-modal="true" aria-labelledby="saOrgTitle"><div class="modalhead"><div><div class="eyebrow">CHAPTER ORGANISATION</div><h2 id="saOrgTitle">Sections &amp; Subsections</h2></div><button type="button" data-sa-org-close aria-label="Close">✕</button></div><div class="notice">Create your own study sections and subsections. These labels organise your study without changing the original scripture.</div><label for="saOrgSectionTitle">Section title</label><input id="saOrgSectionTitle" type="text" placeholder="e.g. Qualities of a sādhaka"><label>Text range</label><div class="sa-org-range"><input id="saOrgFrom" type="number" min="1" aria-label="Starting text number"><span>to</span><input id="saOrgTo" type="number" min="1" aria-label="Ending text number"></div><div class="sa-org-subhead"><strong>Subsections</strong><button type="button" class="toolbtn soft" id="saOrgAddSub">＋ Add another subsection</button></div><div id="saOrgSubs"></div><div class="modal-actions"><button type="button" class="toolbtn" data-sa-org-close>Cancel</button><button type="button" class="toolbtn primary" id="saOrgSave">Save section</button></div></div>`;
@@ -4609,7 +4688,7 @@ window.saSbOverviewReady=true;
  const shell=()=>document.querySelector('.shell');
  const main=()=>document.querySelector('.shell>.main');
  const twoColumnSelectors=[
-  '#bgView .bg-frontmatter-content','#bgView .source-book-reader','.sa-sb-overview','[data-sa-overview-screen="true"]','[data-workspace-view="overview"]',
+  '#bgView .bg-frontmatter-content','#bgView .source-book-reader:not(.source-chapter-verse)','.sa-sb-overview','[data-sa-overview-screen="true"]','[data-workspace-view="overview"]',
   '.sa-book-overview','.sa-canto-overview','.sa-chapter-overview',
   '.book-overview','.canto-overview','.chapter-overview',
   '.chapter-intro-view','.chapter-organisation-view','.chapter-organization-view'
@@ -5087,7 +5166,7 @@ window.saSbOverviewReady=true;
   let ref='';
   if(book==='bg')ref=$('#bg-verse-reference')?.textContent||$('.bg-verse-nav h3',host)?.textContent||'';
   else if(book==='noi')ref=noiData[noiIndex]?.reference||'';
-  else ref=$('.bg-verse-nav h3',host)?.textContent||$('.bg-chapter-heading h2',host)?.textContent||'';
+  else ref=$('[data-source-reference]',host)?.dataset.sourceReference||$('.bg-verse-nav h3',host)?.textContent||$('.bg-chapter-heading h2',host)?.textContent||'';
   ref=ref.trim().replace(/\s+—\s+.*/, '');
   if(!ref){const h=$('.versehead h2',host)||$('.versehead h3',host);ref=h?.textContent?.trim()||'entry-'+(window.importedVerseIndex??window.noiIndex??window.bgIndex??0);}
   if(book==='sb'&&(typeof importedChapterKey!=='undefined'?importedChapterKey:''))ref=$('.bg-verse-nav h3',host)?.textContent?.trim()||ref;
@@ -5134,9 +5213,10 @@ window.saSbOverviewReady=true;
   if(!node){node=document.createElement('span');node.className='sa-custom-verse-title';heading.appendChild(node)}
   // Some scripture renderers already include the saved custom title.
   // Append it only when it is not already present in the heading.
-  const headingText=String(heading.textContent||'').replace(/\s+/g,' ').trim();
+  const headingText=String([...heading.childNodes].filter(child=>child!==node).map(child=>child.textContent).join('')).replace(/\s+/g,' ').trim();
   const alreadyRendered=!!title && (headingText===title || headingText.endsWith(' — '+title) || headingText.endsWith(' - '+title));
-  node.textContent=title&&!alreadyRendered?' - '+title:'';
+  const display=title&&!alreadyRendered?' - '+title:'';
+  if(node.textContent!==display)node.textContent=display;
   node.style.cssText='display:inline;color:var(--green);font:italic 0.82em Georgia,serif;margin-left:0.18em;white-space:normal';
  }
  function removeLegacyControls(host){$$('.bg-copy-btn,.inline-copy,.sa-edit-inline',host).forEach(x=>x.remove());}
@@ -5157,23 +5237,9 @@ window.saSbOverviewReady=true;
    verseRow=$('.bg-verse-nav',card)||$('.versehead',card);shloka=$('#importedTranslit',card)||$('.sanskrit,.noi-translit,.bg-scripture',card);
   }
   if(verseRow&&shloka){const refHead=$('h3',verseRow)||$('h2',verseRow);if(refHead){const key='saEdit_'+ctx.book+'_'+ctx.ref+'_'+(shloka.id||'shloka');addMenu(verseRow,'Shloka',shloka,key,true,shloka);}}
-  const blocks=[
-   {id:'bgSynonyms',label:'Word-for-Word'}, {id:'importedSynonyms',label:'Word-for-Word'}, {id:'noiSynonyms',label:'Word-for-Word'},
-   {id:'bgTranslation',label:'Translation'}, {id:'importedTranslation',label:'Translation'}, {id:'noiTranslation',label:'Translation'},
-   {id:'bgPurport',label:'Purport'}, {id:'importedPurport',label:'Purport'}, {id:'noiPurport',label:'Purport'}
-  ];
-  const used=new Set();
-  blocks.forEach(item=>{const el=$('#'+item.id,card);if(!el||used.has(el))return;used.add(el);let row=el.previousElementSibling;if(!row||!(row.classList.contains('bg-copy-row')||row.classList.contains('content-heading-row')||row.classList.contains('imported-content-heading'))){row=document.createElement('div');row.className='content-heading-row';row.innerHTML='<div class="contentlabel">'+item.label.toUpperCase()+'</div>';el.parentNode.insertBefore(row,el)}
-   const key='saEdit_'+ctx.book+'_'+ctx.ref+'_'+item.id;addMenu(row,item.label,el,key,false,el);
-  });
-  // Also cover imported readers whose headings/IDs are book-specific but use the shared content classes.
-  $$('.content-heading-row,.imported-content-heading,.bg-copy-row',card).forEach(row=>{
-   const el=row.nextElementSibling;if(!el||$('.sa-unified-menu',row))return;
-   const label=$('.contentlabel,.bg-section-label',row)?.textContent?.trim().toLowerCase()||'';
-   if(/word-for-word/.test(label))addMenu(row,'Word-for-Word',el,'saEdit_'+ctx.book+'_'+ctx.ref+'_'+(el.id||'synonyms'),false,el);
-   else if(/translation/.test(label))addMenu(row,'Translation',el,'saEdit_'+ctx.book+'_'+ctx.ref+'_'+(el.id||'translation'),false,el);
-   else if(/purport/.test(label))addMenu(row,'Purport',el,'saEdit_'+ctx.book+'_'+ctx.ref+'_'+(el.id||'purport'),false,el);
-  });
+  const purport=$('#bgPurport,#importedPurport,#noiPurport',card);
+  const purportHeading=purport?.previousElementSibling;
+  if(purportHeading)addMenu(purportHeading,'Purport',purport,'saEdit_'+ctx.book+'_'+ctx.ref+'_'+purport.id,false,purport);
   displayTitle(ctx);
   // Hide old always-visible notes panels wherever a reader rendered them.
   $$('.noi-personal-study',host).forEach(el=>el.style.display='none');
@@ -5853,12 +5919,17 @@ window.addEventListener('DOMContentLoaded',()=>window.saRefreshAuthUI());
 </style>
 
 <style id="scripture-navigation-hover-labels">
-/* Descriptive navigation names remain in the data and appear only as hover/focus tooltips. */
-#book-sb .imported-canto-row,#book-sb .imported-chapter-row,#bgSidebarTree .bg-chapter-row{position:relative}
-#book-sb [data-tooltip]:hover::after,#book-sb [data-tooltip]:focus-visible::after,#bgSidebarTree [data-tooltip]:hover::after,#bgSidebarTree [data-tooltip]:focus-visible::after{
- content:attr(data-tooltip);position:absolute;z-index:10000;inset-inline-start:0;top:100%;box-sizing:border-box;max-width:100%;width:max-content;white-space:normal;padding:7px 10px;border-radius:6px;background:#26352d;color:#fff;font-size:11px;font-weight:500;line-height:1.35;box-shadow:0 3px 12px rgba(0,0,0,.18);pointer-events:none
+.book-children [data-tooltip]{position:relative}
+.book-children [data-tooltip]:is(:hover,:focus-visible)::after{
+ content:attr(data-tooltip);position:absolute;z-index:20;inset-inline-start:1rem;top:calc(50% + 8px);
+ box-sizing:border-box;max-width:calc(100% - 1rem);width:max-content;white-space:normal;
+ padding:4px 7px;border:1px solid #dce3de;border-radius:4px;background:#fbfcfb;color:#56645c;
+ font:400 11px/1.35 system-ui,sans-serif;text-align:start;pointer-events:none
 }
-#book-sb .imported-canto-row strong,#book-sb .imported-chapter-label{white-space:nowrap}
+.vedabase-book-tree summary{list-style:none}
+.vedabase-book-tree summary::-webkit-details-marker{display:none}
+.vedabase-book-tree summary::before{content:'＋';width:1em;flex:none}
+.vedabase-book-tree details[open]>summary::before{content:'−'}
 </style>
 <style>
 .vedabase-book-tree details{padding-inline-start:.4rem}
@@ -5867,11 +5938,6 @@ window.addEventListener('DOMContentLoaded',()=>window.saRefreshAuthUI());
 #bgView > .source-book-reader{box-sizing:border-box;max-inline-size:80ch;margin-inline:auto;padding-inline:clamp(16px,4%,40px);overflow-wrap:anywhere}
 #bgView :is(.source-book-reader,.bg-frontmatter-content) .bg-content{text-align:justify;white-space:pre-line}
 #bgView :is(.source-book-reader,.bg-frontmatter-content) :is(.source-quoted-verse,.bg-scripture){text-align:center}
-.vedabase-book-tree [data-tooltip]{position:relative}
-.vedabase-book-tree [data-tooltip]:is(:hover,:focus-visible)::after{
- content:attr(data-tooltip);position:absolute;z-index:10;inset-inline-start:0;top:100%;max-width:100%;
- padding:6px 8px;border-radius:6px;background:#26352d;color:#fff;font-size:11px;pointer-events:none
-}
 </style>
 </body></html>
 
