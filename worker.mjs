@@ -23,9 +23,7 @@ export default {
     const archiveIndex = ['transcripts','letters'].includes(match[1]) && !match[2];
     const search = new URLSearchParams();
     if (archiveIndex) {
-      const year = url.searchParams.get('year');
       const page = url.searchParams.get('page');
-      if (year && /^19\d{2}$/.test(year)) search.set('year',year);
       if (page && /^[1-9]\d{0,3}$/.test(page)) search.set('page',page);
     }
     const suffix = search.size ? '?'+search.toString() : '';
