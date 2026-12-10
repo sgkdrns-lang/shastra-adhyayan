@@ -5984,20 +5984,22 @@ const spiritualCloudIndex=new Map();
 let spiritualCloudAccount=null;
 const scriptureArchives={transcripts:'Transcripts',letters:'Letters'};
 function saArchiveParams(page){return page>1?'?page='+page:'';}
-let transcriptIndexRequest;
-function saReadTranscriptIndex(){
- if(!transcriptIndexRequest){
-  transcriptIndexRequest=fetch('/transcript-index.json').then(response=>{
-   if(!response.ok)throw new Error('The transcript year index could not be loaded.');
+const archiveIndexFiles={transcripts:'/transcript-index.json',letters:'/letter-index.json'};
+const archiveIndexRequests=new Map();
+const archiveYears={transcripts:new Set(),letters:new Set()};
+function saReadArchiveYearIndex(kind){
+ if(!archiveIndexRequests.has(kind)){
+  const request=fetch(archiveIndexFiles[kind]).then(response=>{
+   if(!response.ok)throw new Error('The archive year index could not be loaded.');
    return response.json();
   }).catch(error=>{
-   transcriptIndexRequest=null;
+   archiveIndexRequests.delete(kind);
    throw error;
   });
+  archiveIndexRequests.set(kind,request);
  }
- return transcriptIndexRequest;
+ return archiveIndexRequests.get(kind);
 }
-const transcriptYears=new Set();
 async function saReadArchive(kind,path='',query=''){
  const response=await fetch('/api/'+kind+'/'+(path?path+'/':'')+query);
  if(!response.ok)throw new Error('The Vedabase archive could not be loaded.');
@@ -6023,9 +6025,10 @@ async function saOpenScriptureArchive(kind,page=1,year=''){
  const status=sbLoading(host,'Loading '+scriptureArchives[kind].toLowerCase()+'…');
  try{
   const entries=new Map(),pagination=new Map();
-  if(kind==='transcripts'&&year){
-   const index=await saReadTranscriptIndex();
-   for(const value of Object.keys(index)){if(/^19\d{2}$/.test(value))transcriptYears.add(value);}
+  const availableYears=archiveYears[kind];
+  if(year){
+   const index=await saReadArchiveYearIndex(kind);
+   for(const value of Object.keys(index)){if(/^19\d{2}$/.test(value))availableYears.add(value);}
    const all=Object.hasOwn(index,year)?index[year]:[];
    const offset=(page-1)*20;
    for(const [slug,title,metadata] of all.slice(offset,offset+20))entries.set(slug,{title,metadata});
@@ -6041,7 +6044,7 @@ async function saOpenScriptureArchive(kind,page=1,year=''){
     if(href.slice(prefix.length).startsWith('?')){
      const params=new URLSearchParams(href.split('?')[1]);
      const filterYear=params.get('year');
-     if(kind==='transcripts'&&/^19\d{2}$/.test(filterYear||'')&&!params.has('page'))transcriptYears.add(filterYear);
+     if(/^19\d{2}$/.test(filterYear||'')&&!params.has('page'))availableYears.add(filterYear);
      const pageNumber=Number(params.get('page'));
      const text=link.textContent.trim().toLowerCase();
      if(/^(previous|next)$/.test(text))pagination.set(text,pageNumber||1);
@@ -6058,12 +6061,12 @@ async function saOpenScriptureArchive(kind,page=1,year=''){
   if(!entries.size)throw new Error('No entries were found on this archive page.');
   const rows=[...entries].map(([slug,{title,metadata}])=>`<li><button type="button" data-archive-entry="${esc(slug)}"><strong>${esc(title)}</strong>${metadata?`<span>${esc(metadata)}</span>`:''}</button></li>`).join('');
   const nav=[...pagination].map(([label,next])=>`<button type="button" class="soft" data-archive-page="${next}">${label==='next'?'Next page':'Previous page'}</button>`).join('');
-  const years=kind==='transcripts'?`<div class="source-archive-years" role="group" aria-label="Filter transcripts by year">${['',...[...transcriptYears].sort()].map(value=>`<button type="button" class="soft" data-transcript-year="${value}" aria-pressed="${value===year}">${value||'All years'}</button>`).join('')}</div>`:'';
+  const years=availableYears.size?`<div class="source-archive-years" role="group" aria-label="Filter ${scriptureArchives[kind].toLowerCase()} by year">${['',...[...availableYears].sort()].map(value=>`<button type="button" class="soft" data-archive-year="${value}" aria-pressed="${value===year}">${value||'All years'}</button>`).join('')}</div>`:'';
   host.innerHTML=saArchiveShell(kind,`<div class="spiritual-document-heading"><h1>${scriptureArchives[kind]}</h1></div>
   ${years}
   <ul class="spiritual-year-documents source-archive-list">${rows}</ul>
   <div class="source-archive-page">${nav}</div>`);
-  host.querySelectorAll('[data-transcript-year]').forEach(button=>button.addEventListener('click',()=>saOpenScriptureArchive(kind,1,button.dataset.transcriptYear)));
+  host.querySelectorAll('[data-archive-year]').forEach(button=>button.addEventListener('click',()=>saOpenScriptureArchive(kind,1,button.dataset.archiveYear)));
   host.querySelectorAll('[data-archive-page]').forEach(button=>button.addEventListener('click',()=>saOpenScriptureArchive(kind,Number(button.dataset.archivePage),year)));
   host.querySelectorAll('[data-archive-entry]').forEach(button=>button.addEventListener('click',()=>{
    const slug=button.dataset.archiveEntry;
