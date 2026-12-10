@@ -5798,6 +5798,7 @@ window.saHandlePasswordReset=async function(){
 };
 // Cloud backup for app-owned localStorage. Local data remains available offline.
 const SA_SYNC_PREFIX = 'saCloudSync';
+const saThemeCleanupKey='saCloudSyncThemeCleanupV1';
 const saSyncConflicts = new Set();
 let saSyncUserId = null;
 let saSyncReady = false;
@@ -5813,6 +5814,26 @@ async function saCloudUpsert(key, value){
   const {error}=await saSupabase.from('user_app_data').upsert({user_id:saSyncUserId,data_key:key,data_value:value},{onConflict:'user_id,data_key'});
   if(error) throw error;
 }
+function saApplyThemeCleanup(remote,userId){
+ const cleanup=remote.get(saThemeCleanupKey);
+ const hierarchy=remote.get(saThemeKey);
+ const deviceKey=saThemeCleanupKey+'_'+userId;
+ if(!cleanup?.version||!Array.isArray(cleanup.removed)||!Array.isArray(hierarchy)||localStorage.getItem(deviceKey)===cleanup.version)return false;
+ const removed=new Set(cleanup.removed);
+ const captures=saReadStorageValue(localStorage.getItem('noiCaptures'));
+ if(Array.isArray(captures)){
+  for(const entry of captures){
+   if(Array.isArray(entry.themes))entry.themes=entry.themes.filter(theme=>!removed.has(theme));
+   if(removed.has(entry.subtheme))delete entry.subtheme;
+  }
+  localStorage.setItem('noiCaptures',JSON.stringify(captures));
+ }
+ saThemeHierarchy=hierarchy;
+ saSaveHierarchy();
+ filterSidebarThemes();
+ localStorage.setItem(deviceKey,cleanup.version);
+ return true;
+}
 async function saStartCloudSync(user){
   if(!user?.id) return;
   saSyncUserId=user.id; window.saSpiritualCloudUserId=user.id; saSyncReady=false; saSyncConflicts.clear();
@@ -5823,6 +5844,7 @@ async function saStartCloudSync(user){
   const remote=new Map((remoteRows||[]).map(row=>[row.data_key,row.data_value]));
   if(saSyncUserId!==user.id)return;
   saApplySpiritualImportReset(remote.get(spiritualResetKey),user.id);
+  saApplyThemeCleanup(remote,user.id);
   const localKeys=[];
   for(let i=0;i<localStorage.length;i++){const key=localStorage.key(i);if(saIsAppStorageKey(key))localKeys.push(key);}
   const localSet=new Set(localKeys);
