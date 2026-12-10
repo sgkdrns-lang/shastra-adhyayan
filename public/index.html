@@ -1832,7 +1832,7 @@ function renderBgSidebar(){
  const host=document.getElementById('bgSidebarTree');
  const savedScroll=host?.scrollTop||0;
  const frontHtml=`<div class="bg-chapter-tree bg-frontmatter-group"><div class="bg-verse-list">${Object.keys(bgFrontMatter).map(name=>`<button type="button" class="bg-verse-row bg-front-row${bgFrontKey===name?' active':''}" data-bg-front="${esc(name)}">${esc(name)}</button>`).join('')}</div></div>`;
- host.innerHTML=frontHtml+Object.keys(bgChapterTitles).map(ch=>{const n=Number(ch),arr=bgRecordsForChapter(n),expanded=!bgFrontKey&&n===bgChapter;return `<div class="bg-chapter-tree"><button class="bg-chapter-row" type="button" aria-expanded="${expanded}" data-tooltip="${esc(bgChapterTitles[ch]||('Chapter '+n))}" title="${esc(bgChapterTitles[ch]||('Chapter '+n))}" onclick="toggleBgChapter(${n},event)"><span id="bgCaret${n}">${expanded?'−':'＋'}</span><strong class="bg-chapter-name">Chapter ${n} · ${esc(bgChapterTitles[ch])}</strong></button><div id="bgChapterList${n}" class="bg-verse-list" ${expanded?'':'hidden'}>${arr.map(v=>`<button type="button" class="bg-verse-row${!bgFrontKey&&v.reference===((arr[bgIndex]||{}).reference)?' active':''}" data-bg-ref="${esc(v.reference)}">${esc(v.reference)}</button>`).join('')}</div></div>`}).join('');
+ host.innerHTML=frontHtml+Object.keys(bgChapterTitles).map(ch=>{const n=Number(ch),arr=bgRecordsForChapter(n),expanded=!bgFrontKey&&n===bgChapter;return `<div class="bg-chapter-tree"><button class="bg-chapter-row" type="button" aria-expanded="${expanded}" data-tooltip="${esc(bgChapterTitles[ch]||('Chapter '+n))}" title="${esc(bgChapterTitles[ch]||('Chapter '+n))}" onclick="toggleBgChapter(${n},event)"><span id="bgCaret${n}">${expanded?'−':'＋'}</span><strong>Chapter ${n}</strong></button><div id="bgChapterList${n}" class="bg-verse-list" ${expanded?'':'hidden'}>${arr.map(v=>`<button type="button" class="bg-verse-row${!bgFrontKey&&v.reference===((arr[bgIndex]||{}).reference)?' active':''}" data-bg-ref="${esc(v.reference)}">${esc(v.reference)}</button>`).join('')}</div></div>`}).join('');
  host.querySelectorAll('.bg-verse-row[data-bg-ref]').forEach(btn=>btn.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();goBgReference(btn.dataset.bgRef);}));
  host.querySelectorAll('.bg-front-row[data-bg-front]').forEach(btn=>btn.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();goBgFrontMatter(btn.dataset.bgFront);}));
  host.scrollTop=savedScroll;
@@ -1971,7 +1971,7 @@ function filterSidebarBooks(){
  document.querySelectorAll('.booklist .book-entry').forEach(entry=>{
   const label=normalizeSearchText(entry.querySelector('.book-title')?.textContent||entry.textContent);
   const nested=entry.querySelector('.book-children');
-  const nestedMatch=!!q&&nested&&[...nested.querySelectorAll('button')].some(b=>normalizeSearchText(b.textContent).includes(q));
+  const nestedMatch=!!q&&nested&&[...nested.querySelectorAll('button')].some(b=>normalizeSearchText(b.textContent+' '+(b.dataset.tooltip||'')).includes(q));
   entry.hidden=!!q&&!label.includes(q)&&!nestedMatch;
   if(nestedMatch&&nested){nested.hidden=false;const toggle=entry.querySelector('.book-toggle');toggle?.classList.add('selected');toggle?.setAttribute('aria-expanded','true');}
  });
@@ -1979,7 +1979,7 @@ function filterSidebarBooks(){
  if(activeBookId==='bg'){
   const host=document.getElementById('bgSidebarTree');
   host?.querySelectorAll('.bg-chapter-tree').forEach(group=>{
-   const groupText=normalizeSearchText(group.textContent);
+   const groupText=normalizeSearchText(group.textContent+' '+(group.querySelector('[data-tooltip]')?.dataset.tooltip||''));
    group.hidden=!!q&&!groupText.includes(q);
   });
   host?.querySelectorAll('.bg-verse-row').forEach(b=>b.hidden=!!q&&!normalizeSearchText(b.textContent).includes(q));
@@ -2258,12 +2258,12 @@ async function openImportedScripture(id,showFirst=true,preserveWorkspace=false){
    </div>`+cantos.map(c=>{
     const cantoKey=String(c.number);
     return `<div class="bg-chapter-tree imported-canto-group" data-canto-group="${cantoKey}">
-     <button type="button" class="bg-chapter-row imported-canto-row" data-toggle-canto="${cantoKey}" aria-expanded="false" data-tooltip="${esc(c.title||("Canto "+c.number))}" title="${esc(c.title||("Canto "+c.number))}"><span class="imported-caret">＋</span><strong>Canto ${c.number}${c.title?` · ${esc(c.title)}`:''}</strong></button>
+     <button type="button" class="bg-chapter-row imported-canto-row" data-toggle-canto="${cantoKey}" aria-expanded="false" data-tooltip="${esc(c.title||("Canto "+c.number))}" title="${esc(c.title||("Canto "+c.number))}"><span class="imported-caret">＋</span><strong>Canto ${c.number}</strong></button>
      <div class="imported-canto-content" data-canto-content="${cantoKey}" hidden>
      ${[...(c.chapters||[])].sort((a,b)=>Number(a.number)-Number(b.number)).map(ch=>{
       const key=c.number+'.'+ch.number;
       return `<div class="imported-chapter-group" data-chapter-group="${key}">
-       <button type="button" class="imported-chapter-row" data-toggle-chapter="${key}" aria-expanded="false" title="${esc(ch.title||('Chapter '+ch.number))}"><span class="imported-caret">＋</span><strong class="imported-chapter-label">Chapter ${ch.number}${ch.title?` · ${esc(ch.title)}`:''}</strong></button>
+       <button type="button" class="imported-chapter-row" data-toggle-chapter="${key}" aria-expanded="false" data-tooltip="${esc(ch.title||('Chapter '+ch.number))}" title="${esc(ch.title||('Chapter '+ch.number))}"><span class="imported-caret">＋</span><strong class="imported-chapter-label">Chapter ${ch.number}</strong></button>
        <div class="imported-chapter-content" data-chapter-content="${key}" hidden>
         ${ch.summary&&ch.summary.length?`<button type="button" class="imported-summary-link" data-summary-canto="${c.number}" data-summary-chapter="${ch.number}">Chapter Summary</button>`:''}
         <div class="imported-verse-list" data-verse-list="${key}" hidden>
@@ -2322,7 +2322,7 @@ function applyImportedSidebarSearch(){
  const panel=document.getElementById('book-'+importedBookId);if(!panel)return;
  panel.querySelectorAll('.imported-canto-group,.imported-chapter-group').forEach(el=>{el.hidden=false;});
  panel.querySelectorAll('button').forEach(b=>{
-  const searchable=normalizeSearchText(b.textContent);
+  const searchable=normalizeSearchText(b.textContent+' '+(b.dataset.tooltip||''));
   if(b.matches('.imported-canto-row,.imported-chapter-row,.imported-verse-link,.imported-frontmatter-link,.imported-summary-link,.imported-side-row')){
    b.hidden=!!q&&!searchable.includes(q);
   }
@@ -2335,7 +2335,7 @@ function applyImportedSidebarSearch(){
   });
   panel.querySelectorAll('.imported-canto-group').forEach(group=>{
    const has=[...group.querySelectorAll('button')].some(b=>!b.hidden&&!b.matches('.imported-canto-row'));
-   group.hidden=!has&&!group.querySelector('.imported-canto-row')?.textContent.toLowerCase().includes(q);
+   group.hidden=!has&&group.querySelector('.imported-canto-row')?.hidden;
    if(has){const b=group.querySelector('[data-toggle-canto]'),content=group.querySelector('[data-canto-content]');if(b&&content){content.hidden=false;b.setAttribute('aria-expanded','true');b.querySelector('.imported-caret').textContent='−';}}
   });
  }
@@ -3147,14 +3147,7 @@ window.saBuildExportHTML=function(items){
  return `<!doctype html><html><head><meta charset="utf-8"><title>Śāstra Adhyayan – Theme Export</title><style>
  body{font:15px/1.65 Georgia,serif;color:#24312c;margin:32px}h1{font:26px Georgia;margin:0 0 6px}h2{font:19px Georgia;margin:24px 0 4px} .meta{font:12px Arial;color:#52675b;margin-bottom:12px}.type{font:11px Arial;color:#8b7045;font-weight:bold;letter-spacing:1px;margin:5px 0 10px}.content{white-space:pre-wrap;margin:8px 0 14px}.shloka{text-align:center;white-space:pre-wrap}.label{font:700 10px Arial;letter-spacing:1.4px;color:#9b7a48;margin:12px 0 4px}.item{border-bottom:1px solid #ddd;padding-bottom:18px;margin-bottom:18px}p{white-space:pre-wrap;margin:0 0 12px}@media print{body{margin:18mm}.item{break-inside:avoid}}
  </style>
-<style id="scripture-navigation-hover-labels">
-/* Descriptive navigation names remain in the data and appear only as hover/focus tooltips. */
-#book-sb .imported-canto-row,#book-sb .imported-chapter-row,#bgSidebarTree .bg-chapter-row{position:relative}
-#book-sb [data-tooltip]:hover::after,#book-sb [data-tooltip]:focus-visible::after,#bgSidebarTree [data-tooltip]:hover::after,#bgSidebarTree [data-tooltip]:focus-visible::after{
- content:attr(data-tooltip);position:absolute;z-index:10000;left:calc(100% + 8px);top:50%;transform:translateY(-50%);max-width:280px;width:max-content;white-space:normal;padding:7px 10px;border-radius:6px;background:#26352d;color:#fff;font-size:11px;font-weight:500;line-height:1.35;box-shadow:0 3px 12px rgba(0,0,0,.18);pointer-events:none
-}
-#book-sb .imported-canto-row strong,#book-sb .imported-chapter-label{white-space:nowrap}
-</style>
+
 </head><body><h1>${esc(window.saCurrentWorkspaceName)} – Tagged Scripture Content</h1>${items.map(item=>`<section class="item"><h2>${esc(item.heading||item.reference||'Tagged scripture content')}</h2><div class="meta">${esc(item.reference||'')} · ${esc(saTypeLabel(item.mode))}</div>${item.editedHtml||saCaptureContentHtml(item)}</section>`).join('')}
 
 
@@ -5633,7 +5626,6 @@ window.addEventListener('DOMContentLoaded',()=>window.saRefreshAuthUI());
   text-align-last:auto;
   font-style:italic;
 }
-#bgSidebarTree .bg-chapter-row .bg-chapter-name {white-space:normal;overflow-wrap:anywhere;text-align:left}
 .scripture-book-overview .sa-sb-note p {white-space:pre-line}
 #noiView .versecard :is(.sanskrit,.word,.translation,.purport),
 #bgView .versecard :is(.bg-content,.bg-purport,.noi-devanagari) {
@@ -5643,6 +5635,14 @@ window.addEventListener('DOMContentLoaded',()=>window.saRefreshAuthUI());
 .noi-source {margin-block-end:0}
 </style>
 
+<style id="scripture-navigation-hover-labels">
+/* Descriptive navigation names remain in the data and appear only as hover/focus tooltips. */
+#book-sb .imported-canto-row,#book-sb .imported-chapter-row,#bgSidebarTree .bg-chapter-row{position:relative}
+#book-sb [data-tooltip]:hover::after,#book-sb [data-tooltip]:focus-visible::after,#bgSidebarTree [data-tooltip]:hover::after,#bgSidebarTree [data-tooltip]:focus-visible::after{
+ content:attr(data-tooltip);position:absolute;z-index:10000;inset-inline-start:0;top:100%;box-sizing:border-box;max-width:100%;width:max-content;white-space:normal;padding:7px 10px;border-radius:6px;background:#26352d;color:#fff;font-size:11px;font-weight:500;line-height:1.35;box-shadow:0 3px 12px rgba(0,0,0,.18);pointer-events:none
+}
+#book-sb .imported-canto-row strong,#book-sb .imported-chapter-label{white-space:nowrap}
+</style>
 </body></html>
 
 
