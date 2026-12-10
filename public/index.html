@@ -871,7 +871,9 @@ body.sa-home-active .shell>.main{overflow-y:auto}
    </div>
    <button type="button" class="sidebar-tree-toggle spiritual-toggle" id="spiritualTreeToggle" aria-expanded="false" onclick="toggleLibraryTree('spiritualTree')"><span class="tree-mark" id="spiritualTreeMark">＋</span><strong>Spiritual Master</strong></button>
    <div class="sidebar-tree-content spiritual-tree-content" id="spiritualTree" hidden>
-    <div class="sidebar-coming-note">Coming soon</div>
+    <label class="soft spiritual-upload">Upload Word files<input type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" multiple onchange="saImportSpiritualDocuments(this)"></label>
+    <p id="spiritualImportStatus" class="mini" role="status"></p>
+    <div id="spiritualDocumentList"></div>
    </div>
   </div>
 
@@ -1191,7 +1193,7 @@ function toggleCaptureTheme(btn){
  btn.classList.toggle('on',captureSelectedThemes.includes(theme));
  document.getElementById('captureThemeSelected').textContent=captureSelectedThemes.length?`Selected: ${captureSelectedThemes.join(', ')}`:'No themes selected';
 }
-function openTag(){selectedPassageText='';captureMode='Shloka + Translation';captureSelectedThemes=[];document.getElementById('selectionAction').classList.remove('show');document.getElementById('tagModal').classList.add('show');document.getElementById('capturePreview').textContent=`Text ${noiData[noiIndex].number} · Shloka + Translation`;document.getElementById('captureThemeSearch').value='';filterCaptureThemes();}
+function openTag(){document.getElementById('tagModal').classList.remove('spiritual-capture');selectedPassageText='';captureMode='Shloka + Translation';captureSelectedThemes=[];document.getElementById('selectionAction').classList.remove('show');document.getElementById('tagModal').classList.add('show');document.getElementById('capturePreview').textContent=`Text ${noiData[noiIndex].number} · Shloka + Translation`;document.getElementById('captureThemeSearch').value='';filterCaptureThemes();}
 function chooseCapture(el,mode){document.querySelectorAll('.capture').forEach(x=>x.classList.remove('chosen'));el.classList.add('chosen');captureMode=mode;document.getElementById('capturePreview').textContent=`Text ${noiData[noiIndex].number} · ${mode}`;}
 function chooseFloatingTool(btn,kind){
  document.querySelectorAll('#selectionAction button').forEach(x=>x.classList.remove('tool-active'));
@@ -1227,7 +1229,7 @@ function captureSelectedText(){
  if(preview)preview.textContent=`${ctx.reference} · Selected Passage: ${selectedPassageText.slice(0,180)}`;
  captureSelectedThemes=[];
  if(search)search.value='';
- if(modal)modal.classList.add('show');
+ if(modal){modal.classList.toggle('spiritual-capture',ctx.sourceType==='spiritual-master');modal.classList.add('show');}
  filterCaptureThemes();
  const toolbar=document.getElementById('selectionAction');
  if(toolbar)toolbar.classList.remove('show');
@@ -1354,6 +1356,7 @@ function mark(kind){
    applied=true;
   });
   if(!applied){alert('No text was changed. Please select the passage again.');return;}
+  if(root.dataset.spiritualDoc)localStorage.setItem(spiritualEditKey(root.dataset.spiritualDoc),root.innerHTML);
   selectedPassageText=originalSelectedText;
   selectedPassageRange=null;
   if(liveSelection)liveSelection.removeAllRanges();
@@ -3226,6 +3229,7 @@ window.saCaptureContentHtml=function(c){
  return typeof saBaseCaptureContentHtml==='function'?saBaseCaptureContentHtml(c):'';
 };
 window.getActiveCaptureContext=function(){
+ if(activeBookId==='spiritual'&&!document.querySelector('.shell.theme-fullscreen'))return saSpiritualCaptureContext();
  if(document.querySelector('.shell.theme-fullscreen')&&window.saWorkspaceCaptureContext)return window.saWorkspaceCaptureContext;
  const bg=document.getElementById('bgView'),noi=document.getElementById('noiView');
  if(!bg||!noi)return window.saWorkspaceCaptureContext||null;
@@ -3261,7 +3265,7 @@ window.saRenderWorkspaceCard=function(item,index){
  const checked=window.saSelectedCaptureIndexes.has(index);
  const heading=(item.heading||'').trim();
  const body=window.saCaptureContentHtml(item);
- const type=window.saTypeLabel(item.mode);
+ const type=item.sourceType==='spiritual-master'?'Spiritual Master Teaching':window.saTypeLabel(item.mode);
  const title=heading||item.reference||'Tagged scripture content';
  return `<article class="sa-capture-card" data-capture-index="${index}">
   <div class="sa-capture-card-head">
@@ -3321,6 +3325,7 @@ window.saveCapture=function(){
  if(!ctx){alert('Select a scripture passage first.');return;}
  if(captureMode==='Selected Passage'&&(!selectedPassageText||!selectedPassageText.trim())){alert('Select text from the Shloka, Translation or Purport first.');return;}
  const currentWorkspace=document.querySelector('.shell.theme-fullscreen')?window.saCurrentWorkspaceName:'';
+ if(ctx.sourceType==='spiritual-master'&&!captureSelectedThemes.length&&!currentWorkspace){alert('Choose at least one theme.');return;}
  const selectedText=captureMode==='Selected Passage'?selectedPassageText:'';
  const captureParts=saBuildCaptureParts(ctx.verse,captureMode,selectedText);
  const capturedVerse={};
@@ -3329,6 +3334,7 @@ window.saveCapture=function(){
  if(Object.prototype.hasOwnProperty.call(captureParts,'purport'))capturedVerse.purport=captureParts.purport;
  const themes=[...new Set([...(captureSelectedThemes||[]),...(currentWorkspace?[currentWorkspace]:[])])];
  const item={id:'cap-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8),reference:ctx.reference,mode:captureMode,heading:document.getElementById('captureHeading')?.value||'',subtheme:document.getElementById('captureSubtheme')?.value||'',themes,selectedText,captureParts,verse:capturedVerse};
+ if(ctx.sourceType==='spiritual-master'){item.sourceType=ctx.sourceType;item.documentId=ctx.documentId;}
  const saved=saLoadWorkspaceCaptures();saved.push(item);localStorage.setItem('noiCaptures',JSON.stringify(saved));
  closeModal('tagModal');selectedPassageText='';
  if(currentWorkspace)window.saOpenThemeWorkspace(window.saCurrentWorkspaceNodeId||currentWorkspace);
@@ -3352,6 +3358,8 @@ window.saOpenThemeWorkspace=function(themeOrId){
  window.saCurrentWorkspaceName=theme;
  window.saCurrentWorkspaceNodeId=node?.id||theme;
  const matches=saWorkspaceItems(theme);
+ const scriptureMatches=matches.filter(({item})=>item.sourceType!=='spiritual-master');
+ const spiritualMatches=matches.filter(({item})=>item.sourceType==='spiritual-master');
  const personal=(()=>{try{return JSON.parse(localStorage.getItem(saThemePersonalKey(theme))||'[]')}catch(e){return []}})();
  const crumbs=path.length?path.map((part,i)=>i===path.length-1?`<span class="current">${esc(part.name)}</span>`:`<button type="button" onclick="saOpenThemeById('${part.id}')">${esc(part.name)}</button>`).join('<span>›</span>'):`<span class="current">${esc(theme)}</span>`;
  main.innerHTML=`
@@ -3371,7 +3379,9 @@ window.saOpenThemeWorkspace=function(themeOrId){
    <h3>1. Tagged Scripture Content</h3>
    <div class="sa-selection-controls"><button type="button" onclick="saSelectAllWorkspace()">Select All</button><button type="button" onclick="saClearWorkspaceSelection()">Clear Selection</button><span class="sa-selected-count" id="saSelectedCount">${window.saSelectedCaptureIndexes.size} selected</span></div>
   </div>
-  <div class="sa-capture-list">${matches.length?matches.map(({item,index})=>saRenderWorkspaceCard(item,index)).join(''):'<div class="sa-capture-empty">No tagged scripture content in this theme yet. Use <strong>Add Content</strong> to tag a passage from the Scripture Reader.</div>'}</div>
+  <div class="sa-capture-list">${scriptureMatches.length?scriptureMatches.map(({item,index})=>saRenderWorkspaceCard(item,index)).join(''):'<div class="sa-capture-empty">No tagged scripture content in this theme yet.</div>'}</div>
+  <div class="sa-workspace-section-head"><h3>Spiritual Master Teachings</h3></div>
+  <div class="sa-capture-list">${spiritualMatches.length?spiritualMatches.map(({item,index})=>saRenderWorkspaceCard(item,index)).join(''):'<div class="sa-capture-empty">No Spiritual Master teachings tagged to this theme yet.</div>'}</div>
   <div class="sa-workspace-section-head sa-workspace-personal-head"><h3>2. Personal Content</h3><button type="button" onclick="saAddThemePersonal(${JSON.stringify(theme).replace(/"/g,'&quot;')})">＋ Add Personal Note</button></div>
   <div id="saThemePersonalList">${personal.map((p,i)=>`<article class="sa-theme-personal"><div class="sa-theme-actions"><strong>${esc(p.title||'Personal content')}</strong><button onclick="saEditThemePersonal(${JSON.stringify(theme).replace(/"/g,'&quot;')},${i})">Edit</button><button onclick="saDeleteThemePersonal(${JSON.stringify(theme).replace(/"/g,'&quot;')},${i})">Delete</button></div><div>${p.html||''}</div></article>`).join('')||'<div class="theme-empty">Add your own study content for this theme.</div>'}</div>`;
 };
@@ -3547,6 +3557,7 @@ window.saRestoreWorkspaceReader=function(){
 };
 window.saViewCaptureInReader=async function(index){
  const item=saLoadWorkspaceCaptures()[index];if(!item)return;
+ if(item.sourceType==='spiritual-master'){saOpenSpiritualDocument(item.documentId);return;}
  const ref=String(item.reference||'').trim();
  window.saRestoreWorkspaceReader();
  const noiMatch=ref.match(/^NOI\s*(\d+)/i);
@@ -4638,7 +4649,7 @@ window.saSbOverviewReady=true;
  const shell=()=>document.querySelector('.shell');
  const main=()=>document.querySelector('.shell>.main');
  const twoColumnSelectors=[
-  '#bgView .bg-frontmatter-content','#bgView .source-book-reader:not(.source-chapter-verse)','.sa-sb-overview','[data-sa-overview-screen="true"]','[data-workspace-view="overview"]',
+  '#bgView .spiritual-document','#bgView .bg-frontmatter-content','#bgView .source-book-reader:not(.source-chapter-verse)','.sa-sb-overview','[data-sa-overview-screen="true"]','[data-workspace-view="overview"]',
   '.sa-book-overview','.sa-canto-overview','.sa-chapter-overview',
   '.book-overview','.canto-overview','.chapter-overview',
   '.chapter-intro-view','.chapter-organisation-view','.chapter-organization-view'
@@ -5634,7 +5645,7 @@ const SA_SYNC_PREFIX = 'saCloudSync';
 const saSyncConflicts = new Set();
 let saSyncUserId = null;
 let saSyncReady = false;
-let saSyncTimer = null;
+const saSyncTimers = new Map();
 function saIsAppStorageKey(key){
   if(!key || key.startsWith(SA_SYNC_PREFIX) || key.startsWith('sb-') || key.startsWith('supabase.')) return false;
   return /^(bgHeadings|bgSections_|noiCaptures|noiHeadings|noiSections|readerFontFamily|readerFontSize|readerLineHeight|readerParagraphGap|sa[A-Z0-9_]|scriptureBookOrder)/.test(key);
@@ -5669,6 +5680,7 @@ async function saStartCloudSync(user){
     if(!localSet.has(key)){localStorage.setItem(key,JSON.stringify(value));downloaded++;}
   }
   saSyncReady=true;
+  saRenderSpiritualLibrary();
   const msg=conflicts
     ? `Cloud sync active. ${uploaded} new item(s) backed up, ${downloaded} restored. ${conflicts} item(s) differ on this device and in cloud; both versions have been left untouched.`
     : `Cloud sync active. ${uploaded} item(s) backed up and ${downloaded} restored. Your study data remains available offline.`;
@@ -5676,8 +5688,13 @@ async function saStartCloudSync(user){
 }
 function saQueueCloudSave(key,value){
   if(!saSyncReady || !saSyncUserId || !saIsAppStorageKey(key) || saSyncConflicts.has(key)) return;
-  clearTimeout(saSyncTimer);
-  saSyncTimer=setTimeout(()=>saCloudUpsert(key,saReadStorageValue(value)).catch(e=>setStatus('Cloud save failed: '+e.message,true)),700);
+  clearTimeout(saSyncTimers.get(key));
+  const userId=saSyncUserId;
+  saSyncTimers.set(key,setTimeout(()=>{
+    saSyncTimers.delete(key);
+    if(!saSyncReady||saSyncUserId!==userId)return;
+    saCloudUpsert(key,saReadStorageValue(value)).catch(e=>setStatus('Cloud save failed: '+e.message,true));
+  },700));
 }
 // Catch same-tab writes made by the existing app without rewriting its storage code.
 const saNativeSetItem=Storage.prototype.setItem;
@@ -5866,6 +5883,114 @@ body.sa-home-active .shell>.right{display:block}
 #noiView .noi-versehead{grid-template-columns:40px minmax(0,1fr) 40px!important}
 #noiView .noi-versehead>.sa-unified-menu{grid-column:3!important}
 </style>
+<style>
+.spiritual-upload{display:block;position:relative;cursor:pointer;padding:7px 9px;margin:3px 0}
+.spiritual-upload:focus-within{outline:2px solid var(--green);outline-offset:2px}
+.spiritual-upload input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+#spiritualDocumentList .bg-verse-row{display:block;width:100%;text-align:start;white-space:normal;overflow-wrap:anywhere}
+.spiritual-document-heading{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-block:1rem}
+.spiritual-document-heading h1{font:600 clamp(23px,3vw,34px)/1.25 Georgia,serif;margin:0}
+.spiritual-document-heading button{padding:6px 10px;margin-inline-start:4px}
+.spiritual-document-body{max-width:78ch;margin-inline:auto;overflow-wrap:anywhere;line-height:1.65;user-select:text}
+.spiritual-document-body table{width:100%;border-collapse:collapse;table-layout:fixed}
+.spiritual-document-body td{border:1px solid var(--line);padding:6px;vertical-align:top}
+#tagModal.spiritual-capture .capture{display:none}
+</style>
+<script>
+const spiritualDocumentKey='saSpiritualDocumentsV1';
+const spiritualEditKey=id=>'saSpiritualEditV1_'+id;
+function saSpiritualDocuments(){
+ try{return JSON.parse(localStorage.getItem(spiritualDocumentKey)||'[]')||[];}catch{return [];}
+}
+function saSpiritualDocumentTitle(name){
+ return name.replace(/\.docx$/i,'').replace(/_/g,' ').trim();
+}
+function saRenderSpiritualLibrary(){
+ const list=document.getElementById('spiritualDocumentList');
+ if(!list)return;
+ const documents=saSpiritualDocuments();
+ list.replaceChildren(...documents.map(doc=>{
+  const button=document.createElement('button');
+  button.type='button';
+  button.className='bg-verse-row';
+  button.textContent=doc.title;
+  button.dataset.spiritualId=doc.id;
+  if(activeBookId==='spiritual'&&document.querySelector('[data-spiritual-doc]')?.dataset.spiritualDoc===doc.id){
+   button.classList.add('active');
+   button.setAttribute('aria-current','page');
+  }
+  button.addEventListener('click',()=>saOpenSpiritualDocument(doc.id));
+  return button;
+ }));
+}
+async function saImportSpiritualDocuments(input){
+ const files=[...input.files];
+ if(!files.length)return;
+ const feedback=document.getElementById('spiritualImportStatus');
+ input.disabled=true;
+ feedback.textContent='Reading Word files…';
+ try{
+  const {importWordFile}=await import('./word-import.mjs');
+  const imported=[],errors=[];
+  for(const file of files){
+   try{
+    const html=await importWordFile(file);
+    imported.push({id:crypto.randomUUID(),title:saSpiritualDocumentTitle(file.name),fileName:file.name,html});
+   }catch(error){errors.push(file.name+' · '+error.message);}
+  }
+  if(imported.length){
+   localStorage.setItem(spiritualDocumentKey,JSON.stringify([...saSpiritualDocuments(),...imported]));
+   saOpenSpiritualDocument(imported[0].id);
+  }
+  feedback.textContent=[imported.length?imported.length+' file'+(imported.length===1?'':'s')+' imported.':'',...errors].filter(Boolean).join(' ');
+ }catch(error){
+  feedback.textContent=error.name==='QuotaExceededError'?'Browser storage is full. Import fewer documents at a time or free storage.':'The files could not be imported. '+error.message;
+ }finally{
+  input.disabled=false;
+  input.value='';
+ }
+}
+function saOpenSpiritualDocument(id){
+ const doc=saSpiritualDocuments().find(item=>item.id===id);
+ if(!doc)return;
+ saRestoreWorkspaceReader();
+ saLeaveWelcome();
+ closeNoiPreface();
+ activeBookId='spiritual';
+ setBookPanelActive('spiritual');
+ const tree=document.getElementById('spiritualTree');
+ if(tree.hidden)toggleLibraryTree('spiritualTree');
+ const host=document.getElementById('bgView');
+ document.getElementById('noiView').hidden=true;
+ host.hidden=false;
+ host.innerHTML=`<article class="spiritual-document">
+  <div class="breadcrumb">Scripture Library / Spiritual Master</div>
+  <div class="spiritual-document-heading"><h1>${esc(doc.title)}</h1><div>
+   <button class="soft" type="button" data-spiritual-edit>Edit</button>
+   <button class="soft" type="button" data-spiritual-tag>Add to theme</button>
+  </div></div>
+  <div class="bg-content spiritual-document-body" data-spiritual-doc="${esc(id)}"></div>
+ </article>`;
+ const body=host.querySelector('[data-spiritual-doc]');
+ const key=spiritualEditKey(id);
+ body.innerHTML=localStorage.getItem(key)??doc.html;
+ host.querySelector('[data-spiritual-edit]').addEventListener('click',()=>saOpenEditor(doc.title,key,body));
+ host.querySelector('[data-spiritual-tag]').addEventListener('click',()=>{
+  window.getSelection()?.removeAllRanges();
+  selectedPassageText=body.innerText.trim();
+  captureSelectedText();
+ });
+ document.querySelector('.main').scrollTop=0;
+ saRenderSpiritualLibrary();
+}
+function saSpiritualCaptureContext(){
+ const body=document.querySelector('#bgView:not([hidden]) [data-spiritual-doc]');
+ const doc=saSpiritualDocuments().find(item=>item.id===body?.dataset.spiritualDoc);
+ return doc?{reference:doc.title,verse:{},sourceType:'spiritual-master',documentId:doc.id}:null;
+}
+
+saRenderSpiritualLibrary();
+</script>
 </body></html>
 
 
