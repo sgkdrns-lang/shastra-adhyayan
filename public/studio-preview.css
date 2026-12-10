@@ -121,3 +121,47 @@ html[data-studio] #saAddThemePopover {display:none!important}
  html[data-studio] .sa-book-cover-wrap {min-height:116px}
  html[data-studio] .sa-book-cover-wrap img {max-height:96px!important}
 }
+
+.studio-contents {
+  background: transparent;
+  border-color: var(--studio-line);
+  padding: 12px 16px;
+}
+.studio-contents-items {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  align-items: start;
+  gap: 8px;
+  max-height: none;
+  overflow: visible;
+}
+.studio-chapter, .studio-contents-item {
+  border: 1px solid var(--studio-line);
+  border-radius: 8px;
+  background: var(--studio-paper);
+}
+.studio-chapter > summary, .studio-contents-item {
+  padding: 10px 12px;
+  text-align: start;
+}
+.studio-chapter > summary {
+  list-style: none;
+  font-size: .83em;
+  color: var(--studio-muted);
+}
+.studio-chapter > summary::after { content: '+'; float: inline-end; }
+.studio-chapter[open] > summary::after { content: '−'; }
+.studio-chapter > summary strong, .studio-contents-item strong {
+  display: block;
+  margin-top: 3px;
+  color: var(--studio-ink);
+  font-size: 1rem;
+  line-height: 1.4;
+}
+.studio-chapter-verses {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 0 10px 10px;
+}
+.studio-chapter-verses .studio-contents-item { padding: 4px 7px; }
