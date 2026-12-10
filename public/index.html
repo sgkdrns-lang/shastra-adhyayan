@@ -875,12 +875,24 @@ body.sa-home-active .shell>.main{overflow-y:auto}
   <details id="spiritualUploadMenu">
    <summary class="soft">Upload</summary>
    <div class="spiritual-upload-options">
-    <button type="button" onclick="saChooseSpiritualUpload('spiritualFolderPicker')">Upload folder</button>
+    <button type="button" onclick="saChooseSpiritualUpload('spiritualFolderPicker')">Upload folders</button>
     <button type="button" onclick="saChooseSpiritualUpload('spiritualFilePicker')">Upload files</button>
    </div>
   </details>
   <input id="spiritualFilePicker" type="file" aria-label="Upload Word files" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" multiple onchange="saImportSpiritualDocuments(this)" hidden>
-  <input id="spiritualFolderPicker" type="file" webkitdirectory multiple aria-label="Upload Folder" onchange="saImportSpiritualFolder(this)" hidden>
+  <dialog id="spiritualFolderDialog" aria-labelledby="spiritualFolderTitle" onclose="saResetSpiritualFolderQueue()" style="max-width:min(28rem,90vw);border:1px solid #d8e2da;border-radius:12px;padding:1.25rem">
+  <input id="spiritualFolderPicker" type="file" webkitdirectory multiple aria-label="Upload Folder" onchange="saQueuePickedSpiritualFolder(this)" hidden>
+   <h2 id="spiritualFolderTitle">Upload folders</h2>
+   <div ondragover="event.preventDefault()" ondrop="saQueueDroppedSpiritualFolders(event)" style="border:1px dashed #809387;border-radius:8px;padding:1rem">
+    <p>Drop folders here or add them one at a time.</p>
+    <button type="button" onclick="document.getElementById('spiritualFolderPicker').click()">Add folder</button>
+    <p id="spiritualFolderQueueStatus" role="status"></p>
+   </div>
+   <form method="dialog" style="margin-top:1rem">
+    <button type="submit">Cancel</button>
+    <button id="spiritualFolderSubmit" type="button" onclick="saSubmitSpiritualFolders()" disabled>Upload selected folders</button>
+   </form>
+  </dialog>
   <p id="spiritualImportStatus" class="mini" role="status"></p>
   <p id="spiritualCloudStatus" class="spiritual-cloud-status" role="status"></p>
  </div>
@@ -6063,7 +6075,75 @@ function saChooseSpiritualUpload(picker){
   openInfoPanel('login');
   return;
  }
+ if(picker==='spiritualFolderPicker'){
+  if(spiritualFolderUploading)return;
+  saResetSpiritualFolderQueue();
+  spiritualFolderQueue.userId=window.saSpiritualCloudUserId;
+  document.getElementById('spiritualFolderDialog').showModal();
+  return;
+ }
  document.getElementById(picker).click();
+}
+let spiritualFolderQueue;
+let spiritualFolderUploading=false;
+function saResetSpiritualFolderQueue(){
+ spiritualFolderQueue={files:[],pending:0,error:'',userId:null};
+ saRenderSpiritualFolderQueue();
+}
+function saRenderSpiritualFolderQueue(){
+ const {files,pending,error}=spiritualFolderQueue;
+ const folders=[...new Set(files.map(({path})=>path.split('/')[0]))];
+ document.getElementById('spiritualFolderQueueStatus').textContent=[
+  pending?'Reading folders…':'',
+  folders.length?folders.join(', ')+' · '+files.length+' files selected':'',
+  error
+ ].filter(Boolean).join(' ');
+ document.getElementById('spiritualFolderSubmit').disabled=!!pending||!files.length;
+}
+function saQueuePickedSpiritualFolder(input){
+ const files=[...input.files].map(file=>({file,path:file.webkitRelativePath||file.name}));
+ spiritualFolderQueue.files.push(...files);
+ input.value='';
+ saRenderSpiritualFolderQueue();
+}
+async function saReadSpiritualFolderEntry(entry,files){
+ if(entry.isFile){
+  const file=await new Promise((resolve,reject)=>entry.file(resolve,reject));
+  files.push({file,path:entry.fullPath.replace(/^\//,'')});
+  return;
+ }
+ const reader=entry.createReader();
+ while(true){
+  const children=await new Promise((resolve,reject)=>reader.readEntries(resolve,reject));
+  if(!children.length)return;
+  for(const child of children)await saReadSpiritualFolderEntry(child,files);
+ }
+}
+async function saQueueDroppedSpiritualFolders(event){
+ event.preventDefault();
+ const queue=spiritualFolderQueue;
+ const folders=[...event.dataTransfer.items].map(item=>item.webkitGetAsEntry?.()).filter(entry=>entry?.isDirectory);
+ queue.error=folders.length?'':'Drop folders or use Add folder.';
+ queue.pending++;
+ saRenderSpiritualFolderQueue();
+ try{
+  for(const folder of folders){
+   const files=[];
+   try{
+    await saReadSpiritualFolderEntry(folder,files);
+    queue.files.push(...files);
+   }catch(error){queue.error='Could not read '+folder.name+'. '+error.message;}
+  }
+ }finally{
+  queue.pending--;
+  if(queue===spiritualFolderQueue)saRenderSpiritualFolderQueue();
+ }
+}
+function saSubmitSpiritualFolders(){
+ const {files,pending,userId}=spiritualFolderQueue;
+ if(pending||!files.length||spiritualFolderUploading)return;
+ document.getElementById('spiritualFolderDialog').close();
+ void saImportSpiritualFolder(files,userId);
 }
 let spiritualCloudRequest=null;
 function saSetSpiritualCloudStatus(message){
@@ -6141,20 +6221,17 @@ async function saFolderDocumentId(file,path){
  bytes.set(header);bytes.set(new Uint8Array(content),header.length);
  return 'folder-'+Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),byte=>byte.toString(16).padStart(2,'0')).join('');
 }
-async function saImportSpiritualFolder(input){
+async function saImportSpiritualFolder(all,userId){
  const status=document.getElementById('spiritualImportStatus');
- const userId=window.saSpiritualCloudUserId;
- if(!userId){
-  input.value='';
-  status.textContent='Sign in to upload a folder to your private library.';
+ if(!userId||userId!==window.saSpiritualCloudUserId){
+  status.textContent='Sign in and select your folders again.';
   openInfoPanel('login');
   return;
  }
- const all=[...input.files];
- const files=all.filter(file=>/\.docx$/i.test(file.name)&&!file.name.startsWith('~$'));
- if(!files.length){input.value='';status.textContent='This folder has no .docx files.';return;}
- input.disabled=true;
- status.textContent='Reading the folder…';
+ const files=all.filter(({file})=>/\.docx$/i.test(file.name)&&!file.name.startsWith('~$'));
+ if(!files.length){status.textContent='The selected folders have no .docx files.';return;}
+ spiritualFolderUploading=true;
+ status.textContent='Reading folders…';
  let saved=0,skipped=0,processed=0,bytes=0;
  const failed=[];
  let batch=[];
@@ -6178,14 +6255,13 @@ async function saImportSpiritualFolder(input){
  };
  try{
   const {importWordFile}=await import('./word-import.mjs');
-  for(const file of files){
+  for(const {file,path} of files){
    if(window.saSpiritualCloudUserId!==userId)throw new Error('The signed-in account changed. Sign in again and reselect the folder to continue.');
    status.textContent='Reading '+(processed+1)+' of '+files.length+' · '+file.name;
-   const path=file.webkitRelativePath||file.name;
    try{
     const html=await importWordFile(file);
     const id=await saFolderDocumentId(file,path);
-    if(spiritualCloudAccount===userId&&spiritualCloudIndex.has(id))skipped++;
+    if(batch.some(doc=>doc.id===id)||(spiritualCloudAccount===userId&&spiritualCloudIndex.has(id)))skipped++;
     else{
      if(batch.length&&(batch.length>=10||bytes+html.length>320000))await flush();
      batch.push({id,title:file.name,fileName:file.name,relativePath:path,html});
@@ -6197,6 +6273,7 @@ async function saImportSpiritualFolder(input){
   await flush();
   const ignored=all.length-files.length;
   status.textContent=[
+   saved+' saved',
    skipped?skipped+' already in your library':'',
    ignored?ignored+' skipped (only .docx files are imported)':'',
    failed.length?failed.length+' failed. '+failed.slice(0,3).join(' | '):''
@@ -6204,7 +6281,7 @@ async function saImportSpiritualFolder(input){
  }catch(error){
   status.textContent=saved+' saved. '+error.message;
  }finally{
-  input.disabled=false;input.value='';
+  spiritualFolderUploading=false;
   saRenderSpiritualLibrary();
  }
 }
@@ -6248,7 +6325,9 @@ async function saRenameSpiritualDocument(doc){
  }catch(error){alert('Could not rename teaching. '+error.message);}
 }
 function saSpiritualYear(doc){
- return /^([12]\d{3})(?=[_ -])/.exec(doc.fileName||doc.title)?.[1]||'Other teachings';
+ return /^([12]\d{3})(?=[_ -])/.exec(doc.fileName||doc.title)?.[1]
+  ||doc.relativePath?.split('/').slice(0,-1).reverse().map(folder=>/^([12]\d{3})(?=$|[_ -])/.exec(folder)?.[1]).find(Boolean)
+  ||'Other teachings';
 }
 function saSpiritualYearGroups(){
  const shown=new Set(),grouped=new Map();
