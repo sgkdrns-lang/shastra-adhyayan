@@ -1650,6 +1650,35 @@ function setBookPanelActive(id){
   if(button){button.classList.toggle('selected',active);if(active){button.setAttribute('aria-expanded','true');if(panel)panel.hidden=false;const c=button.querySelector('.book-caret');if(c)c.textContent='−';}}
  });
 }
+const scriptureOverviewTitles={noi:'The Nectar of Instruction',bg:'Bhagavad-gītā As It Is',sb:'Śrīmad-Bhāgavatam',iso:'Śrī Īśopaniṣad',cc:'Caitanya-caritāmṛta',nod:'Nectar of Devotion',kb:'Kṛṣṇa Book'};
+const scriptureOverviewFields=[['introduction','Introduction'],['significance','Significance'],['themes','Themes']];
+function renderScriptureBookOverview(id,initial={}){
+ const host=document.getElementById('bgView');
+ const title=scriptureOverviewTitles[id];
+ if(!host||!title)return;
+ const key='saBookOverviewV1_'+id;
+ let draft;
+ try{draft=JSON.parse(localStorage.getItem(key)||'null')||initial;}catch{draft=initial;}
+ host.innerHTML=`<div class="sa-sb-overview scripture-book-overview">
+  ${bookBreadcrumb(id,title)}
+  <div class="sa-sb-section-head"><h1>${esc(title)}</h1><button type="button" class="sa-sb-edit">Edit overview</button></div>
+  <div class="sa-sb-overview-panels">${scriptureOverviewFields.map(([name,label])=>`<section class="sa-sb-note"><h3>${label}</h3>${draft[name]?`<p>${esc(draft[name])}</p>`:''}</section>`).join('')}</div>
+  <div class="scripture-overview-editor" hidden></div>
+ </div>`;
+ const edit=host.querySelector('.sa-sb-edit');
+ edit.addEventListener('click',()=>{
+  const editor=host.querySelector('.scripture-overview-editor');
+  editor.hidden=false;
+  editor.innerHTML=`<form class="sa-sb-editor">${scriptureOverviewFields.map(([name,label])=>`<label>${label}<textarea name="${name}" rows="4">${esc(draft[name]||'')}</textarea></label>`).join('')}<div class="sa-sb-editor-actions"><button type="submit" class="sa-sb-begin">Save changes</button><button type="button" class="sa-sb-edit">Cancel</button></div></form>`;
+  editor.querySelector('button[type="button"]').addEventListener('click',()=>{editor.hidden=true;edit.focus();});
+  editor.querySelector('form').addEventListener('submit',event=>{
+   event.preventDefault();
+   localStorage.setItem(key,JSON.stringify(Object.fromEntries(new FormData(event.currentTarget))));
+   renderScriptureBookOverview(id,initial);
+  });
+  editor.querySelector('textarea').focus();
+ });
+}
 function activateBook(id){
  // Theme workspaces replace the reader DOM. Restore the normal reader before
  // activating a scripture book, then resume the requested book after reload.
@@ -1665,24 +1694,24 @@ function activateBook(id){
  const title=document.getElementById('topBookTitle');
  closeNoiPreface();
  if(id==='noi'){
-  activeSectionBook='noi';bg.hidden=true;noi.hidden=false;
+  activeSectionBook='noi';bg.hidden=false;noi.hidden=true;
   if(right){right.style.display='';const h=right.querySelector('h3');if(h)h.textContent='The Nectar of Instruction · Sections';}
   if(title)title.textContent='The Nectar of Instruction · 11 texts';
-  renderSections();renderVerse();renderSidebarNoi();return;
+  renderSidebarNoi();renderScriptureBookOverview(id);return;
  }
  if(id==='bg'){
   noi.hidden=true;bg.hidden=false;if(title)title.textContent='Bhagavad-gītā As It Is · 18 chapters';
   if(right)right.style.display='none';
   bgFrontKey=null;renderBgSidebar();saBgShowBookOverview();return;
  }
- if(id==='iso'||id==='sb'){
+ if(id==='sb'){
   noi.hidden=true;bg.hidden=false;if(right)right.style.display='none';
   openImportedScripture(id);return;
  }
  noi.hidden=true;bg.hidden=false;if(right)right.style.display='none';
- const names={sb:'Śrīmad-Bhāgavatam',cc:'Caitanya-caritāmṛta',nod:'Nectar of Devotion',iso:'Śrī Īśopaniṣad',kb:'Kṛṣṇa Book'};
- const titleText=names[id]||'Scripture book';if(title)title.textContent=titleText;
- bg.innerHTML=`${bookBreadcrumb(id,titleText)}<section class="versecard" style="margin-top:28px;padding:28px"><h2>${esc(titleText)}</h2><p class="bg-content">This book has not been imported into the reader yet. Its content is not available in this version.</p></section>`;
+ if(title)title.textContent=scriptureOverviewTitles[id]||'Scripture book';
+ renderScriptureBookOverview(id);
+ if(id==='iso'&&window.LOCAL_SCRIPTURE_DATA?.iso)openImportedScripture(id,false,true).catch(()=>{});
 }
 function toggleBook(id){
  const panel=document.getElementById('book-'+id),btn=panel?.previousElementSibling;if(!panel||!btn)return;
@@ -1715,6 +1744,7 @@ function openNoiPreface(){
  const right=document.querySelector('.rightcard:not(.noi-personal-study)');
  if(right)right.style.display='none';
  document.getElementById('noiView').hidden=true;
+ document.getElementById('bgView').hidden=true;
  document.querySelector('#sidebarNoiTexts button.active')?.classList.remove('active');
  document.getElementById('sidebarNoiPreface').setAttribute('aria-current','page');
  view.hidden=false;
@@ -1748,8 +1778,9 @@ function setupSelectionCapture(){
  const action=document.getElementById('selectionAction');
  if(!action){console.error('Selection toolbar was not found');return;}
  const allowed='#noiTranslit,#noiSynonyms,#noiTranslation,#noiPurport,#bgView .bg-content,#bgView .bg-purport';
- let updateTimer=null;
+ let updateTimer=null,selecting=false;
  function updateSelectionAction(){
+  if(selecting)return;
   const sel=window.getSelection();
   if(!sel||sel.isCollapsed||!sel.toString().trim()){action.classList.remove('show');return;}
   const range=sel.getRangeAt(0);
@@ -1773,11 +1804,17 @@ function setupSelectionCapture(){
  }
  function scheduleUpdate(){clearTimeout(updateTimer);updateTimer=setTimeout(updateSelectionAction,40);}
  document.addEventListener('selectionchange',scheduleUpdate);
- document.addEventListener('mouseup',scheduleUpdate);
- document.addEventListener('pointerup',scheduleUpdate);
+ document.addEventListener('pointerdown',e=>{
+  if(action.contains(e.target))return;
+  selecting=!!e.target.closest(allowed);
+  clearTimeout(updateTimer);
+  action.classList.remove('show');
+ });
+ const finishSelection=()=>{selecting=false;scheduleUpdate();};
+ window.addEventListener('pointerup',finishSelection);
+ window.addEventListener('pointercancel',finishSelection);
+ window.addEventListener('blur',()=>{selecting=false;action.classList.remove('show');});
  document.addEventListener('keyup',scheduleUpdate);
- document.addEventListener('touchend',()=>setTimeout(updateSelectionAction,120),{passive:true});
- document.addEventListener('mousedown',e=>{if(!action.contains(e.target))action.classList.remove('show');});
  window.addEventListener('scroll',()=>{if(action.classList.contains('show'))scheduleUpdate();},{passive:true});
  action.addEventListener('mousedown',e=>e.preventDefault());
  action.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
@@ -1795,7 +1832,7 @@ function renderBgSidebar(){
  const host=document.getElementById('bgSidebarTree');
  const savedScroll=host?.scrollTop||0;
  const frontHtml=`<div class="bg-chapter-tree bg-frontmatter-group"><div class="bg-verse-list">${Object.keys(bgFrontMatter).map(name=>`<button type="button" class="bg-verse-row bg-front-row${bgFrontKey===name?' active':''}" data-bg-front="${esc(name)}">${esc(name)}</button>`).join('')}</div></div>`;
- host.innerHTML=frontHtml+Object.keys(bgChapterTitles).map(ch=>{const n=Number(ch),arr=bgRecordsForChapter(n),expanded=!bgFrontKey&&n===bgChapter;return `<div class="bg-chapter-tree"><button class="bg-chapter-row" type="button" aria-expanded="${expanded}" data-tooltip="${esc(bgChapterTitles[ch]||('Chapter '+n))}" title="${esc(bgChapterTitles[ch]||('Chapter '+n))}" onclick="toggleBgChapter(${n},event)"><span id="bgCaret${n}">${expanded?'−':'＋'}</span><strong>Chapter ${n}</strong></button><div id="bgChapterList${n}" class="bg-verse-list" ${expanded?'':'hidden'}>${arr.map(v=>`<button type="button" class="bg-verse-row${!bgFrontKey&&v.reference===((arr[bgIndex]||{}).reference)?' active':''}" data-bg-ref="${esc(v.reference)}">${esc(v.reference)}</button>`).join('')}</div></div>`}).join('');
+ host.innerHTML=frontHtml+Object.keys(bgChapterTitles).map(ch=>{const n=Number(ch),arr=bgRecordsForChapter(n),expanded=!bgFrontKey&&n===bgChapter;return `<div class="bg-chapter-tree"><button class="bg-chapter-row" type="button" aria-expanded="${expanded}" data-tooltip="${esc(bgChapterTitles[ch]||('Chapter '+n))}" title="${esc(bgChapterTitles[ch]||('Chapter '+n))}" onclick="toggleBgChapter(${n},event)"><span id="bgCaret${n}">${expanded?'−':'＋'}</span><strong class="bg-chapter-name">Chapter ${n} · ${esc(bgChapterTitles[ch])}</strong></button><div id="bgChapterList${n}" class="bg-verse-list" ${expanded?'':'hidden'}>${arr.map(v=>`<button type="button" class="bg-verse-row${!bgFrontKey&&v.reference===((arr[bgIndex]||{}).reference)?' active':''}" data-bg-ref="${esc(v.reference)}">${esc(v.reference)}</button>`).join('')}</div></div>`}).join('');
  host.querySelectorAll('.bg-verse-row[data-bg-ref]').forEach(btn=>btn.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();goBgReference(btn.dataset.bgRef);}));
  host.querySelectorAll('.bg-front-row[data-bg-front]').forEach(btn=>btn.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();goBgFrontMatter(btn.dataset.bgFront);}));
  host.scrollTop=savedScroll;
@@ -2081,6 +2118,7 @@ function importedCompareNumeric(a,b){
 }
 
 const sbChapterRequests = new Map();
+const sbVerseRequests = new WeakMap();
 async function loadImportedScripture(id){
  if(importedScriptureCache[id])return importedScriptureCache[id];
  if(id==='sb'){
@@ -2133,6 +2171,8 @@ function sbLoadChapter(key){
     button.dataset.importedChapter=key;button.dataset.importedVerseIndex=index;
     button.textContent=verse.reference;
     button.addEventListener('click',()=>showImportedVerse(index,key));
+    button.addEventListener('pointerenter',()=>sbLoadVerse(verse).catch(()=>{}),{once:true});
+    button.addEventListener('focus',()=>sbLoadVerse(verse).catch(()=>{}),{once:true});
     return button;
    }));
    applyImportedSidebarSearch();
@@ -2142,8 +2182,15 @@ function sbLoadChapter(key){
  sbChapterRequests.set(key,promise);
  return promise;
 }
-async function sbLoadVerse(verse){
- if(verse.translation!==undefined)return;
+function sbLoadVerse(verse){
+ if(verse.translation!==undefined)return Promise.resolve();
+ const pending=sbVerseRequests.get(verse);
+ if(pending)return pending;
+ const request=sbFetchVerse(verse).finally(()=>sbVerseRequests.delete(verse));
+ sbVerseRequests.set(verse,request);
+ return request;
+}
+async function sbFetchVerse(verse){
  const doc=await sbReadPage([verse.canto,verse.chapter,verse.verseLabel].join('/'));
  const blocks=kind=>[...doc.querySelectorAll('main .av-'+kind+' .copy > div')];
  const read=kind=>blocks(kind).map(sbBlockText).filter(Boolean);
@@ -4191,14 +4238,8 @@ function sbHeader(kicker,title,subtitle,crumbs,edit){return `${sbBreadcrumb(crum
 window.saSbShowBook=function(){
  const data=sbData();if(!data)return;editMode=null;importedChapterKey=null;
  window.saSbPrepareNavigation().catch(()=>{});
- const meta=sbGet('book'),fm=data.frontMatter?.introduction;
- const intro=meta.introduction??(fm?.content||[]).join('\n\n');
- const host=sbHost();if(!host)return;
- host.innerHTML=`<div class="sa-sb-overview">${sbHeader('BOOK OVERVIEW','Śrīmad-Bhāgavatam','The complete eighteen-thousand-verse scripture · Twelve Cantos',[{label:'Śrīmad-Bhāgavatam'}],'book')}
- <div class="sa-sb-hero"><div class="sa-sb-hero-copy"><div class="sa-sb-kicker">A sacred literary treasure</div><h2>Śrīmad-Bhāgavatam</h2>${intro?`<p>${escText(intro).replace(/\n/g,'<br>')}</p>`:sbPlaceholder('Book introduction to be added.')}</div>${sbImage(meta.image,'Śrīmad-Bhāgavatam devotional artwork')}</div>
- <div class="sa-sb-overview-panels"><section class="sa-sb-note"><h3>Glories & Significance</h3>${meta.glories?`<p>${escText(meta.glories).replace(/\n/g,'<br>')}</p>`:sbPlaceholder('Authentic description of the glories and significance to be added.')}</section><section class="sa-sb-note"><h3>Purpose of Study</h3>${meta.purpose?`<p>${escText(meta.purpose).replace(/\n/g,'<br>')}</p>`:sbPlaceholder('Study purpose and guidance to be added from an approved source.')}</section></div>
- <section class="sa-sb-section"><div class="sa-sb-section-head"><div><div class="sa-sb-kicker">The complete scripture</div><h2>The Twelve Cantos</h2><p>Select a Canto to explore its overview.</p></div></div><div class="sa-sb-canto-grid">${data.cantos.map(c=>`<button class="sa-sb-canto-card" type="button" onclick="saSbShowCanto(${Number(c.number)})"><span class="sa-sb-canto-num">Canto ${Number(c.number)}</span><strong>${escText(c.title||'Title unavailable')}</strong><small>${(c.chapters||[]).length} chapters · Explore Canto →</small></button>`).join('')}</div></section>
- <div id="saSbEditorMount"></div></div>`;
+ const meta=sbGet('book');
+ renderScriptureBookOverview('sb',{introduction:meta.introduction,significance:meta.glories,themes:meta.purpose});
 };
 window.saSbShowCanto=function(n){
  const c=sbCanto(n);if(!c)return;editMode=null;importedChapterKey=null;sbExpandCanto(n);
@@ -4225,8 +4266,9 @@ window.saSbShowChapter=async function(key){
  try{
   const list=document.querySelector(`#book-sb [data-verse-list="${key}"]`);
   if(list)list.hidden=false;
-  await sbLoadChapter(key);
+  const verses=await sbLoadChapter(key);
   if(activeBookId!=='sb'||!status.isConnected)return;
+  sbLoadVerse(verses[0]).catch(()=>{});
  }catch(error){
   if(status.isConnected)sbLoadError(status,error,()=>window.saSbShowChapter(key));
   return;
@@ -4369,7 +4411,7 @@ window.saSbOverviewReady=true;
  };
  function syncFromWorkspace(){
   const host=main();if(!host)return;
-  const active=!!host.querySelector(overviewSelectors);
+  const active=[...host.querySelectorAll(overviewSelectors)].some(view=>!view.closest('[hidden]'));
   window.saSetUnifiedScriptureWorkspace(active);
  }
  // Overview screens across all books can opt into the same reusable layout by
@@ -4459,11 +4501,7 @@ window.saSbOverviewReady=true;
  const header=(k,t,sub,edit)=>`<div class="breadcrumb"><button type="button" onclick="saBgShowBookOverview()">Scripture Library</button> / <strong>Bhagavad-gītā As It Is</strong>${k==='chapter'?` / Chapter ${t}`:''}</div><div class="sa-sb-section-head"><div><div class="sa-sb-kicker">${k==='book'?'BOOK OVERVIEW':'CHAPTER OVERVIEW'}</div><h1>${k==='book'?'Bhagavad-gītā As It Is':`Chapter ${t}: ${escTextBG(title(t))}`}</h1>${sub?`<p>${escTextBG(sub)}</p>`:''}</div><button class="sa-sb-edit" type="button" onclick="saBgEditOverview('${k==='book'?'book':'chapter:'+t}')">✎ Edit overview</button></div>`;
  window.saBgShowBookOverview=function(){
   const h=host();if(!h)return;
-  const d=meta('book'),intro=d.introduction||(window.bgFrontMatter?.Introduction||[]).join('\n\n');
-  h.innerHTML=`<div class="sa-sb-overview sa-bg-overview">${header('book','', 'Eighteen chapters · Bhagavad-gītā As It Is')}
-   <div class="sa-sb-hero"><div class="sa-sb-hero-copy"><div class="sa-sb-kicker">INTRODUCTION</div><h2>Bhagavad-gītā As It Is</h2>${intro?`<p>${escTextBG(intro).replace(/\n/g,'<br>')}</p>`:placeholder('Authentic book introduction to be added.')}</div><div class="sa-sb-image-placeholder">${placeholder('Devotional image area — add an approved Bhagavad-gītā image.')}</div></div>
-   <div class="sa-sb-overview-panels"><section class="sa-sb-note"><h3>Significance & Importance</h3>${d.significance?`<p>${escTextBG(d.significance)}</p>`:placeholder('Add verified source material about the significance of Bhagavad-gītā.')}</section><section class="sa-sb-note"><h3>Central Teachings & Themes</h3>${d.themes?`<p>${escTextBG(d.themes)}</p>`:placeholder('Add authentic teachings and themes from an approved source.')}</section><section class="sa-sb-note"><h3>Important Topics</h3>${d.topics?`<p>${escTextBG(d.topics)}</p>`:placeholder('Add important topics from an approved source.')}</section></div>
-   <section class="sa-sb-section"><div class="sa-sb-section-head"><div><div class="sa-sb-kicker">CHAPTER NAVIGATION</div><h2>Explore the Eighteen Chapters</h2><p>Select a chapter to view its introduction before reading.</p></div></div><div class="sa-sb-canto-grid">${Array.from({length:18},(_,i)=>i+1).map(n=>`<button class="sa-sb-canto-card sa-bg-chapter-card" type="button" onclick="goBgChapter(${n})"><span class="sa-bg-chapter-number">Chapter ${n}</span><strong>${escTextBG(title(n))}</strong><small>${records(n).length} original verses · Explore →</small></button>`).join('')}</div></section><div id="saBgOverviewEditor"></div></div>`;
+  renderScriptureBookOverview('bg',meta('book'));
   if(typeof window.saSetUnifiedScriptureWorkspace==='function')window.saSetUnifiedScriptureWorkspace(true);
  };
  window.saBgShowChapterOverview=function(n){
@@ -5594,6 +5632,13 @@ window.addEventListener('DOMContentLoaded',()=>window.saRefreshAuthUI());
   text-align:center;
   text-align-last:auto;
   font-style:italic;
+}
+#bgSidebarTree .bg-chapter-row .bg-chapter-name {white-space:normal;overflow-wrap:anywhere;text-align:left}
+.scripture-book-overview .sa-sb-note p {white-space:pre-line}
+#noiView .versecard :is(.sanskrit,.word,.translation,.purport),
+#bgView .versecard :is(.bg-content,.bg-purport,.noi-devanagari) {
+  -webkit-user-select:text;
+  user-select:text;
 }
 .noi-source {margin-block-end:0}
 </style>
