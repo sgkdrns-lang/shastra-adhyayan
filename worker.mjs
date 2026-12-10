@@ -14,14 +14,14 @@ export default {
 
     try {
       const source = await fetch(sourceOrigin + '/en/library/sb/' + match[1], {
-        redirect: 'error',
+        redirect: 'follow',
         signal: AbortSignal.timeout(12000),
-        headers: { Accept: 'text/html' }
+        headers: { Accept: 'text/html', 'Accept-Language': 'en' }
       });
       if (source.status === 404) return new Response('Source page missing', { status: 404 });
-      if (!source.ok) throw new Error('Vedabase returned ' + source.status);
+      if (!source.ok) return new Response('Vedabase is temporarily unavailable', { status: 502, headers: { 'X-Source-Status': String(source.status) } });
       const main = (await source.text()).match(/<main(?:\s[^>]*)?>[\s\S]*?<\/main>/i)?.[0];
-      if (!main) throw new Error('Vedabase reading content missing');
+      if (!main) return new Response('Vedabase reading content missing', { status: 502 });
       const response = new Response(main, {
         headers: {
           'Content-Type': 'text/plain; charset=utf-8',
@@ -31,8 +31,9 @@ export default {
       });
       context.waitUntil(caches.default.put(cacheKey, response.clone()).catch(() => {}));
       return response;
-    } catch {
-      return new Response('Vedabase is temporarily unavailable', { status: 502 });
+    } catch (error) {
+      console.error('Vedabase request failed:', error.message);
+      return new Response('Vedabase is temporarily unavailable', { status: 502, headers: { 'X-Source-Error': error.name } });
     }
   }
 };
