@@ -18,6 +18,17 @@ const paths = {
 export default {
   async fetch(request, env, context) {
     const url = new URL(request.url);
+    if (url.pathname === '/studio' || url.pathname === '/studio/') {
+      const original = new URL('/', url);
+      const page = await env.ASSETS.fetch(new Request(original, request));
+      if (!page.ok) return page;
+      return new HTMLRewriter()
+        .on('html', { element(element) { element.setAttribute('data-studio', ''); } })
+        .on('head', { element(element) {
+          element.prepend('<base href="/"><link rel="stylesheet" href="/studio-preview.css"><script defer src="/studio-preview.js"></script>', { html: true });
+        } })
+        .transform(page);
+    }
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
     const match = /^\/api\/(sb|bg|cc|kb|nod|iso|transcripts|letters|prabhupada-books)\/(.*)$/.exec(url.pathname);
     if (!match || request.method !== 'GET') return new Response('Not found', { status: 404 });

@@ -1,0 +1,202 @@
+(() => {
+  const sidebar = document.querySelector('.shell > .left');
+  const workspace = document.querySelector('.shell > .main');
+  const library = document.getElementById('libraryGroup');
+  const themes = document.getElementById('themesGroup');
+  if (!sidebar || !workspace || !library || !themes) return;
+
+  const links = document.createElement('nav');
+  links.className = 'studio-links';
+  links.setAttribute('aria-label', 'Scripture library');
+  sidebar.prepend(links);
+
+  const books = () => [...library.querySelectorAll('.book-entry')].map(row => ({
+    id: row.querySelector('.book-children').id.slice(5),
+    title: row.querySelector('.book-title').firstChild.textContent.trim(),
+    cover: row.querySelector('img')?.src,
+  }));
+
+  const button = (label, open, className) => {
+    const control = document.createElement('button');
+    control.type = 'button';
+    control.className = className;
+    control.textContent = label;
+    control.addEventListener('click', open);
+    return control;
+  };
+
+  let selected = '';
+  const select = (id) => {
+    selected = id;
+    for (const item of links.querySelectorAll('button')) {
+      if (item.dataset.studioSection === id) item.setAttribute('aria-current', 'page');
+      else item.removeAttribute('aria-current');
+    }
+  };
+
+  const addLink = (id, title, open) => {
+    const control = button(title, () => { select(id); open(); }, 'studio-link');
+    control.dataset.studioSection = id;
+    links.append(control);
+  };
+
+  function showIndex(id, title) {
+    saRestoreWorkspaceReader();
+    saLeaveWelcome();
+    closeNoiPreface();
+    activeBookId = id;
+    document.getElementById('noiView').hidden = true;
+    const host = document.getElementById('bgView');
+    host.hidden = false;
+    const view = document.createElement('section');
+    view.className = 'source-archive-view studio-index';
+    const heading = document.createElement('h1');
+    heading.textContent = title;
+    view.append(heading);
+    host.replaceChildren(view);
+    workspace.scrollTop = 0;
+    return view;
+  }
+
+  function showBooks() {
+    const view = showIndex('studio-books', 'Books');
+    const grid = document.createElement('div');
+    grid.className = 'studio-book-grid';
+    for (const book of books()) {
+      const card = button(book.title, () => activateBook(book.id), 'studio-book-card');
+      if (book.cover) {
+        const image = document.createElement('img');
+        image.src = book.cover;
+        image.alt = '';
+        image.loading = 'lazy';
+        card.prepend(image);
+      }
+      grid.append(card);
+    }
+    view.append(grid);
+  }
+
+  function showThemes() {
+    const view = showIndex('studio-themes', 'Themes');
+    const add = button('Add theme', () => {
+      const name = prompt('Theme name');
+      if (name && saCreateThemeNode(name)) showThemes();
+    }, 'soft studio-add-theme');
+    const grid = document.createElement('div');
+    grid.className = 'studio-theme-grid';
+    for (const theme of saThemeHierarchy) {
+      const group = document.createElement('section');
+      group.className = 'studio-theme-group';
+      group.append(button(theme.name, () => saOpenThemeWorkspace(theme.id), 'studio-theme-title'));
+      saWalkThemes(theme.children, child => {
+        group.append(button(child.name, () => saOpenThemeWorkspace(child.id), 'studio-theme-item'));
+      });
+      grid.append(group);
+    }
+    view.append(add, grid);
+  }
+
+  function showOthers() {
+    const view = showIndex('studio-others', 'Other collections');
+    const grid = document.createElement('div');
+    grid.className = 'studio-theme-grid';
+    for (const source of library.querySelectorAll('[data-other-item]')) {
+      grid.append(button(source.textContent.trim(), () => source.click(), 'studio-theme-title'));
+    }
+    view.append(grid);
+  }
+
+  addLink('home', 'Home', () => saShowWelcome());
+  for (const row of library.querySelectorAll('#authorTree > [data-library-order]')) {
+    const id = row.dataset.libraryOrder;
+    const source = row.matches('button') ? row : row.querySelector('button');
+    const title = source.querySelector('strong')?.textContent || source.textContent;
+    if (id === 'books') addLink(id, title, showBooks);
+    else if (id === 'others') addLink(id, title, showOthers);
+    else addLink(id, title, () => source.click());
+  }
+  addLink('spiritual', 'Spiritual Master', () => {
+    const original = document.getElementById('spiritualTree');
+    if (original.hidden) toggleLibraryTree('spiritualTree');
+    else saOpenSpiritualYear();
+    saRefreshSpiritualCloud();
+  });
+  addLink('themes', 'Themes', showThemes);
+  const original = document.createElement('a');
+  original.href = '/';
+  original.className = 'studio-original';
+  original.textContent = 'Original layout';
+  links.append(original);
+
+  const contents = document.createElement('details');
+  contents.className = 'studio-contents';
+  const label = document.createElement('summary');
+  label.textContent = 'Book contents';
+  const body = document.createElement('div');
+  body.className = 'studio-contents-items';
+  contents.append(label, body);
+  let renderedBook;
+
+  function contentsRows(panel) {
+    return [...panel.querySelectorAll('button,summary')].filter(source => {
+      if (source.classList.contains('sa-drag-handle') || source.closest('.book-order-controls')) return false;
+      for (let node = source; node && node !== panel; node = node.parentElement) {
+        if (node.hidden) return false;
+        if (node.parentElement?.matches('details:not([open])') && !node.matches('summary')) return false;
+      }
+      return !!source.textContent.trim();
+    }).map(source => {
+      const title = source.textContent.trim().replace(/^[＋+−]\s*/, '');
+      const item = button(title, () => {
+        contents.open = false;
+        source.click();
+        refreshContents();
+      }, 'studio-contents-item');
+      if (source.matches('.active,[aria-current="page"]')) item.setAttribute('aria-current','page');
+      return item;
+    });
+  }
+
+  function refreshContents() {
+    const welcome = document.body.classList.contains('sa-home-active');
+    if (welcome && selected !== 'home') select('home');
+    const id = activeBookId;
+    if (id === 'letters' || id === 'transcripts' || id === 'spiritual') select(id);
+    const panel = id && document.getElementById('book-' + id);
+    if (!panel || welcome || document.querySelector('.shell.theme-fullscreen')) {
+      contents.remove();
+      renderedBook = null;
+      return;
+    }
+    if (renderedBook !== id) {
+      renderedBook = id;
+      select('books');
+      contents.open = !workspace.querySelector('.versecard');
+    }
+    for (const restored of workspace.querySelectorAll('.studio-contents')) {
+      if (restored !== contents) restored.remove();
+    }
+    if (!contents.isConnected) workspace.prepend(contents);
+    body.replaceChildren(...contentsRows(panel));
+  }
+
+  const observer = new MutationObserver(records => {
+    if (records.some(record => !contents.contains(record.target))) refreshContents();
+  });
+  observer.observe(library, { childList:true, subtree:true, attributes:true, attributeFilter:['hidden','open','aria-expanded'] });
+  observer.observe(workspace, { childList:true, subtree:true });
+  const uploads = document.querySelector('.spiritual-upload-tools');
+  if (uploads) {
+    const cloneHost = document.createElement('div');
+    cloneHost.className = 'studio-upload';
+    const uploadFiles = button('Upload files', () => saChooseSpiritualUpload('spiritualFilePicker'), 'soft');
+    const uploadFolders = button('Upload folders', () => saChooseSpiritualUpload('spiritualFolderPicker'), 'soft');
+    cloneHost.append(uploadFiles,uploadFolders);
+    new MutationObserver(() => {
+      const yearWorkspace = workspace.querySelector('.spiritual-year-workspace');
+      if (yearWorkspace && !cloneHost.isConnected) yearWorkspace.prepend(cloneHost);
+    }).observe(workspace, {childList:true,subtree:true});
+  }
+  select('home');
+  refreshContents();
+})();
