@@ -31,6 +31,8 @@ export default {
     if (archiveIndex) {
       const page = url.searchParams.get('page');
       if (page && /^[1-9]\d{0,3}$/.test(page)) search.set('page',page);
+      const year = url.searchParams.get('year');
+      if (match[1] === 'transcripts' && year && /^19\d{2}$/.test(year)) search.set('year',year);
     }
     const suffix = search.size ? '?'+search.toString() : '';
     const cacheKey = new Request(url.origin + url.pathname + suffix);

@@ -5972,7 +5972,10 @@ body.sa-home-active .shell>.right{display:block}
 #tagModal.spiritual-capture .capture{display:none}
 .source-archive-list button strong,.source-archive-list button span{display:block}
 .source-archive-list button span{font-size:13px;color:var(--muted)}
-.source-archive-page{display:flex;gap:10px}
+.source-archive-page{display:flex;gap:10px;margin-top:16px}
+.source-archive-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr));gap:10px;margin:14px 0}
+.source-archive-years{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.source-archive-years button[aria-pressed="true"]{background:var(--accent,#285744);color:white}
 .source-archive-view .source-book-reader{max-width:80ch;margin-inline:auto}
 </style>
 <script>
@@ -5980,7 +5983,13 @@ const spiritualCloudPrefix='spiritualDoc:';
 const spiritualCloudIndex=new Map();
 let spiritualCloudAccount=null;
 const scriptureArchives={transcripts:'Transcripts',letters:'Letters'};
-function saArchiveParams(page){return page>1?'?page='+page:'';}
+function saArchiveParams(page,year){
+ const query=new URLSearchParams();
+ if(page>1)query.set('page',page);
+ if(year)query.set('year',year);
+ return query.size?'?'+query:'';
+}
+const transcriptYears=new Set();
 async function saReadArchive(kind,path='',query=''){
  const response=await fetch('/api/'+kind+'/'+(path?path+'/':'')+query);
  if(!response.ok)throw new Error('The Vedabase archive could not be loaded.');
@@ -6000,12 +6009,12 @@ function saArchiveWorkspace(kind){
 function saArchiveShell(kind,content){
  return `<section class="source-archive-view"><div class="breadcrumb">Scripture Library / Śrīla Prabhupāda / ${esc(scriptureArchives[kind])}</div>${content}</section>`;
 }
-async function saOpenScriptureArchive(kind,page=1){
+async function saOpenScriptureArchive(kind,page=1,year=''){
  if(!Object.hasOwn(scriptureArchives,kind))return;
  const host=saArchiveWorkspace(kind);
  const status=sbLoading(host,'Loading '+scriptureArchives[kind].toLowerCase()+'…');
  try{
-  const doc=await saReadArchive(kind,'',saArchiveParams(page));
+  const doc=await saReadArchive(kind,'',saArchiveParams(page,year));
   if(activeBookId!==kind||!status.isConnected)return;
   const prefix='/en/library/'+kind+'/';
   const links=[...doc.querySelectorAll('main a[href]')];
@@ -6015,6 +6024,8 @@ async function saOpenScriptureArchive(kind,page=1){
    if(!href.startsWith(prefix))continue;
    if(href.slice(prefix.length).startsWith('?')){
     const params=new URLSearchParams(href.split('?')[1]);
+    const filterYear=params.get('year');
+    if(kind==='transcripts'&&/^19\d{2}$/.test(filterYear||'')&&!params.has('page'))transcriptYears.add(filterYear);
     const pageNumber=Number(params.get('page'));
     const text=link.textContent.trim().toLowerCase();
     if(/^(previous|next)$/.test(text))pagination.set(text,pageNumber||1);
@@ -6029,20 +6040,23 @@ async function saOpenScriptureArchive(kind,page=1){
   if(!entries.size)throw new Error('No entries were found on this archive page.');
   const rows=[...entries].map(([slug,{title,metadata}])=>`<li><button type="button" data-archive-entry="${esc(slug)}"><strong>${esc(title)}</strong>${metadata?`<span>${esc(metadata)}</span>`:''}</button></li>`).join('');
   const nav=[...pagination].map(([label,next])=>`<button type="button" class="soft" data-archive-page="${next}">${label==='next'?'Next page':'Previous page'}</button>`).join('');
+  const years=kind==='transcripts'?`<div class="source-archive-years" role="group" aria-label="Filter transcripts by year">${['',...[...transcriptYears].sort()].map(value=>`<button type="button" class="soft" data-transcript-year="${value}" aria-pressed="${value===year}">${value||'All years'}</button>`).join('')}</div>`:'';
   host.innerHTML=saArchiveShell(kind,`<div class="spiritual-document-heading"><h1>${scriptureArchives[kind]}</h1></div>
+  ${years}
   <ul class="spiritual-year-documents source-archive-list">${rows}</ul>
   <div class="source-archive-page">${nav}</div>`);
-  host.querySelectorAll('[data-archive-page]').forEach(button=>button.addEventListener('click',()=>saOpenScriptureArchive(kind,Number(button.dataset.archivePage))));
+  host.querySelectorAll('[data-transcript-year]').forEach(button=>button.addEventListener('click',()=>saOpenScriptureArchive(kind,1,button.dataset.transcriptYear)));
+  host.querySelectorAll('[data-archive-page]').forEach(button=>button.addEventListener('click',()=>saOpenScriptureArchive(kind,Number(button.dataset.archivePage),year)));
   host.querySelectorAll('[data-archive-entry]').forEach(button=>button.addEventListener('click',()=>{
    const slug=button.dataset.archiveEntry;
-   saOpenScriptureArchiveEntry(kind,slug,entries.get(slug),page);
+   saOpenScriptureArchiveEntry(kind,slug,entries.get(slug),page,year);
   }));
   document.querySelector('.main').scrollTop=0;
  }catch(error){
-  if(status.isConnected)sbLoadError(status,error,()=>saOpenScriptureArchive(kind,page));
+  if(status.isConnected)sbLoadError(status,error,()=>saOpenScriptureArchive(kind,page,year));
  }
 }
-async function saOpenScriptureArchiveEntry(kind,slug,entry,page){
+async function saOpenScriptureArchiveEntry(kind,slug,entry,page,year){
  const host=saArchiveWorkspace(kind);
  const status=sbLoading(host,'Loading archive entry…');
  try{
@@ -6052,10 +6066,10 @@ async function saOpenScriptureArchiveEntry(kind,slug,entry,page){
   if(!prose)throw new Error('The source did not return readable text.');
   host.innerHTML=saArchiveShell(kind,`<button type="button" class="soft" data-archive-back>Return to ${scriptureArchives[kind].toLowerCase()}</button>
   <article class="versecard source-book-reader"><h1>${esc(entry.title)}</h1>${entry.metadata?`<p class="mini">${esc(entry.metadata)}</p>`:''}${prose}<p class="imported-source-link">Source: Vedabase</p></article>`);
-  host.querySelector('[data-archive-back]').addEventListener('click',()=>saOpenScriptureArchive(kind,page));
+  host.querySelector('[data-archive-back]').addEventListener('click',()=>saOpenScriptureArchive(kind,page,year));
   document.querySelector('.main').scrollTop=0;
  }catch(error){
-  if(status.isConnected)sbLoadError(status,error,()=>saOpenScriptureArchiveEntry(kind,slug,entry,page));
+  if(status.isConnected)sbLoadError(status,error,()=>saOpenScriptureArchiveEntry(kind,slug,entry,page,year));
  }
 }
 const prabhupadaBooksOrigin='https://prabhupadabooks.com';
@@ -6089,7 +6103,8 @@ async function saOpenPrabhupadaCollection(path,label,parents=[]){
  document.querySelector('.main').scrollTop=0;
  try{
   const index=await saReadPrabhupadaIndex();
-  let children=new Map(index[path]||[]);
+  const isFolder=child=>Object.hasOwn(index,child);
+  const children=new Map(index[path]||[]);
   let title=label;
   let prose='';
   if(!children.size){
@@ -6106,7 +6121,8 @@ async function saOpenPrabhupadaCollection(path,label,parents=[]){
   }
   if(!status.isConnected||activeBookId!=='prabhupada-books')return;
   if(!children.size&&!prose.trim())throw new Error('The source did not return readable content.');
-  const rows=[...children].map(([child,label])=>`<li><button type="button" data-collection-path="${esc(child)}">${esc(label)}</button></li>`).join('');
+  const cards=[...children].filter(([child])=>isFolder(child)).map(([child,label])=>`<button type="button" class="spiritual-year-card" data-collection-path="${esc(child)}">${esc(label)}</button>`).join('');
+  const rows=[...children].filter(([child])=>!isFolder(child)).map(([child,label])=>`<li><button type="button" data-collection-path="${esc(child)}">${esc(label)}</button></li>`).join('');
   const root=parents[0]?.label||title;
   const parent=parents.at(-1);
   host.innerHTML=`<section class="source-archive-view">
@@ -6114,6 +6130,7 @@ async function saOpenPrabhupadaCollection(path,label,parents=[]){
    ${parent?`<button type="button" class="soft" data-collection-back>Back to ${esc(parent.label)}</button>`:''}
    <div class="spiritual-document-heading"><h1>${esc(title)}</h1></div>
    ${prose?`<article class="versecard source-book-reader">${prose}</article>`:''}
+   ${cards?`<div class="source-archive-cards">${cards}</div>`: ''}
    ${rows?`<ul class="spiritual-year-documents source-archive-list">${rows}</ul>`:''}
    <p class="imported-source-link"><a href="${prabhupadaBooksOrigin+esc(path)}" target="_blank" rel="noopener noreferrer">Source on Prabhupada Books</a></p>
   </section>`;
@@ -6507,6 +6524,19 @@ function saRenderSpiritualLibrary(){
 async function saImportSpiritualDocuments(input){
  const files=[...input.files];
  if(!files.length)return;
+ const userId=window.saSpiritualCloudUserId;
+ if(userId){
+  if(spiritualFolderUploading){
+   document.getElementById('spiritualImportStatus').textContent='An upload is already running. Try adding these files when it finishes.';
+   input.value='';
+   return;
+  }
+  const selectedYear=document.querySelector('[data-spiritual-workspace-year]')?.dataset.spiritualWorkspaceYear;
+  const entries=files.map(file=>({file,path:/^[12]\d{3}$/.test(selectedYear||'')?selectedYear+'/'+file.name:file.name}));
+  input.value='';
+  await saImportSpiritualFolder(entries,userId);
+  return;
+ }
  const feedback=document.getElementById('spiritualImportStatus');
  input.disabled=true;
  feedback.textContent='Reading Word files…';
@@ -6521,9 +6551,9 @@ async function saImportSpiritualDocuments(input){
   }
   if(imported.length){
    localStorage.setItem(spiritualDocumentKey,JSON.stringify([...saSpiritualDocuments(),...imported]));
-   saOpenSpiritualDocument(imported[0].id);
+   saRenderSpiritualLibrary();
   }
-  feedback.textContent=errors.join(' ');
+  feedback.textContent=[imported.length+' saved on this device',...errors].join(' · ');
  }catch(error){
   feedback.textContent=error.name==='QuotaExceededError'?'Browser storage is full. Import fewer documents at a time or free storage.':'The files could not be imported. '+error.message;
  }finally{
