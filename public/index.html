@@ -253,6 +253,12 @@ button,input,textarea,select{font:inherit}button{cursor:pointer;border:1px solid
 .author-toggle{padding-left:8px}
 .books-toggle{padding-left:27px}
 .books-tree-content{margin-left:24px;padding-left:7px;border-left:1px solid var(--line)}
+#authorTree > button[data-library-order]{padding-left:52px}
+#libraryOrderDialog{width:min(28rem,calc(100vw - 2rem));max-height:85vh;border:1px solid var(--line);border-radius:14px;padding:18px;color:var(--ink)}
+#libraryOrderDialog form{display:grid;gap:9px}
+#libraryOrderDialog h2,#libraryOrderDialog p{margin:0}
+#libraryOrderDialog select{width:100%;min-width:0;padding:6px;font:inherit;color:inherit}
+.library-order-actions{display:flex;gap:8px;flex-wrap:wrap}
 .sidebar-coming-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 12px 9px 34px;font-size:13px;color:var(--ink)}
 .sidebar-coming-row span,.sidebar-coming-note{font-size:12px;color:var(--muted)}
 .spiritual-toggle{margin-top:5px;border-top:1px solid var(--line);border-radius:0;padding-top:13px}
@@ -820,14 +826,17 @@ body.sa-home-active .shell>.main{overflow-y:auto}
   <div class="themes-sidebar-actions">
 
    <button type="button" class="themes-sidebar-icon" title="Search scripture" aria-label="Search scripture" onclick="saToggleLibrarySearch()">⌕</button>
+   <button type="button" class="themes-sidebar-icon" title="Reorder library" aria-label="Reorder library" onclick="saOpenLibraryOrder()">⇅</button>
   </div>
  </div>
  <input class="sidebar-search themes-sidebar-search library-search" id="sidebarLibrarySearch" type="search" placeholder="Search books…" oninput="filterSidebarBooks()" autocomplete="off" hidden>
  <div class="sidebar-group" id="libraryGroup">
 
-  <div class="sidebar-author-tree">
+  <div class="sidebar-author-tree" id="librarySections">
+   <div data-library-order="prabhupada">
    <button type="button" class="sidebar-tree-toggle author-toggle" id="authorTreeToggle" aria-expanded="false" onclick="toggleLibraryTree('authorTree')"><span class="tree-mark" id="authorTreeMark">＋</span><strong>Śrīla Prabhupāda</strong></button>
    <div class="sidebar-tree-content" id="authorTree" hidden>
+    <div data-library-order="books">
     <button type="button" class="sidebar-tree-toggle books-toggle" id="booksTreeToggle" aria-expanded="false" onclick="toggleLibraryTree('booksTree')"><span class="tree-mark" id="booksTreeMark">＋</span><strong>Books</strong></button>
     <div class="sidebar-tree-content books-tree-content" id="booksTree" hidden>
   <div class="booklist">
@@ -865,17 +874,20 @@ body.sa-home-active .shell>.main{overflow-y:auto}
    </div>
   </div>
     </div>
-    <button type="button" class="sidebar-tree-toggle" onclick="saOpenScriptureArchive('transcripts')"><strong>Transcripts</strong></button>
-    <button type="button" class="sidebar-tree-toggle" onclick="saOpenPrabhupadaCollection('/classes','Lectures')"><strong>Lectures</strong></button>
-    <button type="button" class="sidebar-tree-toggle" onclick="saOpenPrabhupadaCollection('/conversations','Conversations')"><strong>Conversations</strong></button>
-    <button type="button" class="sidebar-tree-toggle" onclick="saOpenPrabhupadaCollection('/miscellaneous','Miscellaneous')"><strong>Miscellaneous</strong></button>
-    <button type="button" class="sidebar-tree-toggle" onclick="saOpenPrabhupadaCollection('/music-purports-dictation','Music Purports &amp; Dictation')"><strong>Music Purports &amp; Dictation</strong></button>
-    <button type="button" class="sidebar-tree-toggle" onclick="saOpenScriptureArchive('letters')"><strong>Letters</strong></button>
-    <button type="button" class="sidebar-tree-toggle" onclick="saOpenPrabhupadaCollection('/books-essays-and-articles-pre-1969','Books, Essays and Articles (pre-1969)')"><strong>Books, Essays and Articles (pre-1969)</strong></button>
-    <button type="button" class="sidebar-tree-toggle" onclick="saOpenPrabhupadaCollection('/diaries','Diaries')"><strong>Diaries</strong></button>
-    <button type="button" class="sidebar-tree-toggle" onclick="saOpenPrabhupadaCollection('/back-to-godhead-1944-1960','Back to Godhead 1944–1960')"><strong>Back to Godhead 1944–1960</strong></button>
-    <button type="button" class="sidebar-tree-toggle" onclick="saOpenPrabhupadaCollection('/back-to-godhead-1966-1977','Back to Godhead 1966–1977')"><strong>Back to Godhead 1966–1977</strong></button>
+    </div>
+    <button type="button" class="sidebar-tree-toggle" data-library-order="transcripts" onclick="saOpenScriptureArchive('transcripts')"><strong>Transcripts</strong></button>
+    <button type="button" class="sidebar-tree-toggle" data-library-order="classes" onclick="saOpenPrabhupadaCollection('/classes','Lectures')"><strong>Lectures</strong></button>
+    <button type="button" class="sidebar-tree-toggle" data-library-order="conversations" onclick="saOpenPrabhupadaCollection('/conversations','Conversations')"><strong>Conversations</strong></button>
+    <button type="button" class="sidebar-tree-toggle" data-library-order="miscellaneous" onclick="saOpenPrabhupadaCollection('/miscellaneous','Miscellaneous')"><strong>Miscellaneous</strong></button>
+    <button type="button" class="sidebar-tree-toggle" data-library-order="music-purports-dictation" onclick="saOpenPrabhupadaCollection('/music-purports-dictation','Music Purports &amp; Dictation')"><strong>Music Purports &amp; Dictation</strong></button>
+    <button type="button" class="sidebar-tree-toggle" data-library-order="letters" onclick="saOpenScriptureArchive('letters')"><strong>Letters</strong></button>
+    <button type="button" class="sidebar-tree-toggle" data-library-order="books-essays-and-articles-pre-1969" onclick="saOpenPrabhupadaCollection('/books-essays-and-articles-pre-1969','Books, Essays and Articles (pre-1969)')"><strong>Books, Essays and Articles (pre-1969)</strong></button>
+    <button type="button" class="sidebar-tree-toggle" data-library-order="diaries" onclick="saOpenPrabhupadaCollection('/diaries','Diaries')"><strong>Diaries</strong></button>
+    <button type="button" class="sidebar-tree-toggle" data-library-order="back-to-godhead-1944-1960" onclick="saOpenPrabhupadaCollection('/back-to-godhead-1944-1960','Back to Godhead 1944–1960')"><strong>Back to Godhead 1944–1960</strong></button>
+    <button type="button" class="sidebar-tree-toggle" data-library-order="back-to-godhead-1966-1977" onclick="saOpenPrabhupadaCollection('/back-to-godhead-1966-1977','Back to Godhead 1966–1977')"><strong>Back to Godhead 1966–1977</strong></button>
    </div>
+   </div>
+   <div data-library-order="spiritual">
    <button type="button" class="sidebar-tree-toggle spiritual-toggle" id="spiritualTreeToggle" aria-expanded="false" onclick="toggleLibraryTree('spiritualTree')"><span class="tree-mark" id="spiritualTreeMark">＋</span><strong>Spiritual Master</strong></button>
    <div class="sidebar-tree-content spiritual-tree-content" id="spiritualTree" hidden>
  <div class="spiritual-upload-tools">
@@ -904,9 +916,29 @@ body.sa-home-active .shell>.main{overflow-y:auto}
   <p id="spiritualCloudStatus" class="spiritual-cloud-status" role="status"></p>
  </div>
    </div>
+   </div>
   </div>
 
  </div>
+ <dialog id="libraryOrderDialog" aria-labelledby="libraryOrderTitle">
+  <form method="dialog">
+   <h2 id="libraryOrderTitle">Reorder Scripture Library</h2>
+   <label for="libraryOrderLevel">Section</label>
+   <select id="libraryOrderLevel" onchange="saRenderLibraryOrder()">
+    <option value="librarySections">Scripture Library</option>
+    <option value="authorTree" selected>Śrīla Prabhupāda</option>
+    <option value="booklist">Books</option>
+   </select>
+   <label for="libraryOrderItems">Items</label>
+   <select id="libraryOrderItems" size="8" onchange="saUpdateLibraryMoveButtons()"></select>
+   <div class="library-order-actions">
+    <button type="button" class="soft" id="libraryMoveUp" onclick="saMoveLibraryItem(-1)">Move up</button>
+    <button type="button" class="soft" id="libraryMoveDown" onclick="saMoveLibraryItem(1)">Move down</button>
+    <button class="soft">Done</button>
+   </div>
+   <p class="mini" id="libraryOrderStatus" role="status"></p>
+  </form>
+ </dialog>
  <div class="sidebar-group themes-group" id="themesGroup">
   <div class="themes-sidebar-head">
    <h2>Themes</h2>
@@ -1452,6 +1484,78 @@ function moveBook(entry,direction){
  localStorage.setItem('scriptureBookOrder',JSON.stringify(order));applySavedBookOrder();
 }
 
+
+const librarySectionOrderKey='saLibrarySectionOrderV1';
+function saLibraryOrderRows(level){
+ const host=level==='booklist'?document.querySelector('.booklist'):document.getElementById(level);
+ return [...host.children];
+}
+function saLibraryRowId(row){
+ return row.dataset.libraryOrder||row.querySelector('.book-children')?.id.slice(5);
+}
+function saApplyLibrarySectionOrder(){
+ let order;
+ try{order=JSON.parse(localStorage.getItem(librarySectionOrderKey)||'{}');}catch{return;}
+ for(const level of ['librarySections','authorTree']){
+  const saved=order?.[level];
+  if(!Array.isArray(saved))continue;
+  const rows=saLibraryOrderRows(level);
+  const byId=new Map(rows.map(row=>[saLibraryRowId(row),row]));
+  for(const id of saved){
+   const row=byId.get(id);
+   if(row){row.parentElement.append(row);byId.delete(id);}
+  }
+  for(const row of byId.values())row.parentElement.append(row);
+ }
+}
+function saOpenLibraryOrder(){
+ document.getElementById('libraryOrderStatus').textContent='';
+ saRenderLibraryOrder();
+ document.getElementById('libraryOrderDialog').showModal();
+}
+function saRenderLibraryOrder(selected){
+ const level=document.getElementById('libraryOrderLevel').value;
+ const list=document.getElementById('libraryOrderItems');
+ list.replaceChildren(...saLibraryOrderRows(level).map(row=>{
+  const label=row.matches('button')?row.querySelector('strong'):row.querySelector('button > strong,.book-title');
+  const text=[...label.childNodes].filter(node=>node.nodeType===Node.TEXT_NODE).map(node=>node.textContent).join('').trim();
+  return new Option(text,saLibraryRowId(row));
+ }));
+ if(selected)list.value=selected;
+ if(list.selectedIndex<0)list.selectedIndex=0;
+ saUpdateLibraryMoveButtons();
+}
+function saUpdateLibraryMoveButtons(){
+ const list=document.getElementById('libraryOrderItems');
+ document.getElementById('libraryMoveUp').disabled=list.selectedIndex<=0;
+ document.getElementById('libraryMoveDown').disabled=list.selectedIndex<0||list.selectedIndex>=list.length-1;
+}
+function saMoveLibraryItem(direction){
+ const level=document.getElementById('libraryOrderLevel').value;
+ const list=document.getElementById('libraryOrderItems');
+ const rows=saLibraryOrderRows(level);
+ const row=rows[list.selectedIndex],target=rows[list.selectedIndex+direction];
+ if(!row||!target)return;
+ const status=document.getElementById('libraryOrderStatus');
+ const updated=rows.map(item=>item===row?target:item===target?row:item);
+ try{
+  if(level==='booklist'){
+   localStorage.setItem('scriptureBookOrder',JSON.stringify(updated.map(saLibraryRowId)));
+   localStorage.setItem('saBookOrderV1',JSON.stringify(updated.map(item=>item.querySelector('.book-toggle .book-title').textContent.trim())));
+  }else{
+   const saved=Object.fromEntries(['librarySections','authorTree'].map(group=>[group,(group===level?updated:saLibraryOrderRows(group)).map(saLibraryRowId)]));
+   localStorage.setItem(librarySectionOrderKey,JSON.stringify(saved));
+  }
+ }catch{
+  status.textContent='The library order could not be saved.';
+  return;
+ }
+ if(direction<0)target.before(row);else target.after(row);
+ const label=list.selectedOptions[0].textContent;
+ saRenderLibraryOrder(saLibraryRowId(row));
+ status.textContent=label+' moved to position '+(list.selectedIndex+1)+'.';
+}
+saApplyLibrarySectionOrder();
 
 function toggleLibraryTree(id){
  const panel=document.getElementById(id);if(!panel)return;
@@ -5723,6 +5827,9 @@ async function saStartCloudSync(user){
     if(!localSet.has(key)){localStorage.setItem(key,JSON.stringify(value));downloaded++;}
   }
   saSyncReady=true;
+  saApplyLibrarySectionOrder();
+  applySavedBookOrder();
+  saApplySavedBookOrder();
   saRenderSpiritualLibrary();
   const msg=conflicts
     ? `Cloud sync active. ${uploaded} new item(s) backed up, ${downloaded} restored. ${conflicts} item(s) differ on this device and in cloud; both versions have been left untouched.`
