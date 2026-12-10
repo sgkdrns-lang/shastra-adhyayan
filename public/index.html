@@ -2111,7 +2111,14 @@ let activeBookId=null;
 function breadcrumbNavigate(where,bookId){
  const library=document.getElementById('libraryGroup');
  if(library&&library.hidden){library.hidden=false;const t=document.getElementById('libraryToggle');if(t)t.setAttribute('aria-expanded','true');}
- if(where==='library'||where==='author'){document.querySelector('.left')?.scrollTo({top:0,behavior:'smooth'});return;}
+ if(where==='library'||where==='author'){
+  const author=document.getElementById('authorTree');
+  if(where==='author'&&author?.hidden)toggleLibraryTree('authorTree');
+  document.querySelector('.left')?.scrollTo({top:0,behavior:'smooth'});
+  if(where==='author')document.getElementById('authorTreeToggle')?.focus({preventScroll:true});
+  else document.querySelector('.library-sidebar-head button')?.focus({preventScroll:true});
+  return;
+ }
  if(where==='book'&&bookId){activateBook(bookId);document.querySelector('.left')?.scrollTo({top:0,behavior:'smooth'});}
 }
 function openBgBook(){document.getElementById('noiView').hidden=true;document.getElementById('bgView').hidden=false;renderBgSidebar();goBgChapter(bgChapter);}
@@ -2247,7 +2254,7 @@ function setReaderParagraphGap(value){
  const label=document.getElementById('readerParagraphGapValue');if(label)label.textContent=n+'px';
 }
 function setReaderFontFamily(value){
- const family=value==='serif'?'Georgia,serif':value==='sans'?'Arial,sans-serif':'Inter,system-ui,sans-serif';
+ const family='var(--app-font)';
  document.documentElement.style.setProperty('--reader-font-family',family);
  localStorage.setItem('readerFontFamily',value);
 }
@@ -2528,9 +2535,9 @@ async function saAddCcChapterArrows(card,chapter){
 function saBookReadingNavigation(hasPrevious,hasNext,atEnd=false){
  if(atEnd&&!hasPrevious&&!hasNext)return '';
  return `<nav class="catalog-book-nav${atEnd?' catalog-book-nav-end':''}" aria-label="Section navigation at ${atEnd?'end':'top'}">
-  ${hasPrevious?'<button class="soft" type="button" data-catalog-nav="previous">‹ Previous</button>':''}
+  <button type="button" data-catalog-nav="previous" aria-label="Previous section" ${hasPrevious?'':'disabled'}>‹</button>
   ${atEnd?'':'<button class="soft" type="button" data-catalog-nav="parent">Contents</button>'}
-  ${hasNext?'<button class="soft" type="button" data-catalog-nav="next">Next ›</button>':''}
+  <button type="button" data-catalog-nav="next" aria-label="Next section" ${hasNext?'':'disabled'}>›</button>
  </nav>`;
 }
 function saShowVedabaseContents(book,pages){
@@ -2596,7 +2603,7 @@ async function openVedabaseReading(book,path,title,pages=[]){
   const hasPrevious=index>0,hasNext=index>=0&&index+1<pages.length;
   const navigation=proseBook?saBookReadingNavigation(hasPrevious,hasNext):'';
   const endNavigation=proseBook?saBookReadingNavigation(hasPrevious,hasNext,true):'';
-  host.innerHTML=`${bookBreadcrumb(book,scriptureOverviewTitles[book])}${proseBook?`<div class="spiritual-document-heading"><h1>${esc(title)}</h1></div>${navigation}`:''}<section class="versecard source-book-reader${ccMatch?' source-chapter-verse':''}" data-source-reference="${esc(title)}">${proseBook?'':`<div class="bg-verse-nav"><button aria-label="Previous text">‹</button><h3>${esc(title)}</h3><button aria-label="Next text">›</button></div>`}${proseBook?'<div class="sa-reading-body">':''}${blocks}${purportHtml?heading('PURPORT')+`<div class="bg-purport" id="importedPurport">${saved('importedPurport',purport||'')}</div>`:''}${prose&&!proseBook?`<div class="sa-reading-body">${prose}</div>`:prose}${proseBook?'</div>':''}<p class="imported-source-link">Source: Vedabase</p></section>${endNavigation}`;
+  host.innerHTML=`${bookBreadcrumb(book,scriptureOverviewTitles[book])}${proseBook?`<div class="spiritual-document-heading"><h1>${esc(title)}</h1>${navigation}</div>`:''}<section class="versecard source-book-reader${ccMatch?' source-chapter-verse':''}" data-source-reference="${esc(title)}">${proseBook?'':`<div class="bg-verse-nav"><button aria-label="Previous text">‹</button><h3>${esc(title)}</h3><button aria-label="Next text">›</button></div>`}${proseBook?'<div class="sa-reading-body">':''}${blocks}${purportHtml?heading('PURPORT')+`<div class="bg-purport" id="importedPurport">${saved('importedPurport',purport||'')}</div>`:''}${prose&&!proseBook?`<div class="sa-reading-body">${prose}</div>`:prose}${proseBook?'</div>':''}<p class="imported-source-link">Source: Vedabase</p></section>${endNavigation}`;
   for(const [direction,offset,accessibilityLabel] of [['previous',-1,'Previous text'],['next',1,'Next text']]){
    const buttons=host.querySelectorAll(proseBook?`[data-catalog-nav="${direction}"]`:`[aria-label="${accessibilityLabel}"]`);
    const next=index<0?null:pages[index+offset];
@@ -3986,10 +3993,10 @@ window.saRenderWorkspaceCard=function(item,index){
     <div class="sa-capture-menu-wrap">
      <button type="button" class="sa-capture-menu-trigger" aria-label="More actions" aria-haspopup="true" aria-expanded="false" onclick="saToggleCaptureMenu(${index},this)">⋮</button>
      <div class="sa-capture-menu" id="saCaptureMenu${index}" hidden>
-      <button type="button" class="sa-capture-action-icon" data-tooltip="Copy" aria-label="Copy" onclick="copyElementText('saCaptureBody${index}');saCloseCaptureMenus()">⧉</button>
-      <button type="button" class="sa-capture-action-icon" data-tooltip="Edit" title="Edit" aria-label="Edit" onclick="saEditCapture(${index});saCloseCaptureMenus()"><svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg></button>
-      <button type="button" class="sa-capture-action-icon danger" data-tooltip="Delete" title="Delete" aria-label="Delete" onclick="saDeleteCapture(${index});saCloseCaptureMenus()"><svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="m19 6-1 14H6L5 6"/><path d="M10 11v5M14 11v5"/></svg></button>
-      <button type="button" class="sa-capture-action-icon" data-tooltip="View in Scripture Reader" title="View in Scripture Reader" aria-label="View in Scripture Reader" onclick="saViewCaptureInReader(${index});saCloseCaptureMenus()"><svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H4z"/><path d="M20 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/></svg></button>
+      <button type="button" class="sa-capture-action-icon" data-tooltip="Copy" aria-label="Copy" onclick="copyElementText('saCaptureBody${index}');saCloseCaptureMenus()">Copy</button>
+      <button type="button" class="sa-capture-action-icon" data-tooltip="Edit" title="Edit" aria-label="Edit" onclick="saEditCapture(${index});saCloseCaptureMenus()">Edit</button>
+      <button type="button" class="sa-capture-action-icon danger" data-tooltip="Delete" title="Delete" aria-label="Delete" onclick="saDeleteCapture(${index});saCloseCaptureMenus()">Delete</button>
+      <button type="button" class="sa-capture-action-icon" data-tooltip="View in Scripture Reader" title="View in Scripture Reader" aria-label="View in Scripture Reader" onclick="saViewCaptureInReader(${index});saCloseCaptureMenus()">View in Scripture Reader</button>
      </div>
     </div>
    </div>
@@ -4443,18 +4450,7 @@ document.addEventListener('keydown',function(e){
 </script>
 
 
-<style id="sa-capture-icon-menu-v1">
-/* Tagged scripture actions: icon-only controls with hover/focus labels. */
-.sa-capture-menu{min-width:0!important;width:max-content!important;max-width:min(220px,calc(100vw - 32px))!important;display:flex;align-items:center;gap:5px;padding:6px!important;overflow:visible!important}
-.sa-capture-menu[hidden]{display:none!important}
-.sa-capture-menu button.sa-capture-action-icon{position:relative;display:inline-flex!important;align-items:center;justify-content:center;flex:0 0 36px;width:36px!important;height:36px;min-width:36px!important;padding:0!important;border:0!important;border-radius:8px!important;background:transparent!important;color:#405349!important;cursor:pointer}
-.sa-capture-menu button.sa-capture-action-icon:hover,.sa-capture-menu button.sa-capture-action-icon:focus-visible{background:#edf3ee!important;color:#244d39!important;outline:none}
-.sa-capture-menu button.sa-capture-action-icon.danger{color:#c03932!important}
-.sa-capture-menu button.sa-capture-action-icon.danger:hover,.sa-capture-menu button.sa-capture-action-icon.danger:focus-visible{background:#fff0ef!important;color:#a5211b!important}
-.sa-capture-menu button.sa-capture-action-icon::after{content:attr(data-tooltip);position:absolute;left:50%;top:calc(100% + 8px);transform:translate(-50%,-3px);z-index:10050;padding:5px 8px;border-radius:6px;background:#26372f;color:#fff;font:500 11px/1.25 Inter,system-ui,sans-serif;white-space:nowrap;box-shadow:0 3px 10px #0002;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .12s ease,transform .12s ease}
-.sa-capture-menu button.sa-capture-action-icon:hover::after,.sa-capture-menu button.sa-capture-action-icon:focus-visible::after{opacity:1;visibility:visible;transform:translate(-50%,0)}
-@media(hover:none){.sa-capture-menu button.sa-capture-action-icon::after{display:none}}
-</style>
+
 
 
 <style id="sa-welcome-home-slideshow-css">
@@ -5419,7 +5415,6 @@ window.saSbOverviewReady=true;
 .sa-unified-menu-popup[hidden]{display:none!important}
 .sa-unified-menu-popup button{display:flex;align-items:center;gap:9px;width:100%;padding:8px 10px;border:0;border-radius:7px;background:transparent;text-align:left;font-size:12px;color:var(--ink);white-space:nowrap}
 .sa-unified-menu-popup button:hover{background:var(--green2);color:var(--green)}
-.sa-unified-menu-popup .sa-menu-icon{width:17px;text-align:center;font-size:15px;color:var(--green)}
 /* The note editor is opened on demand; legacy always-visible note panels are hidden. */
 #noiView>.noi-personal-study,#bgView>.noi-personal-study{display:none!important}
 .bg-verse-nav,.noi-versehead{position:relative}
@@ -5463,13 +5458,13 @@ window.saSbOverviewReady=true;
   wrap=document.createElement('span');wrap.className='sa-unified-menu';
   const trigger=document.createElement('button');trigger.type='button';trigger.className='sa-unified-menu-trigger';trigger.textContent='⋮';trigger.title=label+' actions';trigger.setAttribute('aria-label',label+' actions');trigger.setAttribute('aria-haspopup','menu');trigger.setAttribute('aria-expanded','false');
   const pop=document.createElement('span');pop.className='sa-unified-menu-popup';pop.hidden=true;pop.setAttribute('role','menu');
-  const action=(name,glyph,fn)=>{const b=document.createElement('button');b.type='button';b.setAttribute('role','menuitem');b.innerHTML='<span class="sa-menu-icon" aria-hidden="true">'+glyph+'</span><span>'+name+'</span>';b.addEventListener('click',e=>{e.stopPropagation();closeMenus();fn()});pop.appendChild(b)};
-  action('Copy','⧉',()=>copyNode(copyEl||el));
-  if(!withTitle)action('Edit','✎',()=>{
+  const action=(name,fn)=>{const b=document.createElement('button');b.type='button';b.setAttribute('role','menuitem');b.textContent=name;b.addEventListener('click',e=>{e.stopPropagation();closeMenus();fn()});pop.appendChild(b)};
+  action('Copy',()=>copyNode(copyEl||el));
+  if(!withTitle)action('Edit',()=>{
    const editKey=el.closest('#noiView')?'saEdit_noi_'+noiData[noiIndex].number+'_'+el.id:key;
    editNode(el,label,editKey);
   });
-  if(withTitle)action('Title','T',()=>editVerseTitle());
+  if(withTitle)action('Title',()=>editVerseTitle());
   trigger.addEventListener('click',e=>{e.stopPropagation();const opening=pop.hidden;closeMenus(pop);pop.hidden=!opening;trigger.setAttribute('aria-expanded',String(opening));});
   wrap.append(trigger,pop);row.appendChild(wrap);
  }
@@ -5613,13 +5608,13 @@ window.saSbOverviewReady=true;
    const first=ctx.refs[from-1]?.ref||from,last=ctx.refs[to-1]?.ref||to;
    return `<span class="sa-reading-range">${esc(from===to?first:first+'–'+last)}</span>`;
   };
-  const html=matching.map(section=>`<div>${displayRange(section)} ${esc(section.title)}</div>`+
+  const html=matching.map(section=>`<div>${displayRange(section)} – ${esc(section.title)}</div>`+
    (section.subs||[]).filter(sub=>n>=Number(sub.from||section.from)&&n<=Number(sub.to||section.to)).map(sub=>
-    `<div class="sa-current-subsection">${displayRange({...sub,from:sub.from||section.from,to:sub.to||section.to})} ${esc(sub.title)}</div>`).join('')
+    `<div class="sa-current-subsection">${displayRange({...sub,from:sub.from||section.from,to:sub.to||section.to})} – ${esc(sub.title)}</div>`).join('')
   ).join('');
   if(!ctx.chapter||ctx.selected<0||!html){host.querySelector('.sa-current-section-headings')?.remove();return;}
   let node=host.querySelector('.sa-current-section-headings');
-  if(!node){node=document.createElement('div');node.className='sa-current-section-headings';card.querySelector('.bg-verse-nav,.noi-versehead').after(node);}
+  if(!node){node=document.createElement('div');node.className='sa-current-section-headings';card.querySelector('.bg-verse-nav,.noi-versehead').before(node);}
   if(node.innerHTML!==html)node.innerHTML=html;
  }
  let queued=false;
@@ -6450,8 +6445,7 @@ async function saOpenCatalogBookPage(id,path=''){
   const rows=page.children.map(([child,label])=>`<li><button type="button" data-catalog-page="${esc(child)}">${esc(label)}</button></li>`).join('');
   host.innerHTML=`<section class="source-archive-view catalog-book-view">
    <div class="breadcrumb">Scripture Library / Śrīla Prabhupāda / Books${path?' / '+esc(title):''}</div>
-   <div class="spiritual-document-heading"><h1>${esc(heading)}</h1></div>
-   ${navigation}
+   <div class="spiritual-document-heading"><h1>${esc(heading)}</h1>${navigation}</div>
    ${prose?`<article class="versecard source-book-reader"><div class="sa-reading-body">${prose}</div></article>`:''}
    ${rows?`<ul class="spiritual-year-documents source-archive-list">${rows}</ul>`:''}
    <p class="imported-source-link">Source: Vedabase</p>
@@ -6514,8 +6508,13 @@ function saReadingArrows(parent,previous,next){
  }
  parent.prepend(nav);
 }
-function saArchiveShell(kind,content){
- return `<section class="source-archive-view"><div class="breadcrumb">Scripture Library / Śrīla Prabhupāda / ${esc(scriptureArchives[kind])}</div>${content}</section>`;
+function saArchiveBreadcrumb(trail){
+ return `<nav class="breadcrumb" aria-label="Archive breadcrumb"><button type="button" onclick="breadcrumbNavigate('library')">Scripture Library</button> / <button type="button" onclick="breadcrumbNavigate('author')">Śrīla Prabhupāda</button> / ${trail}</nav>`;
+}
+function saArchiveShell(kind,content,entry=false){
+ const title=esc(scriptureArchives[kind]);
+ const trail=entry?`<button type="button" data-archive-crumb>${title}</button>`:`<span aria-current="page">${title}</span>`;
+ return `<section class="source-archive-view">${saArchiveBreadcrumb(trail)}${content}</section>`;
 }
 async function saOpenScriptureArchive(kind,page=1,year='',edge=''){
  if(!Object.hasOwn(scriptureArchives,kind))return;
@@ -6583,27 +6582,34 @@ async function saOpenScriptureArchive(kind,page=1,year='',edge=''){
 async function saOpenScriptureArchiveEntry(kind,slug,entry,page,year,siblings=[],pagination=new Map()){
  const host=saArchiveWorkspace(kind);
  const status=sbLoading(host,'Loading archive entry…');
- try{
-  const doc=await saReadArchive(kind,slug);
-  if(activeBookId!==kind||!status.isConnected)return;
-  const prose=vedabaseProse(doc);
-  if(!prose)throw new Error('The source did not return readable text.');
-  host.innerHTML=saArchiveShell(kind,`<button type="button" class="soft" data-archive-back>Return to ${scriptureArchives[kind].toLowerCase()}</button>
-  <article class="versecard source-book-reader"><div class="spiritual-document-heading"><h1>${esc(entry.title)}</h1></div>${entry.metadata?`<p class="mini">${esc(entry.metadata)}</p>`:''}<div class="sa-reading-body">${prose}</div><p class="imported-source-link">Source: Vedabase</p></article>`);
-  const category=kind==='transcripts'?'Lectures · Transcript':'Letters';
-  const reference=[category,entry.title,entry.metadata].filter(Boolean).join(' · ');
-  saPrepareReadingBody(host.querySelector('.sa-reading-body'),kind,slug,entry.title,host.querySelector('.spiritual-document-heading'),reference);
   const index=siblings.findIndex(([item])=>item===slug);
   const navigate=(offset,direction,edge)=>{
    const sibling=index>=0?siblings[index+offset]:null;
    return sibling?()=>saOpenScriptureArchiveEntry(kind,...sibling,page,year,siblings,pagination):
     pagination.has(direction)?()=>saOpenScriptureArchive(kind,pagination.get(direction),year,edge):null;
   };
+
+ try{
+  const doc=await saReadArchive(kind,slug);
+  if(activeBookId!==kind||!status.isConnected)return;
+  const prose=vedabaseProse(doc);
+  if(!prose)throw new Error('The source did not return readable text.');
+  host.innerHTML=saArchiveShell(kind,`<button type="button" class="soft" data-archive-back>Return to ${scriptureArchives[kind].toLowerCase()}</button>
+  <article class="versecard source-book-reader"><div class="spiritual-document-heading"><h1>${esc(entry.title)}</h1></div>${entry.metadata?`<p class="mini">${esc(entry.metadata)}</p>`:''}<div class="sa-reading-body">${prose}</div><p class="imported-source-link">Source: Vedabase</p></article>`,true);
+  const category=kind==='transcripts'?'Lectures · Transcript':'Letters';
+  const reference=[category,entry.title,entry.metadata].filter(Boolean).join(' · ');
+  saPrepareReadingBody(host.querySelector('.sa-reading-body'),kind,slug,entry.title,host.querySelector('.spiritual-document-heading'),reference);
   saReadingArrows(host.querySelector('.spiritual-document-heading'),navigate(-1,'previous','last'),navigate(1,'next','first'));
-  host.querySelector('[data-archive-back]').addEventListener('click',()=>saOpenScriptureArchive(kind,page,year));
+  host.querySelectorAll('[data-archive-back],[data-archive-crumb]').forEach(button=>button.addEventListener('click',()=>saOpenScriptureArchive(kind,page,year)));
   document.querySelector('.main').scrollTop=0;
  }catch(error){
-  if(status.isConnected)sbLoadError(status,error,()=>saOpenScriptureArchiveEntry(kind,slug,entry,page,year,siblings,pagination));
+  if(!status.isConnected)return;
+  sbLoadError(status,error,()=>saOpenScriptureArchiveEntry(kind,slug,entry,page,year,siblings,pagination));
+  const back=document.createElement('button');
+  back.type='button';back.textContent='Return to '+scriptureArchives[kind].toLowerCase();
+  back.addEventListener('click',()=>saOpenScriptureArchive(kind,page,year));
+  status.append(back);
+  saReadingArrows(status,navigate(-1,'previous','last'),navigate(1,'next','first'));
  }
 }
 const prabhupadaBooksOrigin='https://prabhupadabooks.com';
@@ -6674,6 +6680,15 @@ async function saOpenPrabhupadaCollection(path,label,parents=[],siblings=[]){
  if(!prabhupadaBooksPath.test(path))return;
  const host=saArchiveWorkspace('prabhupada-books');
  const status=sbLoading(host,'Loading collection…');
+ const position=siblings.findIndex(([child])=>child===path);
+ const openSibling=offset=>{
+  const item=siblings[position+offset];
+  return position>=0&&item?()=>saOpenPrabhupadaCollection(...item,parents,siblings):null;
+ };
+ const openAncestor=index=>{
+  const ancestor=parents[index];
+  return saOpenPrabhupadaCollection(ancestor.path,ancestor.label,parents.slice(0,index),ancestor.siblings);
+ };
  document.querySelector('.main').scrollTop=0;
  try{
   const grouped=path==='/miscellaneous'||path==='/btg';
@@ -6719,8 +6734,9 @@ async function saOpenPrabhupadaCollection(path,label,parents=[],siblings=[]){
   ).join('');
   const root=parents[0]?.label||title;
   const parent=parents.at(-1);
+  const trail=[...parents.map(({label},index)=>`<button type="button" data-collection-crumb="${index}">${esc(label)}</button>`),`<span aria-current="page">${esc(title)}</span>`].join(' / ');
   host.innerHTML=`<section class="source-archive-view source-collection">
-   <div class="breadcrumb">Scripture Library / Śrīla Prabhupāda / ${esc(root)}</div>
+   ${saArchiveBreadcrumb(trail)}
    ${parent?`<button type="button" class="soft" data-collection-back>Back to ${esc(parent.label)}</button>`:''}
    <div class="spiritual-document-heading"><h1>${esc(title)}</h1></div>
    ${audio.filter(url=>url.startsWith(prabhupadaBooksOrigin+'/media/audio/')).map(url=>`<audio controls preload="none" aria-label="Recording" src="${esc(url)}"></audio>`).join('')}
@@ -6736,15 +6752,9 @@ async function saOpenPrabhupadaCollection(path,label,parents=[],siblings=[]){
   const reference=[root,parent?.label!==root?parent?.label:null,title,dateFromLabel&&!title.includes(dateFromLabel)?dateFromLabel:null]
    .filter((part,index,all)=>part&&all.indexOf(part)===index).join(' · ');
   saPrepareReadingBody(host.querySelector('.sa-reading-body'),'prabhupada-books',path,title,host.querySelector('.spiritual-document-heading'),reference);
-  if(siblings.length){
-   const pos=siblings.findIndex(([child])=>child===path);
-   const open=offset=>{
-    const item=siblings[pos+offset];
-    return pos>=0&&item?()=>saOpenPrabhupadaCollection(...item,parents,siblings):null;
-   };
-   saReadingArrows(host.querySelector('.spiritual-document-heading'),open(-1),open(1));
-  }
-  host.querySelector('[data-collection-back]')?.addEventListener('click',()=>saOpenPrabhupadaCollection(parent.path,parent.label,parents.slice(0,-1),parent.siblings));
+  if(siblings.length)saReadingArrows(host.querySelector('.spiritual-document-heading'),openSibling(-1),openSibling(1));
+  host.querySelector('[data-collection-back]')?.addEventListener('click',()=>openAncestor(parents.length-1));
+  host.querySelectorAll('[data-collection-crumb]').forEach(button=>button.addEventListener('click',()=>openAncestor(Number(button.dataset.collectionCrumb))));
   const visibleEntries=[...host.querySelectorAll('[data-collection-path]')].map(button=>[button.dataset.collectionPath,children.get(button.dataset.collectionPath)||button.textContent]);
   for(const button of host.querySelectorAll('[data-collection-path]')){
    button.addEventListener('click',()=>{
@@ -6755,6 +6765,7 @@ async function saOpenPrabhupadaCollection(path,label,parents=[],siblings=[]){
  }catch(error){
   if(!status.isConnected)return;
   sbLoadError(status,error,()=>saOpenPrabhupadaCollection(path,label,parents,siblings));
+  if(siblings.length)saReadingArrows(status,openSibling(-1),openSibling(1));
   const source=document.createElement('a');
   source.href=prabhupadaBooksOrigin+path;
   source.target='_blank';
@@ -6767,7 +6778,7 @@ async function saOpenPrabhupadaCollection(path,label,parents=[],siblings=[]){
    back.type='button';
    back.className='soft';
    back.textContent='Back to '+parent.label;
-   back.onclick=()=>saOpenPrabhupadaCollection(parent.path,parent.label,parents.slice(0,-1),parent.siblings);
+   back.onclick=()=>openAncestor(parents.length-1);
    status.prepend(back);
   }
  }
@@ -7258,12 +7269,28 @@ saRenderSpiritualLibrary();
 .sa-reading-actions summary:is(:hover,:focus-visible),.sa-reading-action-list button:hover{background:var(--green2)}
 .sa-reading-action-list{position:absolute;z-index:30;right:0;min-width:115px;padding:4px;border:1px solid var(--line);border-radius:7px;background:white;box-shadow:0 5px 15px #0002}
 .sa-reading-action-list button{display:block;width:100%;padding:7px 9px;white-space:nowrap;text-align:left;border:0;border-radius:5px;background:transparent;color:var(--green)}
-.sa-reading-arrows{display:flex;align-items:center;gap:6px;flex:none}
-.spiritual-document-heading:has(.sa-reading-actions){column-gap:10px}
-.spiritual-document-heading:has(.sa-reading-actions) h1{flex:1;min-width:0}
-.sa-reading-arrows button{background:transparent;border:0;border-radius:6px;color:var(--green);height:34px;width:31px;padding:0;font-size:25px}
-.sa-reading-arrows button:not(:disabled):hover{background:var(--green2)}
-.sa-reading-arrows button:disabled{opacity:.28}
+:is(.sa-reading-action-list,.sa-unified-menu-popup,.sa-capture-menu,.sa-note-menu-popup,.sa-cc-menu,.sa-theme-menu-pop){
+ padding:4px!important;min-width:110px!important;width:max-content;max-width:calc(100vw - 24px);
+ background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 5px 15px #0002;
+}
+:is(.sa-reading-action-list,.sa-unified-menu-popup,.sa-capture-menu,.sa-note-menu-popup,.sa-cc-menu,.sa-theme-menu-pop) button{
+ display:block;width:100%;font:500 13px/1.35 Inter,system-ui,sans-serif!important;
+ padding:7px 10px;border:0;border-radius:5px;background:transparent;text-align:start;
+}
+:is(.sa-reading-action-list,.sa-unified-menu-popup,.sa-capture-menu,.sa-note-menu-popup,.sa-cc-menu,.sa-theme-menu-pop) button:is(:hover,:focus-visible){background:var(--green2)}
+.sa-reading-arrows,.catalog-book-nav{display:grid;grid-template-columns:40px minmax(0,1fr) 40px;align-items:center;gap:8px}
+.spiritual-document-heading:has(> :is(.sa-reading-arrows,.catalog-book-nav)){
+ display:grid;grid-template-columns:40px minmax(0,1fr) 40px 40px;align-items:center;gap:8px;
+}
+.spiritual-document-heading:has(> :is(.sa-reading-arrows,.catalog-book-nav))>h1{
+ grid-column:2;grid-row:1;min-width:0;text-align:center;overflow-wrap:anywhere;
+}
+.spiritual-document-heading> :is(.sa-reading-arrows,.catalog-book-nav){display:contents}
+.spiritual-document-heading>.sa-reading-actions{grid-column:4;grid-row:1}
+:is(.sa-reading-arrows,.catalog-book-nav) > :is([aria-label^="Previous"],[aria-label^="Next"]){grid-row:1}
+:is(.sa-reading-arrows,.catalog-book-nav) > [aria-label^="Previous"]{grid-column:1;justify-self:start}
+:is(.sa-reading-arrows,.catalog-book-nav) > [aria-label^="Next"]{grid-column:3;justify-self:end}
+.catalog-book-nav > [data-catalog-nav="parent"]{grid-column:2;grid-row:2;justify-self:center}
 #noiPrefaceView .noi-chapter-heading{grid-template-columns:32px minmax(0,1fr) 32px}
 #noiPrefaceView .noi-chapter-heading h2{grid-column:2}
 #noiPrefaceView .noi-chapter-heading .sa-reading-actions{grid-column:3}
@@ -7272,8 +7299,18 @@ saRenderSpiritualLibrary();
 :is(#bgView,#noiView,#noiPrefaceView) .sa-editable-reading{overflow-wrap:anywhere}
 .sa-custom-verse-title,.noi-custom-heading{color:var(--green);font-style:italic;font-weight:400}
 #noiCurrentSection{display:none!important}
-:is(#bgView,#noiView) :is(.bg-chapter-heading,.noi-chapter-heading,.bg-verse-nav,.noi-versehead) button:is([aria-label^="Previous"],[aria-label^="Next"],.noi-nav-arrow){
- background:transparent!important;border:0!important;color:var(--green)!important;font-size:25px!important;
+:is(#bgView,#noiView) :is(.bg-chapter-heading,.noi-chapter-heading,.bg-verse-nav,.noi-versehead,.catalog-book-nav,.sa-reading-arrows) button:is([aria-label^="Previous"],[aria-label^="Next"],.noi-nav-arrow),
+.spiritual-document .sa-reading-arrows button{
+ display:inline-grid!important;place-items:center;
+ background:transparent!important;border:0!important;border-radius:8px!important;color:var(--green)!important;
+ width:40px!important;height:40px!important;padding:0!important;font-size:25px!important;line-height:1!important;
+}
+:is(#bgView,#noiView) :is(.bg-chapter-heading,.noi-chapter-heading,.bg-verse-nav,.noi-versehead,.catalog-book-nav,.sa-reading-arrows) button:is([aria-label^="Previous"],[aria-label^="Next"],.noi-nav-arrow):not(:disabled):is(:hover,:focus-visible){
+ background:var(--green2)!important;
+}
+:is(#bgView,#noiView) :is(.bg-chapter-heading,.noi-chapter-heading,.bg-verse-nav,.noi-versehead,.catalog-book-nav,.sa-reading-arrows) button:is([aria-label^="Previous"],[aria-label^="Next"],.noi-nav-arrow):disabled{opacity:.3;cursor:default}
+@media(max-width:600px){
+ .spiritual-document-heading:has(> :is(.sa-reading-arrows,.catalog-book-nav)){grid-template-columns:40px minmax(0,1fr) 40px 32px;gap:4px}
 }
 </style>
 <script>
@@ -7298,6 +7335,17 @@ saRenderSpiritualLibrary();
  for(const type of ['mouseout','focusout','scroll','dragstart'])document.addEventListener(type,hide,true);
 })();
 </script>
+<style id="sa-application-font">
+@font-face{font-family:"Noto Serif";src:url("/fonts/noto-serif-regular.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"Noto Serif";src:url("/fonts/noto-serif-bold.woff2") format("woff2");font-weight:600 900;font-style:normal;font-display:swap}
+@font-face{font-family:"Noto Serif";src:url("/fonts/noto-serif-italic.woff2") format("woff2");font-weight:400;font-style:italic;font-display:swap}
+:root{--app-font:"Noto Serif",Georgia,serif}
+@layer application-type {
+ body,body :where(*):not(:where(font[face],font[face] *,[style*="font-family"],[style*="font-family"] *)){
+  font-family:var(--app-font)!important;
+ }
+}
+</style>
 </body></html>
 
 
