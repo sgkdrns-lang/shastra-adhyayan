@@ -870,15 +870,7 @@ body.sa-home-active .shell>.main{overflow-y:auto}
     <div class="sidebar-coming-row"><strong>Letter</strong><span>Coming soon</span></div>
    </div>
    <button type="button" class="sidebar-tree-toggle spiritual-toggle" id="spiritualTreeToggle" aria-expanded="false" onclick="toggleLibraryTree('spiritualTree')"><span class="tree-mark" id="spiritualTreeMark">＋</span><strong>Spiritual Master</strong></button>
-   <div class="sidebar-tree-content spiritual-tree-content" id="spiritualTree" hidden>
-    <label class="soft spiritual-upload">Upload Word files<input type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" multiple onchange="saImportSpiritualDocuments(this)"></label>
-    <label class="soft spiritual-upload">Upload Folder<input type="file" webkitdirectory multiple aria-label="Upload Folder" onchange="saImportSpiritualFolder(this)"></label>
-    <p id="spiritualImportStatus" class="mini" role="status"></p>
-    <div class="spiritual-cloud-controls">
-     <button type="button" class="soft" id="spiritualCloudRefresh" onclick="saRefreshSpiritualCloud(true)">Refresh cloud library</button>
-     <p class="mini" id="spiritualCloudStatus" role="status"></p>
-    </div>
-   </div>
+   <div class="sidebar-tree-content spiritual-tree-content" id="spiritualTree" hidden></div>
   </div>
 
  </div>
@@ -974,6 +966,19 @@ body.sa-home-active .shell>.main{overflow-y:auto}
 
 
 <aside class="right">
+ <div class="spiritual-upload-tools">
+  <details id="spiritualUploadMenu">
+   <summary class="soft">Upload</summary>
+   <div class="spiritual-upload-options">
+    <button type="button" onclick="saChooseSpiritualUpload('spiritualFolderPicker')">Upload folder</button>
+    <button type="button" onclick="saChooseSpiritualUpload('spiritualFilePicker')">Upload files</button>
+   </div>
+  </details>
+  <input id="spiritualFilePicker" type="file" aria-label="Upload Word files" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" multiple onchange="saImportSpiritualDocuments(this)" hidden>
+  <input id="spiritualFolderPicker" type="file" webkitdirectory multiple aria-label="Upload Folder" onchange="saImportSpiritualFolder(this)" hidden>
+  <p id="spiritualImportStatus" class="mini" role="status"></p>
+  <p id="spiritualCloudStatus" class="spiritual-cloud-status" role="status"></p>
+ </div>
  <div class="panel rightcard chapter-contents-panel">
   <div class="eyebrow">CHAPTER CONTENTS</div><h3>The Nectar of Instruction · Sections</h3>
   <div id="noiSectionsList">
@@ -5908,12 +5913,25 @@ body.sa-home-active .shell>.right{display:block}
 #noiView .noi-versehead>.sa-unified-menu{grid-column:3!important}
 </style>
 <style>
-.spiritual-upload{display:block;position:relative;cursor:pointer;padding:7px 9px;margin:3px 0}
-.spiritual-upload:focus-within{outline:2px solid var(--green);outline-offset:2px}
-.spiritual-cloud-controls{margin:5px 0 9px}
-.spiritual-cloud-controls button{padding:4px 8px;font:inherit;font-size:12px}
-.spiritual-cloud-controls p{margin:4px 0;overflow-wrap:anywhere}
-.spiritual-upload input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+ .spiritual-upload-tools{display:none;position:relative;text-align:right;padding:4px 0}
+.shell.sa-unified-scripture-workspace:has(#bgView:not([hidden]) :is(.spiritual-document,.spiritual-year-workspace)){grid-template-columns:230px minmax(0,1fr) 112px}
+.shell.sa-unified-scripture-workspace:has(#bgView:not([hidden]) :is(.spiritual-document,.spiritual-year-workspace))>.right{display:block!important;overflow:visible;grid-column:3;grid-row:1}
+.shell:has(#bgView:not([hidden]) :is(.spiritual-document,.spiritual-year-workspace))>.right>.chapter-contents-panel{display:none!important}
+.shell:has(#bgView:not([hidden]) :is(.spiritual-document,.spiritual-year-workspace)) .spiritual-upload-tools{display:block}
+.spiritual-upload-tools details{display:inline-block;position:relative}
+.spiritual-upload-tools summary{list-style:none;cursor:pointer;border:1px solid var(--line);border-radius:7px;padding:5px 10px;font-size:12px;font-weight:600;line-height:1.35}
+.spiritual-upload-tools summary::-webkit-details-marker{display:none}
+.spiritual-upload-options{display:grid;position:absolute;z-index:15;inset-inline-end:0;top:calc(100% + 4px);width:max-content;padding:4px;border:1px solid var(--line);border-radius:8px;background:#fff;box-shadow:var(--shadow)}
+.spiritual-upload-options button{border:0;background:none;text-align:left;padding:6px 9px;border-radius:4px;color:var(--ink);font:inherit;font-size:12px}
+.spiritual-upload-options button:is(:hover,:focus-visible){background:var(--green2)}
+.spiritual-upload-tools p{margin:5px 0;text-align:start;overflow-wrap:anywhere}
+.spiritual-upload-tools p:empty{display:none}
+.spiritual-cloud-status{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(max-width:760px){
+ .shell.sa-unified-scripture-workspace:has(#bgView:not([hidden]) :is(.spiritual-document,.spiritual-year-workspace)){display:flex;flex-direction:column}
+ .shell.sa-unified-scripture-workspace:has(#bgView:not([hidden]) :is(.spiritual-document,.spiritual-year-workspace))>.right{height:auto;max-height:none;min-height:0;margin-bottom:4px;align-self:stretch}
+ .shell.sa-unified-scripture-workspace:has(#bgView:not([hidden]) :is(.spiritual-document,.spiritual-year-workspace))>.main{order:1}
+}
 .spiritual-year-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:14px;margin-block:1.25rem;max-width:1050px}
 .spiritual-year-card{display:grid;gap:8px;align-content:center;justify-items:start;text-align:left;min-height:112px;padding:16px;border:1px solid #0001;border-radius:12px;background:#e5f2eb;color:#24523e;cursor:pointer}
 .spiritual-year-card:nth-child(5n+2){background:#e8effb;color:#304f82}
@@ -5955,6 +5973,16 @@ function saApplySpiritualImportReset(reset,userId){
 const spiritualEditKey=id=>'saSpiritualEditV1_'+id;
 function saSpiritualLibraryDocuments(){
  return [...saSpiritualDocuments(),...(spiritualCloudAccount===window.saSpiritualCloudUserId?spiritualCloudIndex.values():[])];
+}
+function saChooseSpiritualUpload(picker){
+ const menu=document.getElementById('spiritualUploadMenu');
+ menu.open=false;
+ menu.querySelector('summary').focus();
+ if(picker==='spiritualFolderPicker'&&!window.saSpiritualCloudUserId){
+  openInfoPanel('login');
+  return;
+ }
+ document.getElementById(picker).click();
 }
 let spiritualCloudRequest=null;
 function saSetSpiritualCloudStatus(message){
@@ -6086,7 +6114,7 @@ async function saImportSpiritualFolder(input){
   await flush();
   const ignored=all.length-files.length;
   status.textContent=[
-   saved+' saved',skipped?skipped+' already in your library':'',
+   skipped?skipped+' already in your library':'',
    ignored?ignored+' skipped (only .docx files are imported)':'',
    failed.length?failed.length+' failed. '+failed.slice(0,3).join(' | '):''
   ].filter(Boolean).join(' · ');
@@ -6209,7 +6237,7 @@ async function saImportSpiritualDocuments(input){
    localStorage.setItem(spiritualDocumentKey,JSON.stringify([...saSpiritualDocuments(),...imported]));
    saOpenSpiritualDocument(imported[0].id);
   }
-  feedback.textContent=[imported.length?imported.length+' file'+(imported.length===1?'':'s')+' imported.':'',...errors].filter(Boolean).join(' ');
+  feedback.textContent=errors.join(' ');
  }catch(error){
   feedback.textContent=error.name==='QuotaExceededError'?'Browser storage is full. Import fewer documents at a time or free storage.':'The files could not be imported. '+error.message;
  }finally{
