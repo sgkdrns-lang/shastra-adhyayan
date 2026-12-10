@@ -2465,10 +2465,36 @@ async function enrichLocalCcVerse(path,card,key){
   }
  }catch{/* The local reading text remains available. */}
 }
+function saBookReadingNavigation(hasPrevious,hasNext){
+ return `<nav class="catalog-book-nav" aria-label="Section navigation">
+  ${hasPrevious?'<button class="soft" type="button" data-catalog-nav="previous">‹ Previous</button>':''}
+  <button class="soft" type="button" data-catalog-nav="parent">Contents</button>
+  ${hasNext?'<button class="soft" type="button" data-catalog-nav="next">Next ›</button>':''}
+ </nav>`;
+}
+function saShowVedabaseContents(book,pages){
+ const host=document.getElementById('bgView');
+ const title=scriptureOverviewTitles[book];
+ host.innerHTML=`${bookBreadcrumb(book,title)}
+  <div class="spiritual-document-heading"><h1>${esc(title)}</h1></div>
+  <ul class="spiritual-year-documents source-archive-list"></ul>`;
+ const list=host.querySelector('ul');
+ for(const page of pages){
+  const row=document.createElement('li');
+  const button=document.createElement('button');
+  button.type='button';
+  button.textContent=page.title;
+  button.addEventListener('click',()=>openVedabaseReading(book,page.slug,page.title,pages));
+  row.append(button);
+  list.append(row);
+ }
+ document.querySelector('.main').scrollTop=0;
+}
 async function openVedabaseReading(book,path,title,pages=[]){
  const host=document.getElementById('bgView');
  if(!host||activeBookId!==book)return;
  sourceReadingContext=null;
+ const proseBook=book==='kb'||book==='nod';
  const ccMatch=book==='cc'&&path.match(/^((?:adi|madhya|antya)\/\d+)\/(\d+(?:-\d+)?)$/);
  const status=sbLoading(host,'Loading '+title+'…');
  try{
@@ -2505,13 +2531,17 @@ async function openVedabaseReading(book,path,title,pages=[]){
    block('TRANSLATION',verse.translation);
   if(!blocks&&!prose)throw new Error('The source did not return readable text.');
   const purportHtml=purport||localStorage.getItem(key+'importedPurport');
-  host.innerHTML=`${bookBreadcrumb(book,scriptureOverviewTitles[book])}<section class="versecard source-book-reader${ccMatch?' source-chapter-verse':''}" data-source-reference="${esc(title)}"><div class="bg-verse-nav"><button aria-label="Previous text">‹</button><h3>${esc(title)}</h3><button aria-label="Next text">›</button></div>${blocks}${purportHtml?heading('PURPORT')+`<div class="bg-purport" id="importedPurport">${saved('importedPurport',purport||'')}</div>`:''}${prose}<p class="imported-source-link">Source: Vedabase</p></section>`;
   const index=pages.findIndex(page=>page.slug===path);
-  for(const [button,offset] of [[host.querySelector('[aria-label="Previous text"]'),-1],[host.querySelector('[aria-label="Next text"]'),1]]){
+  const navigation=proseBook?saBookReadingNavigation(index>0,index>=0&&index+1<pages.length):'';
+  host.innerHTML=`${bookBreadcrumb(book,scriptureOverviewTitles[book])}${proseBook?`<div class="spiritual-document-heading"><h1>${esc(title)}</h1></div>${navigation}`:''}<section class="versecard source-book-reader${ccMatch?' source-chapter-verse':''}" data-source-reference="${esc(title)}">${proseBook?'':`<div class="bg-verse-nav"><button aria-label="Previous text">‹</button><h3>${esc(title)}</h3><button aria-label="Next text">›</button></div>`}${blocks}${purportHtml?heading('PURPORT')+`<div class="bg-purport" id="importedPurport">${saved('importedPurport',purport||'')}</div>`:''}${prose}<p class="imported-source-link">Source: Vedabase</p></section>`;
+  for(const [direction,offset,accessibilityLabel] of [['previous',-1,'Previous text'],['next',1,'Next text']]){
+   const button=host.querySelector(proseBook?`[data-catalog-nav="${direction}"]`:`[aria-label="${accessibilityLabel}"]`);
+   if(!button)continue;
    const next=index<0?null:pages[index+offset];
    button.disabled=!next;
    if(next)button.addEventListener('click',()=>openVedabaseReading(book,next.slug,next.title,pages));
   }
+  if(proseBook)host.querySelector('[data-catalog-nav="parent"]').addEventListener('click',()=>saShowVedabaseContents(book,pages));
   if(ccMatch){
    setCcChapterContext(ccMatch[1],pages,index);
    enrichLocalCcVerse(path,host.querySelector('.source-chapter-verse'),key);
@@ -6230,11 +6260,7 @@ async function saOpenCatalogBookPage(id,path=''){
   const parent=path.replace(/[^/]+\/$/,'');
   const siblings=book[parent]?.children||[];
   const position=siblings.findIndex(([child])=>child===path);
-  const navigation=path?`<nav class="catalog-book-nav" aria-label="Section navigation">
-   ${position>0?'<button class="soft" type="button" data-catalog-nav="previous">‹ Previous</button>':''}
-   <button class="soft" type="button" data-catalog-nav="parent">${parent?'Up one level':'Contents'}</button>
-   ${position>=0&&position+1<siblings.length?'<button class="soft" type="button" data-catalog-nav="next">Next ›</button>':''}
-  </nav>`:'';
+  const navigation=path?saBookReadingNavigation(position>0,position>=0&&position+1<siblings.length):'';
   const prose=path?saCatalogBookProse(page.blocks,heading):'';
   const rows=page.children.map(([child,label])=>`<li><button type="button" data-catalog-page="${esc(child)}">${esc(label)}</button></li>`).join('');
   host.innerHTML=`<section class="source-archive-view catalog-book-view">
