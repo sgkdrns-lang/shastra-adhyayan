@@ -866,15 +866,15 @@ body.sa-home-active .shell>.main{overflow-y:auto}
   </div>
     </div>
     <button type="button" class="sidebar-tree-toggle" onclick="saOpenScriptureArchive('transcripts')"><strong>Transcripts</strong></button>
-    <button type="button" class="sidebar-tree-toggle" onclick="saOpenPrabhupadaCollection('/classes')"><strong>Classes</strong></button>
-    <button type="button" class="sidebar-tree-toggle" onclick="saOpenPrabhupadaCollection('/conversations')"><strong>Conversations</strong></button>
-    <button type="button" class="sidebar-tree-toggle" onclick="saOpenPrabhupadaCollection('/hindi-bengali')"><strong>Hindi / Bengali</strong></button>
-    <button type="button" class="sidebar-tree-toggle" onclick="saOpenPrabhupadaCollection('/music-purports-dictation')"><strong>Music Purports &amp; Dictation</strong></button>
-    <button type="button" class="sidebar-tree-toggle" onclick="saOpenPrabhupadaCollection('/letters')"><strong>Letters</strong></button>
-    <button type="button" class="sidebar-tree-toggle" onclick="saOpenPrabhupadaCollection('/books-essays-and-articles-pre-1969')"><strong>Books, Essays and Articles (pre-1969)</strong></button>
-    <button type="button" class="sidebar-tree-toggle" onclick="saOpenPrabhupadaCollection('/diaries')"><strong>Diaries</strong></button>
-    <button type="button" class="sidebar-tree-toggle" onclick="saOpenPrabhupadaCollection('/back-to-godhead-1944-1960')"><strong>Back to Godhead 1944–1960</strong></button>
-    <button type="button" class="sidebar-tree-toggle" onclick="saOpenPrabhupadaCollection('/back-to-godhead-1966-1977')"><strong>Back to Godhead 1966–1977</strong></button>
+    <button type="button" class="sidebar-tree-toggle" onclick="saOpenPrabhupadaCollection('/classes','Classes')"><strong>Classes</strong></button>
+    <button type="button" class="sidebar-tree-toggle" onclick="saOpenPrabhupadaCollection('/conversations','Conversations')"><strong>Conversations</strong></button>
+    <button type="button" class="sidebar-tree-toggle" onclick="saOpenPrabhupadaCollection('/hindi-bengali','Hindi / Bengali')"><strong>Hindi / Bengali</strong></button>
+    <button type="button" class="sidebar-tree-toggle" onclick="saOpenPrabhupadaCollection('/music-purports-dictation','Music Purports &amp; Dictation')"><strong>Music Purports &amp; Dictation</strong></button>
+    <button type="button" class="sidebar-tree-toggle" onclick="saOpenPrabhupadaCollection('/letters','Letters')"><strong>Letters</strong></button>
+    <button type="button" class="sidebar-tree-toggle" onclick="saOpenPrabhupadaCollection('/books-essays-and-articles-pre-1969','Books, Essays and Articles (pre-1969)')"><strong>Books, Essays and Articles (pre-1969)</strong></button>
+    <button type="button" class="sidebar-tree-toggle" onclick="saOpenPrabhupadaCollection('/diaries','Diaries')"><strong>Diaries</strong></button>
+    <button type="button" class="sidebar-tree-toggle" onclick="saOpenPrabhupadaCollection('/back-to-godhead-1944-1960','Back to Godhead 1944–1960')"><strong>Back to Godhead 1944–1960</strong></button>
+    <button type="button" class="sidebar-tree-toggle" onclick="saOpenPrabhupadaCollection('/back-to-godhead-1966-1977','Back to Godhead 1966–1977')"><strong>Back to Godhead 1966–1977</strong></button>
    </div>
    <button type="button" class="sidebar-tree-toggle spiritual-toggle" id="spiritualTreeToggle" aria-expanded="false" onclick="toggleLibraryTree('spiritualTree')"><span class="tree-mark" id="spiritualTreeMark">＋</span><strong>Spiritual Master</strong></button>
    <div class="sidebar-tree-content spiritual-tree-content" id="spiritualTree" hidden>
@@ -6069,24 +6069,42 @@ function saPrabhupadaReadingText(node){
  const content=[...node.childNodes].map(saPrabhupadaReadingText).join('');
  return prabhupadaReadingTags.has(tag)?'<'+tag+'>'+content+'</'+tag+'>':content;
 }
-async function saOpenPrabhupadaCollection(path,parents=[]){
+let prabhupadaCollectionIndex;
+function saReadPrabhupadaIndex(){
+ if(!prabhupadaCollectionIndex){
+  prabhupadaCollectionIndex=fetch('/prabhupada-collections/index.json').then(response=>{
+   if(!response.ok)throw new Error('The collection index could not be loaded.');
+   return response.json();
+  }).catch(()=>{
+   prabhupadaCollectionIndex=null;
+   return {};
+  });
+ }
+ return prabhupadaCollectionIndex;
+}
+async function saOpenPrabhupadaCollection(path,label,parents=[]){
  if(!prabhupadaBooksPath.test(path))return;
  const host=saArchiveWorkspace('prabhupada-books');
  const status=sbLoading(host,'Loading collection…');
  document.querySelector('.main').scrollTop=0;
  try{
-  const response=await fetch('/api/prabhupada-books'+path);
-  if(!response.ok)throw new Error('The Prabhupada Books page could not be loaded.');
-  const doc=new DOMParser().parseFromString(await response.text(),'text/html');
-  if(!status.isConnected||activeBookId!=='prabhupada-books')return;
-  const title=doc.querySelector('main h1')?.textContent.trim()||parents.at(-1)?.label||'Prabhupada Books';
-  const children=new Map();
-  for(const link of doc.querySelectorAll('main .doc-child-groups a[href]')){
-   const target=URL.parse(link.getAttribute('href'),prabhupadaBooksOrigin+path);
-   const label=link.textContent.trim();
-   if(target?.origin===prabhupadaBooksOrigin&&prabhupadaBooksPath.test(target.pathname)&&label)children.set(target.pathname,label);
+  const index=await saReadPrabhupadaIndex();
+  let children=new Map(index[path]||[]);
+  let title=label;
+  let prose='';
+  if(!children.size){
+   const response=await fetch('/api/prabhupada-books'+path);
+   if(!response.ok)throw new Error('The Prabhupada Books page could not be loaded.');
+   const doc=new DOMParser().parseFromString(await response.text(),'text/html');
+   title=doc.querySelector('main h1')?.textContent.trim()||label;
+   for(const link of doc.querySelectorAll('main .doc-child-groups a[href]')){
+    const target=URL.parse(link.getAttribute('href'),prabhupadaBooksOrigin+path);
+    const text=link.textContent.trim();
+    if(target?.origin===prabhupadaBooksOrigin&&prabhupadaBooksPath.test(target.pathname)&&text)children.set(target.pathname,text);
+   }
+   prose=[...doc.querySelectorAll('main .folio-content > :not(.Collection)')].map(saPrabhupadaReadingText).join('');
   }
-  const prose=[...doc.querySelectorAll('main .folio-content > :not(.Collection)')].map(saPrabhupadaReadingText).join('');
+  if(!status.isConnected||activeBookId!=='prabhupada-books')return;
   if(!children.size&&!prose.trim())throw new Error('The source did not return readable content.');
   const rows=[...children].map(([child,label])=>`<li><button type="button" data-collection-path="${esc(child)}">${esc(label)}</button></li>`).join('');
   const root=parents[0]?.label||title;
@@ -6099,10 +6117,26 @@ async function saOpenPrabhupadaCollection(path,parents=[]){
    ${rows?`<ul class="spiritual-year-documents source-archive-list">${rows}</ul>`:''}
    <p class="imported-source-link"><a href="${prabhupadaBooksOrigin+esc(path)}" target="_blank" rel="noopener noreferrer">Source on Prabhupada Books</a></p>
   </section>`;
-  host.querySelector('[data-collection-back]')?.addEventListener('click',()=>saOpenPrabhupadaCollection(parent.path,parents.slice(0,-1)));
-  host.querySelectorAll('[data-collection-path]').forEach(button=>button.addEventListener('click',()=>saOpenPrabhupadaCollection(button.dataset.collectionPath,[...parents,{path,label:title}])));
+  host.querySelector('[data-collection-back]')?.addEventListener('click',()=>saOpenPrabhupadaCollection(parent.path,parent.label,parents.slice(0,-1)));
+  host.querySelectorAll('[data-collection-path]').forEach(button=>button.addEventListener('click',()=>saOpenPrabhupadaCollection(button.dataset.collectionPath,button.textContent,[...parents,{path,label:title}])));
  }catch(error){
-  if(status.isConnected)sbLoadError(status,error,()=>saOpenPrabhupadaCollection(path,parents));
+  if(!status.isConnected)return;
+  sbLoadError(status,error,()=>saOpenPrabhupadaCollection(path,label,parents));
+  const source=document.createElement('a');
+  source.href=prabhupadaBooksOrigin+path;
+  source.target='_blank';
+  source.rel='noopener noreferrer';
+  source.textContent='Open on Prabhupada Books';
+  status.append(source);
+  const parent=parents.at(-1);
+  if(parent){
+   const back=document.createElement('button');
+   back.type='button';
+   back.className='soft';
+   back.textContent='Back to '+parent.label;
+   back.onclick=()=>saOpenPrabhupadaCollection(parent.path,parent.label,parents.slice(0,-1));
+   status.prepend(back);
+  }
  }
 }
 const spiritualDocumentKey='saSpiritualDocumentsV1';
