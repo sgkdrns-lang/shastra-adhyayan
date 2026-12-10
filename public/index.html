@@ -874,6 +874,10 @@ body.sa-home-active .shell>.main{overflow-y:auto}
     <label class="soft spiritual-upload">Upload Word files<input type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" multiple onchange="saImportSpiritualDocuments(this)"></label>
     <label class="soft spiritual-upload">Upload Folder<input type="file" webkitdirectory multiple aria-label="Upload Folder" onchange="saImportSpiritualFolder(this)"></label>
     <p id="spiritualImportStatus" class="mini" role="status"></p>
+    <div class="spiritual-cloud-controls">
+     <button type="button" class="soft" id="spiritualCloudRefresh" onclick="saRefreshSpiritualCloud(true)">Refresh cloud library</button>
+     <p class="mini" id="spiritualCloudStatus" role="status"></p>
+    </div>
     <div id="spiritualDocumentList"></div>
    </div>
   </div>
@@ -1433,6 +1437,7 @@ function toggleLibraryTree(id){
  const mark=document.getElementById(id+'Mark');
  if(btn)btn.setAttribute('aria-expanded',String(opening));
  if(mark)mark.textContent=opening?'−':'＋';
+ if(opening&&id==='spiritualTree')void saRefreshSpiritualCloud();
  if(!opening&&id==='authorTree'){
   // Closing Śrīla Prabhupāda collapses all descendants, including each book.
   collapseAllBookLevels();
@@ -5661,6 +5666,7 @@ async function saCloudUpsert(key, value){
 async function saStartCloudSync(user){
   if(!user?.id) return;
   saSyncUserId=user.id; window.saSpiritualCloudUserId=user.id; saSyncReady=false; saSyncConflicts.clear();
+  void saLoadSpiritualCloudIndex(user.id);
   setStatus('Signed in. Checking your saved study data…');
   const {data:remoteRows,error}=await saSupabase.from('user_app_data').select('data_key,data_value').eq('user_id',user.id).not('data_key','like',spiritualCloudPrefix+'%');
   if(error){setStatus('Signed in, but cloud data could not be loaded: '+error.message,true);return;}
@@ -5689,7 +5695,6 @@ async function saStartCloudSync(user){
   }
   saSyncReady=true;
   saRenderSpiritualLibrary();
-  void saLoadSpiritualCloudIndex(user.id);
   const msg=conflicts
     ? `Cloud sync active. ${uploaded} new item(s) backed up, ${downloaded} restored. ${conflicts} item(s) differ on this device and in cloud; both versions have been left untouched.`
     : `Cloud sync active. ${uploaded} item(s) backed up and ${downloaded} restored. Your study data remains available offline.`;
@@ -5718,6 +5723,7 @@ saSupabase.auth.onAuthStateChange((event,session)=>{
   if(event==='SIGNED_OUT'){
     saSyncReady=false;saSyncUserId=null;window.saSpiritualCloudUserId=null;saSyncConflicts.clear();
     spiritualCloudAccount=null;spiritualCloudIndex.clear();
+    saSetSpiritualCloudStatus('Sign in to see your cloud teachings.');
     if(document.querySelector('[data-spiritual-cloud]'))saShowWelcome();
     saRenderSpiritualLibrary();
   }
@@ -5900,6 +5906,9 @@ body.sa-home-active .shell>.right{display:block}
 <style>
 .spiritual-upload{display:block;position:relative;cursor:pointer;padding:7px 9px;margin:3px 0}
 .spiritual-upload:focus-within{outline:2px solid var(--green);outline-offset:2px}
+.spiritual-cloud-controls{margin:5px 0 9px}
+.spiritual-cloud-controls button{padding:4px 8px;font:inherit;font-size:12px}
+.spiritual-cloud-controls p{margin:4px 0;overflow-wrap:anywhere}
 .spiritual-upload input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
 #spiritualDocumentList summary{cursor:pointer;list-style:none;padding:6px 8px;font-weight:650}
 #spiritualDocumentList summary::-webkit-details-marker{display:none}
@@ -5923,7 +5932,42 @@ const spiritualEditKey=id=>'saSpiritualEditV1_'+id;
 function saSpiritualLibraryDocuments(){
  return [...saSpiritualDocuments(),...(spiritualCloudAccount===window.saSpiritualCloudUserId?spiritualCloudIndex.values():[])];
 }
-async function saLoadSpiritualCloudIndex(userId){
+let spiritualCloudRequest=null;
+function saSetSpiritualCloudStatus(message){
+ const status=document.getElementById('spiritualCloudStatus');
+ if(status)status.textContent=message;
+}
+async function saRefreshSpiritualCloud(promptSignIn=false){
+ if(!window.saSupabase){
+  saSetSpiritualCloudStatus('Account service is unavailable. Refresh the page and try again.');
+  return;
+ }
+ try{
+  const {data,error}=await window.saSupabase.auth.getSession();
+  if(error)throw error;
+  const userId=data.session?.user?.id;
+  if(!userId){
+   saSetSpiritualCloudStatus('Sign in to see your cloud teachings.');
+   if(promptSignIn)openInfoPanel('login');
+   return;
+  }
+  window.saSpiritualCloudUserId=userId;
+  await saLoadSpiritualCloudIndex(userId);
+ }catch(error){
+  saSetSpiritualCloudStatus('Could not check your cloud library. '+error.message);
+ }
+}
+function saLoadSpiritualCloudIndex(userId){
+ if(spiritualCloudRequest?.userId===userId)return spiritualCloudRequest.promise;
+ const request={userId};
+ spiritualCloudRequest=request;
+ request.promise=saFetchSpiritualCloudIndex(userId).finally(()=>{
+  if(spiritualCloudRequest===request)spiritualCloudRequest=null;
+ });
+ return request.promise;
+}
+async function saFetchSpiritualCloudIndex(userId){
+ saSetSpiritualCloudStatus('Loading cloud teachings…');
  const next=new Map();
  const size=200;
  try{
@@ -5944,8 +5988,9 @@ async function saLoadSpiritualCloudIndex(userId){
   spiritualCloudAccount=userId;
   for(const [id,doc] of next)spiritualCloudIndex.set(id,doc);
   saRenderSpiritualLibrary();
+  saSetSpiritualCloudStatus(spiritualCloudIndex.size+' cloud teaching'+(spiritualCloudIndex.size===1?'':'s')+' loaded.');
  }catch(error){
-  if(window.saSpiritualCloudUserId===userId)document.getElementById('spiritualImportStatus').textContent='Folder library could not be loaded. '+error.message;
+  if(window.saSpiritualCloudUserId===userId)saSetSpiritualCloudStatus('Could not load cloud teachings. '+error.message);
  }
 }
 async function saCloudSpiritualDocument(doc,userId){
