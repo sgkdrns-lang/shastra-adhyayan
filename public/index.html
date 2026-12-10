@@ -946,7 +946,6 @@ body.sa-home-active .shell>.main{overflow-y:auto}
   </div>
     </div>
     </div>
-    <button type="button" class="sidebar-tree-toggle" data-library-order="transcripts" onclick="saOpenScriptureArchive('transcripts')"><strong>Transcripts</strong></button>
     <button type="button" class="sidebar-tree-toggle" data-library-order="classes" onclick="saOpenPrabhupadaCollection('/classes','Lectures')"><strong>Lectures</strong></button>
     <button type="button" class="sidebar-tree-toggle" data-library-order="conversations" onclick="saOpenPrabhupadaCollection('/conversations','Conversations')"><strong>Conversations</strong></button>
     <button type="button" class="sidebar-tree-toggle" data-library-order="miscellaneous" onclick="saOpenPrabhupadaCollection('/miscellaneous','Miscellaneous')"><strong>Miscellaneous</strong></button>
@@ -1116,7 +1115,7 @@ body.sa-home-active .shell>.main{overflow-y:auto}
 </div></div>
 <div class="modalback" id="tagModal"><div class="modal">
  <div class="modalhead"><div><div class="eyebrow">SCRIPTURE LIBRARY</div><h2>Tag Scripture Content</h2></div><button onclick="closeModal('tagModal')">✕</button></div>
- <div class="sub">Choose what you want to collect in your Themes library.</div>
+ <div class="sub capture-instructions">Choose what you want to collect in your Themes library.</div>
  <div class="capturegrid">
   <button class="capture chosen" onclick="chooseCapture(this,'Shloka + Translation')"><strong>01 · Shloka + Translation</strong><small>Capture the complete Shloka and its Translation.</small></button>
   <button class="capture" onclick="chooseCapture(this,'Entire Purport')"><strong>02 · Entire Purport</strong><small>Capture the complete Purport, retaining all original paragraphs.</small></button>
@@ -1288,6 +1287,7 @@ function renderSections(){
 function closeModal(id){document.getElementById(id).classList.remove('show');if(id==='tagModal'){const bar=document.getElementById('selectionAction');if(bar)bar.classList.remove('show');}}
 let selectedPassageText='';
 let selectedPassageRange=null;
+let captureDialogContext=null;
 let captureSelectedThemes=[];
 function filterCaptureThemes(){
  const q=normalizeSearchText(document.getElementById('captureThemeSearch').value||'');
@@ -1307,8 +1307,12 @@ function toggleCaptureTheme(btn){
  btn.classList.toggle('on',captureSelectedThemes.includes(theme));
  document.getElementById('captureThemeSelected').textContent=captureSelectedThemes.length?`Selected: ${captureSelectedThemes.join(', ')}`:'No themes selected';
 }
-function openTag(){document.getElementById('tagModal').classList.remove('spiritual-capture');selectedPassageText='';captureMode='Shloka + Translation';captureSelectedThemes=[];document.getElementById('selectionAction').classList.remove('show');document.getElementById('tagModal').classList.add('show');document.getElementById('capturePreview').textContent=`Text ${noiData[noiIndex].number} · Shloka + Translation`;document.getElementById('captureThemeSearch').value='';filterCaptureThemes();}
-function chooseCapture(el,mode){document.querySelectorAll('.capture').forEach(x=>x.classList.remove('chosen'));el.classList.add('chosen');captureMode=mode;document.getElementById('capturePreview').textContent=`Text ${noiData[noiIndex].number} · ${mode}`;}
+function openTag(){
+ const ctx=getActiveCaptureContext();
+ if(ctx?.passageOnly){captureSelectedText();return;}
+ captureDialogContext=ctx;
+ document.getElementById('tagModal').classList.remove('passage-only-capture');selectedPassageText='';captureMode='Shloka + Translation';captureSelectedThemes=[];document.getElementById('selectionAction').classList.remove('show');document.getElementById('tagModal').classList.add('show');document.getElementById('capturePreview').textContent=`Text ${noiData[noiIndex].number} · Shloka + Translation`;document.getElementById('captureThemeSearch').value='';filterCaptureThemes();}
+function chooseCapture(el,mode){document.querySelectorAll('.capture').forEach(x=>x.classList.remove('chosen'));el.classList.add('chosen');captureMode=mode;document.getElementById('capturePreview').textContent=`${captureDialogContext?.reference||getActiveCaptureContext()?.reference||''} · ${mode}`;}
 function chooseFloatingTool(btn,kind){
  document.querySelectorAll('#selectionAction button').forEach(x=>x.classList.remove('tool-active'));
  btn.classList.add('tool-active');
@@ -1330,9 +1334,10 @@ function captureSelectedText(){
  }
  const ctx=getActiveCaptureContext();
  if(!ctx){
-  alert('Please open a scripture verse before adding a selected passage to Themes.');
+  alert('Open a reading passage before tagging it.');
   return;
  }
+ captureDialogContext=ctx;
  captureMode='Selected Passage';
  document.querySelectorAll('.capture').forEach(x=>x.classList.toggle('chosen',x.textContent.includes('Selected Passage')));
  const heading=document.getElementById('captureHeading');
@@ -1340,10 +1345,12 @@ function captureSelectedText(){
  const search=document.getElementById('captureThemeSearch');
  const modal=document.getElementById('tagModal');
  if(heading)heading.value='';
- if(preview)preview.textContent=`${ctx.reference} · Selected Passage: ${selectedPassageText.slice(0,180)}`;
+ const subtheme=document.getElementById('captureSubtheme');
+ if(subtheme)subtheme.value='';
+ if(preview)preview.textContent=ctx.passageOnly?ctx.reference+'\n'+selectedPassageText.slice(0,180):`${ctx.reference} · Selected Passage: ${selectedPassageText.slice(0,180)}`;
  captureSelectedThemes=[];
  if(search)search.value='';
- if(modal){modal.classList.toggle('spiritual-capture',ctx.sourceType==='spiritual-master');modal.classList.add('show');}
+ if(modal){modal.classList.toggle('passage-only-capture',!!ctx.passageOnly);modal.classList.add('show');}
  filterCaptureThemes();
  const toolbar=document.getElementById('selectionAction');
  if(toolbar)toolbar.classList.remove('show');
@@ -2593,7 +2600,7 @@ async function openVedabaseReading(book,path,title,pages=[]){
    }
   }
   if(proseBook){
-   saPrepareReadingBody(host.querySelector('.sa-reading-body'),book,path,title,host.querySelector('.spiritual-document-heading'));
+   saPrepareReadingBody(host.querySelector('.sa-reading-body'),book,path,title,host.querySelector('.spiritual-document-heading'),scriptureOverviewTitles[book]+' · '+title);
    host.querySelector('[data-catalog-nav="parent"]').addEventListener('click',()=>saShowVedabaseContents(book,pages));
   }
   if(!proseBook&&prose)saPrepareReadingBody(host.querySelector('.sa-reading-body'),book,path,title);
@@ -3503,19 +3510,24 @@ window.getActiveCaptureContext=function(){
   const card=(node?.nodeType===1?node:node?.parentElement)?.closest('[data-capture-index]');
   if(card){
    const entry=saLoadWorkspaceCaptures()[Number(card.dataset.captureIndex)];
-   if(entry)return {reference:entry.reference,verse:entry.verse||{},sourceType:entry.sourceType,documentId:entry.documentId};
+   if(entry)return {reference:entry.reference,verse:entry.verse||{},passageOnly:entry.mode==='Selected Passage',sourceType:entry.sourceType,documentId:entry.documentId};
   }
   if(window.saWorkspaceCaptureContext)return window.saWorkspaceCaptureContext;
  }
  const bg=document.getElementById('bgView'),noi=document.getElementById('noiView');
  if(!bg||!noi)return window.saWorkspaceCaptureContext||null;
  const preface=document.querySelector('#noiPrefaceView:not([hidden]) [data-reader-reference]');
- if(preface)return {reference:preface.dataset.readerReference,verse:{}};
+ if(preface)return {reference:preface.dataset.captureReference||preface.dataset.readerReference,verse:{},passageOnly:true};
  const reading=bg.querySelector('[data-reader-reference]');
- if(!bg.hidden&&reading)return {reference:reading.dataset.readerReference,verse:{}};
+ if(!bg.hidden&&reading)return {reference:reading.dataset.captureReference||reading.dataset.readerReference,verse:{},passageOnly:true};
  if(activeBookId==='cc'&&sourceReadingContext?.selected>=0){
   const item=sourceReadingContext.pages[sourceReadingContext.selected];
-  return {reference:item.title,verse:{}};
+  const verse={
+   transliteration:bg.querySelector('#importedTranslit')?.innerText||'',
+   translation:bg.querySelector('#importedTranslation')?.innerText||'',
+   purport:[...bg.querySelectorAll('#importedPurport p')].map(p=>p.innerText)
+  };
+  return {reference:item.title,verse};
  }
  if(activeBookId==='sb'||activeBookId==='iso'){
   const data=importedScriptureCache[activeBookId];if(!data)return null;
@@ -3592,6 +3604,13 @@ window.saClearWorkspaceSelection=function(){
 window.saWorkspaceOpenTagDialog=function(){
  const ctx=window.getActiveCaptureContext();
  if(!ctx){alert('Open a scripture passage in the Scripture Reader first, then return to this theme to add content.');return;}
+ if(ctx.passageOnly){
+  if(!selectedPassageRange?.startContainer?.isConnected){alert('Select the passage in the reader and choose + Theme.');return;}
+  captureSelectedText();
+  return;
+ }
+ captureDialogContext=ctx;
+ document.getElementById('tagModal').classList.remove('passage-only-capture');
  selectedPassageText='';
  captureMode='Shloka + Translation';
  captureSelectedThemes=[window.saCurrentWorkspaceName];
@@ -3605,11 +3624,12 @@ window.saWorkspaceOpenTagDialog=function(){
  document.getElementById('tagModal')?.classList.add('show');
 };
 window.saveCapture=function(){
- const ctx=window.getActiveCaptureContext();
+ const ctx=captureDialogContext||window.getActiveCaptureContext();
  if(!ctx){alert('Select a scripture passage first.');return;}
- if(captureMode==='Selected Passage'&&(!selectedPassageText||!selectedPassageText.trim())){alert('Select text from the Shloka, Translation or Purport first.');return;}
+ if(ctx.passageOnly)captureMode='Selected Passage';
+ if(captureMode==='Selected Passage'&&(!selectedPassageText||!selectedPassageText.trim())){alert('Select the text you want to tag first.');return;}
  const currentWorkspace=document.querySelector('.shell.theme-fullscreen')?window.saCurrentWorkspaceName:'';
- if(ctx.sourceType==='spiritual-master'&&!captureSelectedThemes.length&&!currentWorkspace){alert('Choose at least one theme.');return;}
+ if(ctx.passageOnly&&!captureSelectedThemes.length&&!currentWorkspace){alert('Choose at least one theme.');return;}
  const selectedText=captureMode==='Selected Passage'?selectedPassageText:'';
  const captureParts=saBuildCaptureParts(ctx.verse,captureMode,selectedText);
  const capturedVerse={};
@@ -3620,7 +3640,7 @@ window.saveCapture=function(){
  const item={id:'cap-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8),reference:ctx.reference,mode:captureMode,heading:document.getElementById('captureHeading')?.value||'',subtheme:document.getElementById('captureSubtheme')?.value||'',themes,selectedText,captureParts,verse:capturedVerse};
  if(ctx.sourceType==='spiritual-master'){item.sourceType=ctx.sourceType;item.documentId=ctx.documentId;}
  const saved=saLoadWorkspaceCaptures();saved.push(item);localStorage.setItem('noiCaptures',JSON.stringify(saved));
- closeModal('tagModal');selectedPassageText='';
+ closeModal('tagModal');captureDialogContext=null;selectedPassageText='';
  if(currentWorkspace)window.saOpenThemeWorkspace(window.saCurrentWorkspaceNodeId||currentWorkspace);
  else alert('Saved to your Themes library in this browser.');
 };
@@ -6305,7 +6325,8 @@ body.sa-home-active .shell>.right{display:block}
 .spiritual-document-body{max-width:78ch;margin-inline:auto;overflow-wrap:anywhere;line-height:1.65;user-select:text}
 .spiritual-document-body table{width:100%;border-collapse:collapse;table-layout:fixed}
 .spiritual-document-body td{border:1px solid var(--line);padding:6px;vertical-align:top}
-#tagModal.spiritual-capture .capture{display:none}
+#tagModal.passage-only-capture .capturegrid,#tagModal.passage-only-capture .capture-instructions{display:none}
+#tagModal.passage-only-capture #capturePreview{white-space:pre-line}
 .source-archive-list button strong,.source-archive-list button span{display:block}
 .source-archive-list button span{font-size:13px;color:var(--muted)}
 .source-archive-page{display:flex;gap:10px;margin-top:16px}
@@ -6443,12 +6464,13 @@ async function saOpenCatalogBookPage(id,path=''){
   if(status.isConnected)sbLoadError(status,error,()=>saOpenCatalogBookPage(id,path));
  }
 }
-function saPrepareReadingBody(body,book,path,title,heading){
+function saPrepareReadingBody(body,book,path,title,heading,captureReference=title){
  if(!body)return;
  const key='saReadingEditV1_'+book+'_'+encodeURIComponent(path);
  body.classList.add('sa-editable-reading');
  body.dataset.readerEditKey=key;
  body.dataset.readerReference=title;
+ body.dataset.captureReference=captureReference;
  const saved=localStorage.getItem(key);
  if(saved!==null)body.innerHTML=saved;
  const edit=document.createElement('button');
@@ -6461,7 +6483,7 @@ function saPrepareReadingBody(body,book,path,title,heading){
  else body.before(edit);
 }
 function saArchiveShell(kind,content){
- return `<section class="source-archive-view"><div class="breadcrumb">Scripture Library / Śrīla Prabhupāda / ${esc(scriptureArchives[kind])}</div>${content}</section>`;
+ return `<section class="source-archive-view"><div class="breadcrumb">Scripture Library / Śrīla Prabhupāda / ${kind==='transcripts'?'Lectures / ':''}${esc(scriptureArchives[kind])}</div>${content}</section>`;
 }
 async function saOpenScriptureArchive(kind,page=1,year=''){
  if(!Object.hasOwn(scriptureArchives,kind))return;
@@ -6506,10 +6528,11 @@ async function saOpenScriptureArchive(kind,page=1,year=''){
   const rows=[...entries].map(([slug,{title,metadata}])=>`<li><button type="button" data-archive-entry="${esc(slug)}"><strong>${esc(title)}</strong>${metadata?`<span>${esc(metadata)}</span>`:''}</button></li>`).join('');
   const nav=[...pagination].map(([label,next])=>`<button type="button" class="soft" data-archive-page="${next}">${label==='next'?'Next page':'Previous page'}</button>`).join('');
   const years=availableYears.size?`<div class="source-archive-years" role="group" aria-label="Filter ${scriptureArchives[kind].toLowerCase()} by year">${['',...[...availableYears].sort()].map(value=>`<button type="button" class="soft" data-archive-year="${value}" aria-pressed="${value===year}">${value||'All years'}</button>`).join('')}</div>`:'';
-  host.innerHTML=saArchiveShell(kind,`<div class="spiritual-document-heading"><h1>${scriptureArchives[kind]}</h1></div>
+  host.innerHTML=saArchiveShell(kind,`${kind==='transcripts'?'<button type="button" class="soft" data-transcripts-back>Back to Lectures</button>':''}<div class="spiritual-document-heading"><h1>${scriptureArchives[kind]}</h1></div>
   ${years}
   <ul class="spiritual-year-documents source-archive-list">${rows}</ul>
   <div class="source-archive-page">${nav}</div>`);
+  host.querySelector('[data-transcripts-back]')?.addEventListener('click',()=>saOpenPrabhupadaCollection('/classes','Lectures'));
   host.querySelectorAll('[data-archive-year]').forEach(button=>button.addEventListener('click',()=>saOpenScriptureArchive(kind,1,button.dataset.archiveYear)));
   host.querySelectorAll('[data-archive-page]').forEach(button=>button.addEventListener('click',()=>saOpenScriptureArchive(kind,Number(button.dataset.archivePage),year)));
   host.querySelectorAll('[data-archive-entry]').forEach(button=>button.addEventListener('click',()=>{
@@ -6531,7 +6554,9 @@ async function saOpenScriptureArchiveEntry(kind,slug,entry,page,year){
   if(!prose)throw new Error('The source did not return readable text.');
   host.innerHTML=saArchiveShell(kind,`<button type="button" class="soft" data-archive-back>Return to ${scriptureArchives[kind].toLowerCase()}</button>
   <article class="versecard source-book-reader"><h1>${esc(entry.title)}</h1>${entry.metadata?`<p class="mini">${esc(entry.metadata)}</p>`:''}<div class="sa-reading-body">${prose}</div><p class="imported-source-link">Source: Vedabase</p></article>`);
-  saPrepareReadingBody(host.querySelector('.sa-reading-body'),kind,slug,entry.title);
+  const category=kind==='transcripts'?'Lectures · Transcript':'Letters';
+  const reference=[category,entry.title,entry.metadata].filter(Boolean).join(' · ');
+  saPrepareReadingBody(host.querySelector('.sa-reading-body'),kind,slug,entry.title,null,reference);
   host.querySelector('[data-archive-back]').addEventListener('click',()=>saOpenScriptureArchive(kind,page,year));
   document.querySelector('.main').scrollTop=0;
  }catch(error){
@@ -6654,14 +6679,18 @@ async function saOpenPrabhupadaCollection(path,label,parents=[]){
    <div class="spiritual-document-heading"><h1>${esc(title)}</h1></div>
    ${audio.filter(url=>url.startsWith(prabhupadaBooksOrigin+'/media/audio/')).map(url=>`<audio controls preload="none" aria-label="Recording" src="${esc(url)}"></audio>`).join('')}
    ${prose?`<article class="versecard source-book-reader"><div class="sa-reading-body">${prose}</div></article>`:''}
-   ${cards?`<div class="source-archive-cards">${cards}</div>`: ''}
+   ${cards?`<div class="source-archive-cards">${path==='/classes'?'<button type="button" class="spiritual-year-card" data-lecture-transcripts>Transcripts</button>':''}${cards}</div>`: ''}
    ${rows?`<ul class="spiritual-year-documents source-archive-list">${rows}</ul>`:''}
    ${path==='/classes'?`<div class="source-archive-cards"><button type="button" class="spiritual-year-card" data-collection-path="/hindi-bengali">Hindi / Bengali</button></div>`:''}
    ${pdfs.filter(url=>url.startsWith(prabhupadaBooksOrigin+'/media/')).map(url=>`<iframe loading="lazy" title="Scanned original" src="${esc(url)}" style="width:100%;min-height:65vh;border:0"></iframe>`).join('')}
 
    ${path==='/miscellaneous'?'':`<p class="imported-source-link">Source: ${!stored&&fallback?'Vedabase':'Prabhupada Books'}</p>`}
   </section>`;
-  saPrepareReadingBody(host.querySelector('.sa-reading-body'),'prabhupada-books',path,title,host.querySelector('.spiritual-document-heading'));
+  const dateFromLabel=label.match(/(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,2}(?:st|nd|rd|th)?,?\s+\d{4}.*$/i)?.[0];
+  const reference=[root,parent?.label!==root?parent?.label:null,title,dateFromLabel&&!title.includes(dateFromLabel)?dateFromLabel:null]
+   .filter((part,index,all)=>part&&all.indexOf(part)===index).join(' · ');
+  saPrepareReadingBody(host.querySelector('.sa-reading-body'),'prabhupada-books',path,title,host.querySelector('.spiritual-document-heading'),reference);
+  host.querySelector('[data-lecture-transcripts]')?.addEventListener('click',()=>saOpenScriptureArchive('transcripts'));
   host.querySelector('[data-collection-back]')?.addEventListener('click',()=>saOpenPrabhupadaCollection(parent.path,parent.label,parents.slice(0,-1)));
   host.querySelectorAll('[data-collection-path]').forEach(button=>button.addEventListener('click',()=>saOpenPrabhupadaCollection(button.dataset.collectionPath,children.get(button.dataset.collectionPath)||button.textContent,[...parents,{path,label:title}])));
  }catch(error){
@@ -7132,7 +7161,7 @@ async function saOpenSpiritualDocument(id){
 function saSpiritualCaptureContext(){
  const body=document.querySelector('#bgView:not([hidden]) [data-spiritual-doc]');
  const doc=saSpiritualLibraryDocuments().find(item=>item.id===body?.dataset.spiritualDoc);
- return doc?{reference:saSpiritualDocumentLabel(doc),verse:{},sourceType:'spiritual-master',documentId:doc.id}:null;
+ return doc?{reference:saSpiritualDocumentLabel(doc),verse:{},sourceType:'spiritual-master',documentId:doc.id,passageOnly:true}:null;
 }
 
 saRenderSpiritualLibrary();
