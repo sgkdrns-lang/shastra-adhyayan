@@ -558,6 +558,7 @@ button,input,textarea,select{font:inherit}button{cursor:pointer;border:1px solid
 .imported-reading-card .bg-content{line-height:1.75;margin:14px 0}
 .imported-source-link{margin-top:24px;padding-top:14px;border-top:1px solid #e5e9e6}
 .imported-source-link a{color:#315e4c;text-decoration:underline}
+.sb-verse-reader :is(#importedTranslation,#importedSynonyms,#importedPurport p){white-space:pre-line}
 .imported-open-chapter{margin-top:10px;padding:10px 16px;border:1px solid #dbe5de;border-radius:8px;background:#edf3ef;color:#315e4c;cursor:pointer;font:inherit}
 </style>
 
@@ -2119,7 +2120,7 @@ function sbLoadChapter(key){
    const href=link.getAttribute('href');
    if(!href.startsWith(prefix))return;
    const label=href.slice(prefix.length).match(/^(\d+(?:-\d+)?)\/$/)?.[1];
-   if(label&&!records.has(label))records.set(label,{canto,chapter,verseLabel:label,reference:'SB '+key+'.'+label,source:'https://vedabase.io'+href});
+   if(label&&!records.has(label))records.set(label,{canto,chapter,verseLabel:label,reference:'SB '+key+'.'+label});
   });
   if(!records.size)throw new Error('No verse links were found in the source chapter.');
   entry.summary=[...doc.querySelectorAll('main .copy > div')].filter(block=>!block.querySelector('a[href^="'+prefix+'"]')).map(sbBlockText).filter(Boolean);
@@ -2300,7 +2301,7 @@ function showImportedFrontMatter(key){
  <section class="versecard imported-reading-card" style="margin-top:28px;padding:30px">
   <h2>${esc(item.title)}</h2>
   ${(item.content||[]).map(p=>`<p class="bg-content" style="white-space:pre-line">${esc(p)}</p>`).join('')}
-  <p class="imported-source-link"><a href="${esc(item.source)}" target="_blank" rel="noopener">Read the original ${esc(item.title)} on Vedabase</a></p>
+  <p class="imported-source-link">Source: Vedabase</p>
  </section>`;
  host.scrollTop=0;const mainHost=document.querySelector('.main');if(mainHost)mainHost.scrollTop=0;
 }
@@ -2310,14 +2311,13 @@ function showImportedSummary(canto,chapter){
  const ch=(c?.chapters||[]).find(x=>Number(x.number)===Number(chapter));
  if(!ch)return;
  const host=document.getElementById('bgView'),key=canto+'.'+chapter;
- const source=`https://vedabase.io/en/library/sb/${canto}/${chapter}/`;
  host.innerHTML=`${importedBookBreadcrumb('sb','Śrīmad-Bhāgavatam')}
  <div class="bg-chapter-heading"><h2>Canto ${canto} · Chapter ${chapter}</h2></div>
  <section class="versecard imported-reading-card" style="padding:30px">
   <h2>${esc(ch.title||('Chapter '+chapter))}</h2>
   <div class="bg-section-label" style="text-align:center">CHAPTER SUMMARY</div>
   ${(ch.summary||[]).map(p=>`<p class="bg-content">${esc(p)}</p>`).join('')}
-  <p class="imported-source-link"><a href="${source}" target="_blank" rel="noopener">View chapter on Vedabase</a></p>
+  <p class="imported-source-link">Source: Vedabase</p>
   <button type="button" class="imported-open-chapter" onclick="showImportedChapter('${key}')">Open chapter verses</button>
  </section>`;
  host.scrollTop=0;const mainHost=document.querySelector('.main');if(mainHost)mainHost.scrollTop=0;
@@ -2351,7 +2351,7 @@ async function showImportedVerse(index,key=importedChapterKey){
   return;
  }
  const host=document.getElementById('bgView');
- const status=sbLoading(host,'Loading verse from Vedabase…');
+ const status=sbLoading(host,'Loading full verse…');
  try{
   const verses=await sbLoadChapter(key);
   if(!verses[index])throw new Error('Verse could not be found.');
@@ -2375,7 +2375,7 @@ function renderImportedCurrent(arr){
  const readerHeading=id==='iso'?`<div class="bg-chapter-heading sa-no-chapter-heading"><span></span><h2>${esc(heading)}</h2><span></span></div>`:`<div class="bg-chapter-heading"><button onclick="navigateImportedChapter(-1)" ${Number(v.chapter)===1?'disabled':''} aria-label="Previous chapter">‹</button><h2>${esc(heading)}</h2><button onclick="navigateImportedChapter(1)" aria-label="Next chapter">›</button></div>`;
  host.innerHTML=`${importedBookBreadcrumb(id,title)}
  ${readerHeading}
- <section class="versecard"><div class="bg-verse-nav"><button onclick="showImportedVerse(${Math.max(0,importedVerseIndex-1)})" ${prev?'disabled':''} aria-label="Previous verse">‹</button><h3>${esc(v.reference||heading)}</h3><button onclick="showImportedVerse(${Math.min(arr.length-1,importedVerseIndex+1)})" ${next?'disabled':''} aria-label="Next verse">›</button></div>${id==='sb'&&v.devanagari?'<div class="noi-devanagari" lang="sa-Deva">'+esc(v.devanagari)+'</div>':''}${importedVerseHtml(v)}${id==='sb'?'<p class="imported-source-link"><a href="'+esc(v.source)+'">Source: Vedabase</a></p>':''}</section>`;
+ <section class="versecard${id==='sb'?' sb-verse-reader':''}"><div class="bg-verse-nav"><button onclick="showImportedVerse(${Math.max(0,importedVerseIndex-1)})" ${prev?'disabled':''} aria-label="Previous verse">‹</button><h3>${esc(v.reference||heading)}</h3><button onclick="showImportedVerse(${Math.min(arr.length-1,importedVerseIndex+1)})" ${next?'disabled':''} aria-label="Next verse">›</button></div>${id==='sb'&&v.devanagari?'<div class="noi-devanagari" lang="sa-Deva">'+esc(v.devanagari)+'</div>':''}${importedVerseHtml(v)}${id==='sb'?'<p class="imported-source-link">Source: Vedabase</p>':''}</section>`;
  host.scrollTop=0;const mainHost=document.querySelector('.main');if(mainHost)mainHost.scrollTop=0;
  document.querySelectorAll('#book-'+id+' [data-imported-index]').forEach(b=>b.classList.toggle('active',Number(b.dataset.importedIndex)===importedVerseIndex));
  if(id==='sb'){
@@ -4220,7 +4220,7 @@ window.saSbShowChapter=async function(key){
  if(!ch)return;
  editMode=null;importedBookId='sb';importedChapterKey=key;sbExpandChapter(key);
  const reader=sbHost();if(!reader)return;
- const status=sbLoading(reader,'Loading chapter from Vedabase…');
+ const status=sbLoading(reader,'Loading chapter…');
  try{
   const list=document.querySelector(`#book-sb [data-verse-list="${key}"]`);
   if(list)list.hidden=false;
