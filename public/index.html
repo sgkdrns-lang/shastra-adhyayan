@@ -6023,6 +6023,11 @@ body.sa-home-active .shell>.right{display:block}
 .source-archive-list button strong,.source-archive-list button span{display:block}
 .source-archive-list button span{font-size:13px;color:var(--muted)}
 .source-archive-page{display:flex;gap:10px;margin-top:16px}
+.source-collection>[data-collection-back]{padding:5px 9px;margin-top:6px}
+.source-collection .spiritual-document-heading{margin-bottom:12px}
+.source-collection .source-archive-list{width:100%;max-width:85ch;margin-top:0}
+.source-collection .source-archive-list button{padding:11px 12px;line-height:1.35}
+.source-collection .source-archive-list button span{margin-top:3px}
 .source-archive-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr));gap:10px;margin:14px 0}
 .source-archive-years{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
 .source-archive-years button[aria-pressed="true"]{background:var(--accent,#285744);color:white}
@@ -6187,6 +6192,20 @@ async function saReadPrabhupadaPage(path){
  }
  return (await prabhupadaReaderRequests.get(shard))[path];
 }
+function saArchiveHeadingKey(text){
+ return text.normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,'');
+}
+function saWithoutRepeatedHeading(prose,titles){
+ const content=document.createElement('template');
+ content.innerHTML=prose;
+ const headings=new Set(titles.filter(Boolean).map(saArchiveHeadingKey));
+ while(content.content.firstElementChild){
+  const block=content.content.firstElementChild;
+  if(!headings.has(saArchiveHeadingKey(block.textContent)))break;
+  block.remove();
+ }
+ return content.content.textContent.trim()?content.innerHTML:'';
+}
 async function saOpenPrabhupadaCollection(path,label,parents=[]){
  if(!prabhupadaBooksPath.test(path))return;
  const host=saArchiveWorkspace('prabhupada-books');
@@ -6218,11 +6237,22 @@ async function saOpenPrabhupadaCollection(path,label,parents=[]){
   }
   if(!status.isConnected||activeBookId!=='prabhupada-books')return;
   if(!children.size&&!prose.trim()&&!pdfs.length&&!audio.length)throw new Error('The source did not return readable content.');
-  const cards=[...children].filter(([child])=>isFolder(child)).map(([child,label])=>`<button type="button" class="spiritual-year-card" data-collection-path="${esc(child)}">${esc(label)}</button>`).join('');
-  const rows=[...children].filter(([child])=>!isFolder(child)).map(([child,label])=>`<li><button type="button" data-collection-path="${esc(child)}">${esc(label)}</button></li>`).join('');
+  const sourceTitle=title;
+  if(parents.length===1&&['Lectures','Conversations'].includes(title)&&title===parents[0].label)title='General '+title;
+  const readingText=saWithoutRepeatedHeading(prose,[title,label,sourceTitle,stored?.title]);
+  if(children.size||readingText||audio.length||pdfs.length)prose=readingText;
+  const entries=[...children];
+  const cards=entries.filter(([child])=>isFolder(child)).map(([child,label])=>{
+   const caption=label===title&&['Lectures','Conversations'].includes(title)?'General '+label:label;
+   return `<button type="button" class="spiritual-year-card" data-collection-path="${esc(child)}">${esc(caption)}</button>`;
+  }).join('');
+  const rows=entries.filter(([child])=>!isFolder(child)).map(([child,label])=>{
+   const [heading,details]=label.split(/\s+[-–—]\s+(?=(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,2}\b)/i,2);
+   return `<li><button type="button" data-collection-path="${esc(child)}"><strong>${esc(heading)}</strong>${details?`<span>${esc(details)}</span>`:''}</button></li>`;
+  }).join('');
   const root=parents[0]?.label||title;
   const parent=parents.at(-1);
-  host.innerHTML=`<section class="source-archive-view">
+  host.innerHTML=`<section class="source-archive-view source-collection">
    <div class="breadcrumb">Scripture Library / Śrīla Prabhupāda / ${esc(root)}</div>
    ${parent?`<button type="button" class="soft" data-collection-back>Back to ${esc(parent.label)}</button>`:''}
    <div class="spiritual-document-heading"><h1>${esc(title)}</h1></div>
@@ -6236,7 +6266,7 @@ async function saOpenPrabhupadaCollection(path,label,parents=[]){
    ${path==='/miscellaneous'?'':`<p class="imported-source-link">Source: ${!stored&&fallback?'Vedabase':'Prabhupada Books'}</p>`}
   </section>`;
   host.querySelector('[data-collection-back]')?.addEventListener('click',()=>saOpenPrabhupadaCollection(parent.path,parent.label,parents.slice(0,-1)));
-  host.querySelectorAll('[data-collection-path]').forEach(button=>button.addEventListener('click',()=>saOpenPrabhupadaCollection(button.dataset.collectionPath,button.textContent,[...parents,{path,label:title}])));
+  host.querySelectorAll('[data-collection-path]').forEach(button=>button.addEventListener('click',()=>saOpenPrabhupadaCollection(button.dataset.collectionPath,children.get(button.dataset.collectionPath)||button.textContent,[...parents,{path,label:title}])));
  }catch(error){
   if(!status.isConnected)return;
   sbLoadError(status,error,()=>saOpenPrabhupadaCollection(path,label,parents));
