@@ -5,6 +5,7 @@
   const themes = document.getElementById('themesGroup');
   if (!sidebar || !workspace || !library || !themes) return;
 
+  const shell = workspace.parentElement;
   const links = document.createElement('nav');
   links.className = 'studio-links';
   links.setAttribute('aria-label', 'Scripture library');
@@ -28,6 +29,8 @@
   let selected = '';
   const select = (id) => {
     selected = id;
+    const section = ['home', 'spiritual', 'themes'].includes(id) ? id : 'prabhupada';
+    shell.dataset.studioSection = section;
     for (const item of links.querySelectorAll('button')) {
       if (item.dataset.studioSection === id) item.setAttribute('aria-current', 'page');
       else item.removeAttribute('aria-current');
@@ -115,18 +118,52 @@
     else if (id === 'others') addLink(id, title, showOthers);
     else addLink(id, title, () => source.click());
   }
-  addLink('spiritual', 'Spiritual Master', () => {
+  function showSpiritual() {
     const original = document.getElementById('spiritualTree');
     if (original.hidden) toggleLibraryTree('spiritualTree');
     else saOpenSpiritualYear();
     saRefreshSpiritualCloud();
-  });
+  }
+  addLink('spiritual', 'Spiritual Master', showSpiritual);
   addLink('themes', 'Themes', showThemes);
   const original = document.createElement('a');
   original.href = '/';
   original.className = 'studio-original';
   original.textContent = 'Original layout';
   links.append(original);
+
+  const landing = document.createElement('main');
+  landing.className = 'studio-landing';
+  landing.innerHTML = `
+    <header class="studio-landing-heading"><h1>Śāstra Adhyayan</h1>
+      <p>A sacred space for reading and studying Vedic scriptures.</p></header>
+    <section aria-labelledby="studio-library-title">
+      <h2 id="studio-library-title">Scripture Library</h2>
+      <div class="studio-entry-grid"></div>
+    </section>
+    <section class="studio-themes-entry" aria-labelledby="studio-themes-title">
+      <h2 id="studio-themes-title">Themes</h2>
+    </section>`;
+  function entry(title, description, section, open) {
+    const card = button(title, () => {
+      select(section);
+      open();
+      requestAnimationFrame(() => workspace.focus({ preventScroll: true }));
+    }, 'studio-entry-card');
+    const detail = document.createElement('span');
+    detail.textContent = description;
+    card.append(detail);
+    return card;
+  }
+  landing.querySelector('.studio-entry-grid').append(
+    entry('Śrīla Prabhupāda', 'Books, lectures, letters, transcripts, and other collections', 'books', showBooks),
+    entry('Spiritual Master', 'Browse teachings by year or upload your own files', 'spiritual', showSpiritual),
+  );
+  landing.querySelector('.studio-themes-entry').append(
+    entry('Browse themes', 'Find your saved passages and notes by theme', 'themes', showThemes),
+  );
+  shell.prepend(landing);
+  workspace.tabIndex = -1;
 
   const contents = document.createElement('details');
   contents.className = 'studio-contents';
@@ -161,6 +198,7 @@
         if (!source.matches('.bg-chapter-row')) return contentsItem(source);
         const chapter = document.createElement('details');
         chapter.className = 'studio-chapter';
+        chapter.setAttribute('name', 'studio-gita-chapters');
         const heading = document.createElement('summary');
         const number = document.createElement('span');
         number.textContent = source.querySelector('strong').textContent;
@@ -190,6 +228,7 @@
 
   function refreshContents() {
     const welcome = document.body.classList.contains('sa-home-active');
+    shell.classList.toggle('studio-at-home', welcome);
     if (welcome && selected !== 'home') select('home');
     const id = activeBookId;
     if (id === 'letters' || id === 'transcripts' || id === 'spiritual') select(id);
@@ -208,6 +247,7 @@
       if (restored !== contents) restored.remove();
     }
     if (!contents.isConnected) workspace.prepend(contents);
+    body.classList.toggle('studio-chapter-index', id === 'bg');
     body.replaceChildren(...contentsRows(panel));
   }
 
@@ -216,6 +256,7 @@
   });
   observer.observe(library, { childList:true, subtree:true, attributes:true, attributeFilter:['hidden','open','aria-expanded'] });
   observer.observe(workspace, { childList:true, subtree:true });
+  observer.observe(document.body, { attributes:true, attributeFilter:['class'] });
   const uploads = document.querySelector('.spiritual-upload-tools');
   if (uploads) {
     const cloneHost = document.createElement('div');

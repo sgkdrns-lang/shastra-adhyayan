@@ -165,3 +165,59 @@ html[data-studio] #saAddThemePopover {display:none!important}
   padding: 0 10px 10px;
 }
 .studio-chapter-verses .studio-contents-item { padding: 4px 7px; }
+
+.studio-landing { display: none; }
+html[data-studio] .shell.studio-at-home { display: block !important; }
+html[data-studio] .shell.studio-at-home > :is(.left, .main, .right) { display: none !important; }
+.studio-at-home > .studio-landing {
+  display: block;
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 12px 0 36px;
+}
+.studio-landing-heading {
+  padding: clamp(28px, 6vw, 68px);
+  border-radius: 16px;
+  background: radial-gradient(ellipse at 90% 0%, #685439, transparent 54%), var(--studio-deep);
+  color: #fff4d8;
+}
+.studio-landing-heading h1 { margin: 0; font-size: clamp(36px, 7vw, 68px); font-weight: 400; line-height: 1.1; }
+.studio-landing-heading p { margin: 12px 0 0; color: #e1d8b8; }
+.studio-landing section { margin-top: 24px; }
+.studio-landing h2 { margin: 0 0 10px; font-size: 23px; }
+.studio-entry-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 265px), 1fr)); gap: 12px; }
+.studio-entry-card {
+  position: relative;
+  width: 100%;
+  border: 1px solid var(--studio-line);
+  border-radius: 10px;
+  padding: 16px 42px 16px 16px;
+  background: var(--studio-paper);
+  color: var(--studio-ink);
+  text-align: start;
+  font-size: 19px;
+  font-weight: 700;
+}
+.studio-entry-card:hover { border-color: var(--studio-gold); background: #f8f2e4; }
+.studio-entry-card::after { content: '→'; position: absolute; inset-inline-end: 16px; top: 16px; }
+.studio-entry-card span { display: block; margin-top: 5px; color: var(--studio-muted); font-size: 14px; font-weight: 400; }
+.studio-links .studio-link:is([data-studio-section="spiritual"],[data-studio-section="themes"]) { display: none; }
+.shell[data-studio-section="spiritual"] .studio-link:not(:is([data-studio-section="home"],[data-studio-section="spiritual"])),
+.shell[data-studio-section="themes"] .studio-link:not(:is([data-studio-section="home"],[data-studio-section="themes"])) { display: none; }
+.shell[data-studio-section="spiritual"] .studio-link[data-studio-section="spiritual"],
+.shell[data-studio-section="themes"] .studio-link[data-studio-section="themes"] { display: block; }
+
+.studio-chapter-index { grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr)); }
+.studio-chapter-index > .studio-chapter { grid-column: 1 / -1; }
+.studio-chapter > summary {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 12px;
+  padding: 8px 36px 8px 12px;
+}
+.studio-chapter > summary strong { margin: 0; }
+.studio-chapter > summary::after { position: absolute; inset-inline-end: 13px; top: 8px; }
+.studio-chapter-verses { gap: 4px; }
+.studio-chapter-verses .studio-contents-item { font-size: .8rem; }
