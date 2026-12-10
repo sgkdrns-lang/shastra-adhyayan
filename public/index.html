@@ -4398,8 +4398,8 @@ window.saSbOverviewReady=true;
  'use strict';
  const shell=()=>document.querySelector('.shell');
  const main=()=>document.querySelector('.shell>.main');
- const overviewSelectors=[
-  '.sa-sb-overview','[data-sa-overview-screen="true"]','[data-workspace-view="overview"]',
+ const twoColumnSelectors=[
+  '#bgView .bg-frontmatter-content','.sa-sb-overview','[data-sa-overview-screen="true"]','[data-workspace-view="overview"]',
   '.sa-book-overview','.sa-canto-overview','.sa-chapter-overview',
   '.book-overview','.canto-overview','.chapter-overview',
   '.chapter-intro-view','.chapter-organisation-view','.chapter-organization-view'
@@ -4411,7 +4411,7 @@ window.saSbOverviewReady=true;
  };
  function syncFromWorkspace(){
   const host=main();if(!host)return;
-  const active=[...host.querySelectorAll(overviewSelectors)].some(view=>!view.closest('[hidden]'));
+  const active=[...host.querySelectorAll(twoColumnSelectors)].some(view=>!view.closest('[hidden]'));
   window.saSetUnifiedScriptureWorkspace(active);
  }
  // Overview screens across all books can opt into the same reusable layout by
