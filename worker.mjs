@@ -8,7 +8,7 @@ const paths = {
   kb: new RegExp('^(?:'+prosePage+'|'+numericPage+')/$'),
   nod: new RegExp('^(?:'+prosePage+'|'+numericPage+')/$'),
   iso: new RegExp('^(?:'+prosePage+'|'+numericPage+')/$'),
-  transcripts: /^(?:[a-z0-9]+(?:-[a-z0-9]+)*\/)?$/,
+  transcripts: /^(?:[\p{L}0-9]+(?:-[\p{L}0-9]+)*\/)?$/u,
   'prabhupada-books': /^(?:[a-z0-9][a-z0-9_-]*\/)*[a-z0-9][a-z0-9_-]*\/?$/i,
   letters: /^(?:[a-z0-9]+(?:-[a-z0-9]+)*\/)?$/
 };
@@ -19,7 +19,13 @@ export default {
     const url = new URL(request.url);
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
     const match = /^\/api\/(sb|bg|cc|kb|nod|iso|transcripts|letters|prabhupada-books)\/(.*)$/.exec(url.pathname);
-    if (!match || !paths[match[1]].test(match[2]) || request.method !== 'GET') return new Response('Not found', { status: 404 });
+    if (!match || request.method !== 'GET') return new Response('Not found', { status: 404 });
+    let path = match[2];
+    if (match[1] === 'transcripts') {
+      try { path = decodeURIComponent(path); }
+      catch { return new Response('Not found', { status: 404 }); }
+    }
+    if (!paths[match[1]].test(path)) return new Response('Not found', { status: 404 });
 
     const isPrabhupadaBooks = match[1] === 'prabhupada-books';
     const sourceName = isPrabhupadaBooks ? 'Prabhupada Books' : 'Vedabase';
@@ -31,8 +37,6 @@ export default {
     if (archiveIndex) {
       const page = url.searchParams.get('page');
       if (page && /^[1-9]\d{0,3}$/.test(page)) search.set('page',page);
-      const year = url.searchParams.get('year');
-      if (match[1] === 'transcripts' && year && /^19\d{2}$/.test(year)) search.set('year',year);
     }
     const suffix = search.size ? '?'+search.toString() : '';
     const cacheKey = new Request(url.origin + url.pathname + suffix);

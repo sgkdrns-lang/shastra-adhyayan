@@ -5983,11 +5983,19 @@ const spiritualCloudPrefix='spiritualDoc:';
 const spiritualCloudIndex=new Map();
 let spiritualCloudAccount=null;
 const scriptureArchives={transcripts:'Transcripts',letters:'Letters'};
-function saArchiveParams(page,year){
- const query=new URLSearchParams();
- if(page>1)query.set('page',page);
- if(year)query.set('year',year);
- return query.size?'?'+query:'';
+function saArchiveParams(page){return page>1?'?page='+page:'';}
+let transcriptIndexRequest;
+function saReadTranscriptIndex(){
+ if(!transcriptIndexRequest){
+  transcriptIndexRequest=fetch('/transcript-index.json').then(response=>{
+   if(!response.ok)throw new Error('The transcript year index could not be loaded.');
+   return response.json();
+  }).catch(error=>{
+   transcriptIndexRequest=null;
+   throw error;
+  });
+ }
+ return transcriptIndexRequest;
 }
 const transcriptYears=new Set();
 async function saReadArchive(kind,path='',query=''){
@@ -6014,29 +6022,39 @@ async function saOpenScriptureArchive(kind,page=1,year=''){
  const host=saArchiveWorkspace(kind);
  const status=sbLoading(host,'Loading '+scriptureArchives[kind].toLowerCase()+'…');
  try{
-  const doc=await saReadArchive(kind,'',saArchiveParams(page,year));
-  if(activeBookId!==kind||!status.isConnected)return;
-  const prefix='/en/library/'+kind+'/';
-  const links=[...doc.querySelectorAll('main a[href]')];
   const entries=new Map(),pagination=new Map();
-  for(const link of links){
-   const href=link.getAttribute('href');
-   if(!href.startsWith(prefix))continue;
-   if(href.slice(prefix.length).startsWith('?')){
-    const params=new URLSearchParams(href.split('?')[1]);
-    const filterYear=params.get('year');
-    if(kind==='transcripts'&&/^19\d{2}$/.test(filterYear||'')&&!params.has('page'))transcriptYears.add(filterYear);
-    const pageNumber=Number(params.get('page'));
-    const text=link.textContent.trim().toLowerCase();
-    if(/^(previous|next)$/.test(text))pagination.set(text,pageNumber||1);
-    continue;
+  if(kind==='transcripts'&&year){
+   const index=await saReadTranscriptIndex();
+   for(const value of Object.keys(index)){if(/^19\d{2}$/.test(value))transcriptYears.add(value);}
+   const all=Object.hasOwn(index,year)?index[year]:[];
+   const offset=(page-1)*20;
+   for(const [slug,title,metadata] of all.slice(offset,offset+20))entries.set(slug,{title,metadata});
+   if(page>1)pagination.set('previous',page-1);
+   if(offset+20<all.length)pagination.set('next',page+1);
+  }else{
+   const doc=await saReadArchive(kind,'',saArchiveParams(page));
+   const prefix='/en/library/'+kind+'/';
+   const links=[...doc.querySelectorAll('main a[href]')];
+   for(const link of links){
+    const href=link.getAttribute('href');
+    if(!href.startsWith(prefix))continue;
+    if(href.slice(prefix.length).startsWith('?')){
+     const params=new URLSearchParams(href.split('?')[1]);
+     const filterYear=params.get('year');
+     if(kind==='transcripts'&&/^19\d{2}$/.test(filterYear||'')&&!params.has('page'))transcriptYears.add(filterYear);
+     const pageNumber=Number(params.get('page'));
+     const text=link.textContent.trim().toLowerCase();
+     if(/^(previous|next)$/.test(text))pagination.set(text,pageNumber||1);
+     continue;
+    }
+    const slug=href.slice(prefix.length).match(/^([\p{L}0-9]+(?:-[\p{L}0-9]+)*)\/$/u)?.[1];
+    if(!slug||entries.has(slug)||!link.closest('.search-result'))continue;
+    const title=link.textContent.trim();
+    const metadata=[...link.parentElement.childNodes].filter(node=>node.nodeType===Node.TEXT_NODE).map(node=>node.textContent).join('').trim();
+    entries.set(slug,{title,metadata});
    }
-   const slug=href.slice(prefix.length).match(/^([a-z0-9]+(?:-[a-z0-9]+)*)\/$/)?.[1];
-   if(!slug||entries.has(slug)||!link.closest('.search-result'))continue;
-   const title=link.textContent.trim();
-   const metadata=[...link.parentElement.childNodes].filter(node=>node.nodeType===Node.TEXT_NODE).map(node=>node.textContent).join('').trim();
-   entries.set(slug,{title,metadata});
   }
+  if(activeBookId!==kind||!status.isConnected)return;
   if(!entries.size)throw new Error('No entries were found on this archive page.');
   const rows=[...entries].map(([slug,{title,metadata}])=>`<li><button type="button" data-archive-entry="${esc(slug)}"><strong>${esc(title)}</strong>${metadata?`<span>${esc(metadata)}</span>`:''}</button></li>`).join('');
   const nav=[...pagination].map(([label,next])=>`<button type="button" class="soft" data-archive-page="${next}">${label==='next'?'Next page':'Previous page'}</button>`).join('');
