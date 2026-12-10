@@ -6028,6 +6028,7 @@ body.sa-home-active .shell>.right{display:block}
 .source-collection .source-archive-list{width:100%;max-width:85ch;margin-top:0}
 .source-collection .source-archive-list button{padding:11px 12px;line-height:1.35}
 .source-collection .source-archive-list button span{margin-top:3px}
+.source-collection .source-archive-cards button strong{font:inherit;font-weight:650;overflow-wrap:anywhere}
 .source-archive-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr));gap:10px;margin:14px 0}
 .source-archive-years{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
 .source-archive-years button[aria-pressed="true"]{background:var(--accent,#285744);color:white}
@@ -6206,6 +6207,12 @@ function saWithoutRepeatedHeading(prose,titles){
  }
  return content.content.textContent.trim()?content.innerHTML:'';
 }
+function saCollectionEntryLabel(label){
+ const dated=label.match(/^(.+?)(?:\s*[-–—,]\s*|\s{2,})((?:(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,4}\b|19\d{2}\b).*)$/i);
+ const leadingYear=label.match(/^(19\d{2})\s{2,}(.+)$/);
+ const [heading,details]=dated?[dated[1],dated[2]]:leadingYear?[leadingYear[2],leadingYear[1]]:[label];
+ return `<strong>${esc(heading)}</strong>${details?`<span>${esc(details)}</span>`:''}`;
+}
 async function saOpenPrabhupadaCollection(path,label,parents=[]){
  if(!prabhupadaBooksPath.test(path))return;
  const host=saArchiveWorkspace('prabhupada-books');
@@ -6216,7 +6223,7 @@ async function saOpenPrabhupadaCollection(path,label,parents=[]){
   const [index,stored]=await Promise.all([saReadPrabhupadaIndex(),path==='/miscellaneous'?null:saReadPrabhupadaPage(path)]);
   const isFolder=child=>Object.hasOwn(index,child)||child==='/ma';
   const children=new Map(stored?.children||index[path]||(path==='/miscellaneous'?miscellaneous:[]));
-  let title=path==='/classes'?label:(stored?.title||label);
+  let title=parents.length?(stored?.title||label):label;
   let prose=stored?.html||'';
   const pdfs=stored?.pdfs||[];
   const audio=stored?.audio||[];
@@ -6227,7 +6234,7 @@ async function saOpenPrabhupadaCollection(path,label,parents=[]){
    const response=await fetch('/api/prabhupada-books'+path);
    if(!response.ok)throw new Error('The Prabhupada Books page could not be loaded.');
    const doc=new DOMParser().parseFromString(await response.text(),'text/html');
-   title=doc.querySelector('main h1')?.textContent.trim()||label;
+   if(parents.length)title=doc.querySelector('main h1')?.textContent.trim()||label;
    for(const link of doc.querySelectorAll('main .doc-child-groups a[href]')){
     const target=URL.parse(link.getAttribute('href'),prabhupadaBooksOrigin+path);
     const text=link.textContent.trim();
@@ -6239,17 +6246,17 @@ async function saOpenPrabhupadaCollection(path,label,parents=[]){
   if(!children.size&&!prose.trim()&&!pdfs.length&&!audio.length)throw new Error('The source did not return readable content.');
   const sourceTitle=title;
   if(parents.length===1&&['Lectures','Conversations'].includes(title)&&title===parents[0].label)title='General '+title;
-  const readingText=saWithoutRepeatedHeading(prose,[title,label,sourceTitle,stored?.title]);
+  // Miscellaneous Audio includes a plain-text contents list alongside its canonical entry links.
+  const readingText=path==='/ma'&&children.size?'':saWithoutRepeatedHeading(prose,[title,label,sourceTitle,stored?.title]);
   if(children.size||readingText||audio.length||pdfs.length)prose=readingText;
   const entries=[...children];
   const cards=entries.filter(([child])=>isFolder(child)).map(([child,label])=>{
    const caption=label===title&&['Lectures','Conversations'].includes(title)?'General '+label:label;
-   return `<button type="button" class="spiritual-year-card" data-collection-path="${esc(child)}">${esc(caption)}</button>`;
+   return `<button type="button" class="spiritual-year-card" data-collection-path="${esc(child)}">${saCollectionEntryLabel(caption)}</button>`;
   }).join('');
-  const rows=entries.filter(([child])=>!isFolder(child)).map(([child,label])=>{
-   const [heading,details]=label.split(/\s+[-–—]\s+(?=(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,2}\b)/i,2);
-   return `<li><button type="button" data-collection-path="${esc(child)}"><strong>${esc(heading)}</strong>${details?`<span>${esc(details)}</span>`:''}</button></li>`;
-  }).join('');
+  const rows=entries.filter(([child])=>!isFolder(child)).map(([child,label])=>
+   `<li><button type="button" data-collection-path="${esc(child)}">${saCollectionEntryLabel(label)}</button></li>`
+  ).join('');
   const root=parents[0]?.label||title;
   const parent=parents.at(-1);
   host.innerHTML=`<section class="source-archive-view source-collection">
