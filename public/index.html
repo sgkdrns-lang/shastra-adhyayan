@@ -5672,7 +5672,14 @@ async function saStartCloudSync(user){
   for(const key of localKeys){
     const localValue=saReadStorageValue(localStorage.getItem(key));
     if(!remote.has(key)){try{await saCloudUpsert(key,localValue);uploaded++;}catch(e){setStatus('Cloud backup paused for '+key+': '+e.message,true);return;}}
-    else if(saCanonical(localValue)!==saCanonical(remote.get(key))){saSyncConflicts.add(key);conflicts++;}
+    else if(saCanonical(localValue)!==saCanonical(remote.get(key))){
+      const remoteValue=remote.get(key);
+      if(key===spiritualDocumentKey&&Array.isArray(localValue)&&Array.isArray(remoteValue)){
+        const known=new Set(localValue.map(doc=>doc.id));
+        const additions=remoteValue.filter(doc=>!known.has(doc.id));
+        if(additions.length){localStorage.setItem(key,JSON.stringify([...localValue,...additions]));downloaded+=additions.length;}
+      }else{saSyncConflicts.add(key);conflicts++;}
+    }
   }
   // Restore cloud-only keys without replacing anything already saved on this device.
   for(const [key,value] of remote){
@@ -5887,7 +5894,7 @@ body.sa-home-active .shell>.right{display:block}
 .spiritual-upload{display:block;position:relative;cursor:pointer;padding:7px 9px;margin:3px 0}
 .spiritual-upload:focus-within{outline:2px solid var(--green);outline-offset:2px}
 .spiritual-upload input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
-#spiritualDocumentList .bg-verse-row{display:block;width:100%;text-align:start;white-space:normal;overflow-wrap:anywhere}
+#spiritualDocumentList .bg-verse-row{display:block;width:100%;min-width:0;text-align:start;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px;line-height:1.35}
 .spiritual-document-heading{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-block:1rem}
 .spiritual-document-heading h1{font:600 clamp(23px,3vw,34px)/1.25 Georgia,serif;margin:0}
 .spiritual-document-heading button{padding:6px 10px;margin-inline-start:4px}
@@ -5903,17 +5910,28 @@ function saSpiritualDocuments(){
  try{return JSON.parse(localStorage.getItem(spiritualDocumentKey)||'[]')||[];}catch{return [];}
 }
 function saSpiritualDocumentTitle(name){
- return name.replace(/\.docx$/i,'').replace(/_/g,' ').trim();
+ return name.replace(/\.docx$/i,'')
+  .replace(/^\d{4}[_ -]\d{2}[_ -]\d{2}-[^-]+-[^-]+-/,'')
+  .replace(/-OT(?:-st\d+)?(?:-vr\d+)?$/i,'')
+  .replace(/_/g,' ').trim();
 }
 function saRenderSpiritualLibrary(){
  const list=document.getElementById('spiritualDocumentList');
  if(!list)return;
  const documents=saSpiritualDocuments();
- list.replaceChildren(...documents.map(doc=>{
+ const displayed=new Set();
+ list.replaceChildren(...documents.filter(doc=>{
+  const signature=JSON.stringify([doc.fileName,doc.html]);
+  if(displayed.has(signature))return false;
+  displayed.add(signature);
+  return true;
+ }).map(doc=>{
   const button=document.createElement('button');
   button.type='button';
   button.className='bg-verse-row';
-  button.textContent=doc.title;
+  const label=saSpiritualDocumentTitle(doc.title)||doc.title;
+  button.textContent=label;
+  button.title=label;
   button.dataset.spiritualId=doc.id;
   if(activeBookId==='spiritual'&&document.querySelector('[data-spiritual-doc]')?.dataset.spiritualDoc===doc.id){
    button.classList.add('active');
@@ -5965,7 +5983,7 @@ function saOpenSpiritualDocument(id){
  host.hidden=false;
  host.innerHTML=`<article class="spiritual-document">
   <div class="breadcrumb">Scripture Library / Spiritual Master</div>
-  <div class="spiritual-document-heading"><h1>${esc(doc.title)}</h1><div>
+  <div class="spiritual-document-heading"><h1>${esc(saSpiritualDocumentTitle(doc.title)||doc.title)}</h1><div>
    <button class="soft" type="button" data-spiritual-edit>Edit</button>
    <button class="soft" type="button" data-spiritual-tag>Add to theme</button>
   </div></div>
