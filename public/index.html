@@ -947,14 +947,19 @@ body.sa-home-active .shell>.main{overflow-y:auto}
     </div>
     </div>
     <button type="button" class="sidebar-tree-toggle" data-library-order="classes" onclick="saOpenPrabhupadaCollection('/classes','Lectures')"><strong>Lectures</strong></button>
-    <button type="button" class="sidebar-tree-toggle" data-library-order="conversations" onclick="saOpenPrabhupadaCollection('/conversations','Conversations')"><strong>Conversations</strong></button>
-    <button type="button" class="sidebar-tree-toggle" data-library-order="miscellaneous" onclick="saOpenPrabhupadaCollection('/miscellaneous','Miscellaneous')"><strong>Miscellaneous</strong></button>
-    <button type="button" class="sidebar-tree-toggle" data-library-order="music-purports-dictation" onclick="saOpenPrabhupadaCollection('/music-purports-dictation','Music Purports &amp; Dictation')"><strong>Music Purports &amp; Dictation</strong></button>
     <button type="button" class="sidebar-tree-toggle" data-library-order="letters" onclick="saOpenScriptureArchive('letters')"><strong>Letters</strong></button>
-    <button type="button" class="sidebar-tree-toggle" data-library-order="books-essays-and-articles-pre-1969" onclick="saOpenPrabhupadaCollection('/books-essays-and-articles-pre-1969','Books, Essays and Articles (pre-1969)')"><strong>Books, Essays and Articles (pre-1969)</strong></button>
-    <button type="button" class="sidebar-tree-toggle" data-library-order="diaries" onclick="saOpenPrabhupadaCollection('/diaries','Diaries')"><strong>Diaries</strong></button>
-    <button type="button" class="sidebar-tree-toggle" data-library-order="back-to-godhead-1944-1960" onclick="saOpenPrabhupadaCollection('/back-to-godhead-1944-1960','Back to Godhead 1944–1960')"><strong>Back to Godhead 1944–1960</strong></button>
-    <button type="button" class="sidebar-tree-toggle" data-library-order="back-to-godhead-1966-1977" onclick="saOpenPrabhupadaCollection('/back-to-godhead-1966-1977','Back to Godhead 1966–1977')"><strong>Back to Godhead 1966–1977</strong></button>
+    <button type="button" class="sidebar-tree-toggle" data-library-order="transcripts" onclick="saOpenScriptureArchive('transcripts')"><strong>Transcripts</strong></button>
+    <div data-library-order="others">
+     <button type="button" class="sidebar-tree-toggle books-toggle" id="otherTreeToggle" aria-expanded="false" onclick="toggleLibraryTree('otherTree')"><span id="otherTreeMark" class="tree-mark">＋</span><strong>Others</strong></button>
+     <div id="otherTree" class="sidebar-tree-content books-tree-content" hidden>
+    <button type="button" class="sidebar-tree-toggle" data-other-item="conversations" onclick="saOpenPrabhupadaCollection('/conversations','Conversations')"><strong>Conversations</strong></button>
+    <button type="button" class="sidebar-tree-toggle" data-other-item="miscellaneous" onclick="saOpenPrabhupadaCollection('/miscellaneous','Miscellaneous')"><strong>Miscellaneous</strong></button>
+    <button type="button" class="sidebar-tree-toggle" data-other-item="music-purports-dictation" onclick="saOpenPrabhupadaCollection('/music-purports-dictation','Music Purports &amp; Dictation')"><strong>Music Purports &amp; Dictation</strong></button>
+    <button type="button" class="sidebar-tree-toggle" data-other-item="books-essays-and-articles-pre-1969" onclick="saOpenPrabhupadaCollection('/books-essays-and-articles-pre-1969','Books, Essays and Articles (pre-1969)')"><strong>Books, Essays and Articles (pre-1969)</strong></button>
+    <button type="button" class="sidebar-tree-toggle" data-other-item="diaries" onclick="saOpenPrabhupadaCollection('/diaries','Diaries')"><strong>Diaries</strong></button>
+      <button type="button" class="sidebar-tree-toggle" data-other-item="btg" onclick="saOpenPrabhupadaCollection('/btg','BTG')"><strong>BTG</strong></button>
+     </div>
+    </div>
    </div>
    </div>
    <div data-library-order="spiritual">
@@ -1619,6 +1624,7 @@ function toggleLibraryTree(id){
   const bm=document.getElementById('booksTreeMark');if(bm)bm.textContent='−';
  }
  if(!opening&&id==='booksTree')collapseAllBookLevels();
+ if(!opening&&id==='authorTree'&&!document.getElementById('otherTree').hidden)toggleLibraryTree('otherTree');
 }
 
 function collapseAllBookLevels(){
@@ -3980,6 +3986,7 @@ window.saRenderWorkspaceCard=function(item,index){
     <div class="sa-capture-menu-wrap">
      <button type="button" class="sa-capture-menu-trigger" aria-label="More actions" aria-haspopup="true" aria-expanded="false" onclick="saToggleCaptureMenu(${index},this)">⋮</button>
      <div class="sa-capture-menu" id="saCaptureMenu${index}" hidden>
+      <button type="button" class="sa-capture-action-icon" data-tooltip="Copy" aria-label="Copy" onclick="copyElementText('saCaptureBody${index}');saCloseCaptureMenus()">⧉</button>
       <button type="button" class="sa-capture-action-icon" data-tooltip="Edit" title="Edit" aria-label="Edit" onclick="saEditCapture(${index});saCloseCaptureMenus()"><svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg></button>
       <button type="button" class="sa-capture-action-icon danger" data-tooltip="Delete" title="Delete" aria-label="Delete" onclick="saDeleteCapture(${index});saCloseCaptureMenus()"><svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="m19 6-1 14H6L5 6"/><path d="M10 11v5M14 11v5"/></svg></button>
       <button type="button" class="sa-capture-action-icon" data-tooltip="View in Scripture Reader" title="View in Scripture Reader" aria-label="View in Scripture Reader" onclick="saViewCaptureInReader(${index});saCloseCaptureMenus()"><svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H4z"/><path d="M20 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/></svg></button>
@@ -5450,7 +5457,7 @@ window.saSbOverviewReady=true;
  function copyNode(el){if(!el)return;const txt=el.innerText??el.textContent??'';if(navigator.clipboard?.writeText)navigator.clipboard.writeText(txt).catch(()=>fallback(txt));else fallback(txt)}
  function fallback(txt){const t=document.createElement('textarea');t.value=txt;t.style.cssText='position:fixed;opacity:0';document.body.appendChild(t);t.select();try{document.execCommand('copy')}catch(_){}t.remove()}
  function editNode(el,label,key){if(!el)return;if(typeof window.saOpenEditor==='function')window.saOpenEditor(label,key,el);else{const value=prompt('Edit '+label,el.innerText||'');if(value!==null)el.textContent=value;}}
- function addMenu(row,label,el,key,withTitle,copyEl,additional=[]){
+ function addMenu(row,label,el,key,withTitle,copyEl){
   if(!row||!el)return;
   let wrap=$('.sa-unified-menu',row);if(wrap)return;
   wrap=document.createElement('span');wrap.className='sa-unified-menu';
@@ -5458,11 +5465,10 @@ window.saSbOverviewReady=true;
   const pop=document.createElement('span');pop.className='sa-unified-menu-popup';pop.hidden=true;pop.setAttribute('role','menu');
   const action=(name,glyph,fn)=>{const b=document.createElement('button');b.type='button';b.setAttribute('role','menuitem');b.innerHTML='<span class="sa-menu-icon" aria-hidden="true">'+glyph+'</span><span>'+name+'</span>';b.addEventListener('click',e=>{e.stopPropagation();closeMenus();fn()});pop.appendChild(b)};
   action('Copy','⧉',()=>copyNode(copyEl||el));
-  action('Edit','✎',()=>{
+  if(!withTitle)action('Edit','✎',()=>{
    const editKey=el.closest('#noiView')?'saEdit_noi_'+noiData[noiIndex].number+'_'+el.id:key;
    editNode(el,label,editKey);
   });
-  for(const [name,node] of additional)action('Edit '+name,'✎',()=>editNode(node,name,node.dataset.readerEditKey));
   if(withTitle)action('Title','T',()=>editVerseTitle());
   trigger.addEventListener('click',e=>{e.stopPropagation();const opening=pop.hidden;closeMenus(pop);pop.hidden=!opening;trigger.setAttribute('aria-expanded',String(opening));});
   wrap.append(trigger,pop);row.appendChild(wrap);
@@ -5515,7 +5521,6 @@ window.saSbOverviewReady=true;
    ['Synonyms','#noiSynonyms,#bgSynonyms,#importedSynonyms,[data-source-synonyms] p'],
    ['Translation','#noiTranslation,#bgTranslation,#importedTranslation'],
   ];
-  const extra=[];
   for(const [label,selector] of fields){
    const node=card.querySelector(selector);
    if(!node)continue;
@@ -5525,10 +5530,9 @@ window.saSbOverviewReady=true;
     const saved=localStorage.getItem(key);
     if(saved!==null&&ctx.book!=='noi')node.innerHTML=saved;
    }
-   if(!node.closest('[hidden]')||ctx.book==='cc')extra.push([label,node]);
   }
   if(shloka)shloka.dataset.readerEditKey=prefix+(shloka.id||'shloka');
-  if(verseRow&&shloka){const refHead=$('h3',verseRow)||$('h2',verseRow);if(refHead){const key='saEdit_'+ctx.book+'_'+ctx.ref+'_'+(shloka.id||'shloka');addMenu(verseRow,'Shloka',shloka,key,true,shloka,extra);}}
+  if(verseRow&&shloka){const refHead=$('h3',verseRow)||$('h2',verseRow);if(refHead){const key='saEdit_'+ctx.book+'_'+ctx.ref+'_'+(shloka.id||'shloka');addMenu(verseRow,'Shloka',shloka,key,true,shloka);}}
   const purport=$('#bgPurport,#importedPurport,#noiPurport',card);
   if(purport)purport.dataset.readerEditKey=prefix+purport.id;
   const purportHeading=purport?.previousElementSibling;
@@ -5609,13 +5613,13 @@ window.saSbOverviewReady=true;
    const first=ctx.refs[from-1]?.ref||from,last=ctx.refs[to-1]?.ref||to;
    return `<span class="sa-reading-range">${esc(from===to?first:first+'–'+last)}</span>`;
   };
-  const html=matching.map(section=>`<div>${esc(section.title)} ${displayRange(section)}</div>`+
+  const html=matching.map(section=>`<div>${displayRange(section)} ${esc(section.title)}</div>`+
    (section.subs||[]).filter(sub=>n>=Number(sub.from||section.from)&&n<=Number(sub.to||section.to)).map(sub=>
-    `<div class="sa-current-subsection">${esc(sub.title)} ${displayRange({...sub,from:sub.from||section.from,to:sub.to||section.to})}</div>`).join('')
+    `<div class="sa-current-subsection">${displayRange({...sub,from:sub.from||section.from,to:sub.to||section.to})} ${esc(sub.title)}</div>`).join('')
   ).join('');
   if(!ctx.chapter||ctx.selected<0||!html){host.querySelector('.sa-current-section-headings')?.remove();return;}
   let node=host.querySelector('.sa-current-section-headings');
-  if(!node){node=document.createElement('div');node.className='sa-current-section-headings';card.before(node);}
+  if(!node){node=document.createElement('div');node.className='sa-current-section-headings';card.querySelector('.bg-verse-nav,.noi-versehead').after(node);}
   if(node.innerHTML!==html)node.innerHTML=html;
  }
  let queued=false;
@@ -5803,14 +5807,22 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   const rows=load(theme);
   host.innerHTML=rows.length?rows.map((x,i)=>`<article class="sa-theme-personal" style="margin:9px 0">
    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap">
-    <strong>${esc(x.title||'Untitled source')}</strong><div class="sa-theme-actions">
-     <button type="button" data-source-edit="${i}">Edit</button><button type="button" data-source-delete="${i}">Delete</button>
-    </div></div>
+    <strong>${esc(x.title||'Untitled source')}</strong><span data-source-actions="${i}"></span></div>
     ${x.author?`<div class="sub">Author / speaker: ${esc(x.author)}</div>`:''}
     ${x.reference?`<div class="sub">Reference: ${esc(x.reference)}</div>`:''}
     ${x.url?`<div><a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.url)}</a></div>`:''}
     ${x.descriptionHtml||x.description?`<div class="sa-source-description">${x.descriptionHtml||esc(x.description)}</div>`:''}
-   </article>`).join(''):'<div class="theme-empty">No other sources added yet. Use “+ Add Source” to add a book, article, lecture, website, or other reference.</div>';
+   </article>`).join(''):'<div class="theme-empty">No other sources added yet. </div>';
+  host.querySelectorAll('[data-source-actions]').forEach(wrapper=>{
+   const index=Number(wrapper.dataset.sourceActions);
+   const source=rows[index];
+   const article=wrapper.closest('article');
+   wrapper.replaceWith(saReadingActions([
+    ['Edit',()=>openEditor(theme,index)],
+    ['Copy',()=>navigator.clipboard.writeText([source.title,source.author,source.reference,source.url,article?.querySelector('.sa-source-description')?.innerText].filter(Boolean).join(' · '))],
+    ['Delete',()=>{if(confirm('Delete this source?')){const items=load(theme);items.splice(index,1);localStorage.setItem(keyFor(theme),JSON.stringify(items));render(theme);}}]
+   ],'Source actions'));
+  });
  }
  function ensureModal(){
   let back=document.getElementById('saOtherSourceModal');if(back)return back;
@@ -5850,16 +5862,13 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   const head=document.querySelector('.sa-workspace-personal-head');if(head){
    const h=head.querySelector('h3');if(h)h.textContent='3. Other Sources';
    let b=head.querySelector('button');if(!b){b=document.createElement('button');head.appendChild(b);}
-   b.type='button';b.className='primary';b.textContent='+ Add Source';b.removeAttribute('onclick');delete b.dataset.saAddPersonalNote;b.onclick=()=>openEditor(theme,null);
+   b.type='button';b.className='primary';b.textContent='Add';b.removeAttribute('onclick');delete b.dataset.saAddPersonalNote;b.onclick=()=>openEditor(theme,null);
   }
   render(theme);
  }
  const base=window.saOpenThemeWorkspace;
  if(typeof base==='function')window.saOpenThemeWorkspace=function(theme){base(theme);setTimeout(decorate,0);};
  document.addEventListener('click',e=>{
-  const edit=e.target.closest('[data-source-edit]'),del=e.target.closest('[data-source-delete]');
-  if(edit){openEditor(currentTheme(),Number(edit.dataset.sourceEdit));return;}
-  if(del){const theme=currentTheme(),i=Number(del.dataset.sourceDelete);if(confirm('Delete this source?')){const a=load(theme);a.splice(i,1);localStorage.setItem(keyFor(theme),JSON.stringify(a));render(theme);}return;}
   if(e.target.closest('[data-source-close],[data-source-cancel]')){close();return;}
   if(e.target.closest('[data-source-description]')){
    const description=document.getElementById('saSourceDescription');
@@ -6262,13 +6271,7 @@ window.addEventListener('DOMContentLoaded',()=>window.saRefreshAuthUI());
 </style>
 
 <style id="scripture-navigation-hover-labels">
-.book-children [data-tooltip]{position:relative}
-.book-children [data-tooltip]:is(:hover,:focus-visible)::after{
- content:attr(data-tooltip);position:absolute;z-index:20;inset-inline-start:1rem;top:calc(50% + 8px);
- box-sizing:border-box;max-width:calc(100% - 1rem);width:max-content;white-space:normal;
- padding:4px 7px;border:1px solid #dce3de;border-radius:4px;background:#fbfcfb;color:#56645c;
- font:400 11px/1.35 system-ui,sans-serif;text-align:start;pointer-events:none
-}
+.sa-sidebar-tooltip{position:fixed;z-index:5000;max-width:calc(100vw - 16px);overflow:auto;scrollbar-width:none;white-space:nowrap;padding:4px 7px;border:1px solid #dce3de;border-radius:4px;background:#fbfcfb;color:#56645c;font:400 12px/1.35 system-ui,sans-serif;pointer-events:none}
 .vedabase-book-tree summary{list-style:none}
 .vedabase-book-tree summary::-webkit-details-marker{display:none}
 .vedabase-book-tree summary::before{content:'＋';width:1em;flex:none}
@@ -6473,19 +6476,48 @@ function saPrepareReadingBody(body,book,path,title,heading,captureReference=titl
  body.dataset.captureReference=captureReference;
  const saved=localStorage.getItem(key);
  if(saved!==null)body.innerHTML=saved;
- const edit=document.createElement('button');
- edit.type='button';
- edit.className='soft sa-reading-edit';
- edit.textContent='Edit';
- edit.setAttribute('aria-label','Edit reading text');
- edit.addEventListener('click',()=>saOpenEditor(title,key,body));
- if(heading)heading.append(edit);
- else body.before(edit);
+ const menu=saReadingActions([
+  ['Edit',()=>saOpenEditor(title,key,body)],
+  ['Copy',()=>navigator.clipboard.writeText(body.innerText)]
+ ]);
+ if(heading)heading.append(menu);
+ else body.before(menu);
+}
+function saReadingActions(actions,label='Reading actions'){
+ const menu=document.createElement('details');
+ menu.className='sa-reading-actions';
+ const trigger=document.createElement('summary');
+ trigger.textContent='⋮';
+ trigger.setAttribute('aria-label',label);
+ const items=document.createElement('div');
+ items.className='sa-reading-action-list';
+ for(const [caption,action] of actions){
+  const button=document.createElement('button');
+  button.type='button';button.textContent=caption;
+  button.addEventListener('click',()=>{menu.open=false;action();});
+  items.append(button);
+ }
+ menu.append(trigger,items);
+ return menu;
+}
+function saReadingArrows(parent,previous,next){
+ if(!parent)return;
+ const nav=document.createElement('nav');
+ nav.className='sa-reading-arrows';
+ nav.setAttribute('aria-label','Entry navigation');
+ for(const [label,arrow,open] of [['Previous entry','‹',previous],['Next entry','›',next]]){
+  const button=document.createElement('button');
+  button.type='button';button.textContent=arrow;button.setAttribute('aria-label',label);
+  button.disabled=!open;
+  if(open)button.addEventListener('click',open);
+  nav.append(button);
+ }
+ parent.prepend(nav);
 }
 function saArchiveShell(kind,content){
- return `<section class="source-archive-view"><div class="breadcrumb">Scripture Library / Śrīla Prabhupāda / ${kind==='transcripts'?'Lectures / ':''}${esc(scriptureArchives[kind])}</div>${content}</section>`;
+ return `<section class="source-archive-view"><div class="breadcrumb">Scripture Library / Śrīla Prabhupāda / ${esc(scriptureArchives[kind])}</div>${content}</section>`;
 }
-async function saOpenScriptureArchive(kind,page=1,year=''){
+async function saOpenScriptureArchive(kind,page=1,year='',edge=''){
  if(!Object.hasOwn(scriptureArchives,kind))return;
  const host=saArchiveWorkspace(kind);
  const status=sbLoading(host,'Loading '+scriptureArchives[kind].toLowerCase()+'…');
@@ -6525,26 +6557,30 @@ async function saOpenScriptureArchive(kind,page=1,year=''){
   }
   if(activeBookId!==kind||!status.isConnected)return;
   if(!entries.size)throw new Error('No entries were found on this archive page.');
+  const siblings=[...entries];
+  if(edge){
+   const [slug,entry]=edge==='first'?siblings[0]:siblings.at(-1);
+   return saOpenScriptureArchiveEntry(kind,slug,entry,page,year,siblings,pagination);
+  }
   const rows=[...entries].map(([slug,{title,metadata}])=>`<li><button type="button" data-archive-entry="${esc(slug)}"><strong>${esc(title)}</strong>${metadata?`<span>${esc(metadata)}</span>`:''}</button></li>`).join('');
   const nav=[...pagination].map(([label,next])=>`<button type="button" class="soft" data-archive-page="${next}">${label==='next'?'Next page':'Previous page'}</button>`).join('');
   const years=availableYears.size?`<div class="source-archive-years" role="group" aria-label="Filter ${scriptureArchives[kind].toLowerCase()} by year">${['',...[...availableYears].sort()].map(value=>`<button type="button" class="soft" data-archive-year="${value}" aria-pressed="${value===year}">${value||'All years'}</button>`).join('')}</div>`:'';
-  host.innerHTML=saArchiveShell(kind,`${kind==='transcripts'?'<button type="button" class="soft" data-transcripts-back>Back to Lectures</button>':''}<div class="spiritual-document-heading"><h1>${scriptureArchives[kind]}</h1></div>
+  host.innerHTML=saArchiveShell(kind,`<div class="spiritual-document-heading"><h1>${scriptureArchives[kind]}</h1></div>
   ${years}
   <ul class="spiritual-year-documents source-archive-list">${rows}</ul>
   <div class="source-archive-page">${nav}</div>`);
-  host.querySelector('[data-transcripts-back]')?.addEventListener('click',()=>saOpenPrabhupadaCollection('/classes','Lectures'));
   host.querySelectorAll('[data-archive-year]').forEach(button=>button.addEventListener('click',()=>saOpenScriptureArchive(kind,1,button.dataset.archiveYear)));
   host.querySelectorAll('[data-archive-page]').forEach(button=>button.addEventListener('click',()=>saOpenScriptureArchive(kind,Number(button.dataset.archivePage),year)));
   host.querySelectorAll('[data-archive-entry]').forEach(button=>button.addEventListener('click',()=>{
    const slug=button.dataset.archiveEntry;
-   saOpenScriptureArchiveEntry(kind,slug,entries.get(slug),page,year);
+   saOpenScriptureArchiveEntry(kind,slug,entries.get(slug),page,year,siblings,pagination);
   }));
   document.querySelector('.main').scrollTop=0;
  }catch(error){
-  if(status.isConnected)sbLoadError(status,error,()=>saOpenScriptureArchive(kind,page,year));
+  if(status.isConnected)sbLoadError(status,error,()=>saOpenScriptureArchive(kind,page,year,edge));
  }
 }
-async function saOpenScriptureArchiveEntry(kind,slug,entry,page,year){
+async function saOpenScriptureArchiveEntry(kind,slug,entry,page,year,siblings=[],pagination=new Map()){
  const host=saArchiveWorkspace(kind);
  const status=sbLoading(host,'Loading archive entry…');
  try{
@@ -6553,14 +6589,21 @@ async function saOpenScriptureArchiveEntry(kind,slug,entry,page,year){
   const prose=vedabaseProse(doc);
   if(!prose)throw new Error('The source did not return readable text.');
   host.innerHTML=saArchiveShell(kind,`<button type="button" class="soft" data-archive-back>Return to ${scriptureArchives[kind].toLowerCase()}</button>
-  <article class="versecard source-book-reader"><h1>${esc(entry.title)}</h1>${entry.metadata?`<p class="mini">${esc(entry.metadata)}</p>`:''}<div class="sa-reading-body">${prose}</div><p class="imported-source-link">Source: Vedabase</p></article>`);
+  <article class="versecard source-book-reader"><div class="spiritual-document-heading"><h1>${esc(entry.title)}</h1></div>${entry.metadata?`<p class="mini">${esc(entry.metadata)}</p>`:''}<div class="sa-reading-body">${prose}</div><p class="imported-source-link">Source: Vedabase</p></article>`);
   const category=kind==='transcripts'?'Lectures · Transcript':'Letters';
   const reference=[category,entry.title,entry.metadata].filter(Boolean).join(' · ');
-  saPrepareReadingBody(host.querySelector('.sa-reading-body'),kind,slug,entry.title,null,reference);
+  saPrepareReadingBody(host.querySelector('.sa-reading-body'),kind,slug,entry.title,host.querySelector('.spiritual-document-heading'),reference);
+  const index=siblings.findIndex(([item])=>item===slug);
+  const navigate=(offset,direction,edge)=>{
+   const sibling=index>=0?siblings[index+offset]:null;
+   return sibling?()=>saOpenScriptureArchiveEntry(kind,...sibling,page,year,siblings,pagination):
+    pagination.has(direction)?()=>saOpenScriptureArchive(kind,pagination.get(direction),year,edge):null;
+  };
+  saReadingArrows(host.querySelector('.spiritual-document-heading'),navigate(-1,'previous','last'),navigate(1,'next','first'));
   host.querySelector('[data-archive-back]').addEventListener('click',()=>saOpenScriptureArchive(kind,page,year));
   document.querySelector('.main').scrollTop=0;
  }catch(error){
-  if(status.isConnected)sbLoadError(status,error,()=>saOpenScriptureArchiveEntry(kind,slug,entry,page,year));
+  if(status.isConnected)sbLoadError(status,error,()=>saOpenScriptureArchiveEntry(kind,slug,entry,page,year,siblings,pagination));
  }
 }
 const prabhupadaBooksOrigin='https://prabhupadabooks.com';
@@ -6627,16 +6670,19 @@ function saCollectionEntryLabel(label){
  const [heading,details]=dated?[dated[1],dated[2]]:leadingYear?[leadingYear[2],leadingYear[1]]:[label];
  return `<strong>${esc(heading)}</strong>${details?`<span>${esc(details)}</span>`:''}`;
 }
-async function saOpenPrabhupadaCollection(path,label,parents=[]){
+async function saOpenPrabhupadaCollection(path,label,parents=[],siblings=[]){
  if(!prabhupadaBooksPath.test(path))return;
  const host=saArchiveWorkspace('prabhupada-books');
  const status=sbLoading(host,'Loading collection…');
  document.querySelector('.main').scrollTop=0;
  try{
-  const miscellaneous=[['/ma','Miscellaneous Audio'],['/cr/room-conversation-with','Room Conversation with Sanskrit Professor Dr. Suneson']];
-  const [index,stored]=await Promise.all([saReadPrabhupadaIndex(),path==='/miscellaneous'?null:saReadPrabhupadaPage(path)]);
-  const isFolder=child=>Object.hasOwn(index,child)||child==='/ma';
-  const children=new Map(stored?.children||index[path]||(path==='/miscellaneous'?miscellaneous:[]));
+  const grouped=path==='/miscellaneous'||path==='/btg';
+  const [index,stored]=await Promise.all([saReadPrabhupadaIndex(),grouped?null:saReadPrabhupadaPage(path)]);
+  const groupedChildren=path==='/miscellaneous'?
+   [...(index['/ma']||[]),['/cr/room-conversation-with','Room Conversation with Sanskrit Professor Dr. Suneson']]:
+   [['/back-to-godhead-1944-1960','Back to Godhead 1944–1960'],['/back-to-godhead-1966-1977','Back to Godhead 1966–1977']];
+  const isFolder=child=>path==='/diaries'||Object.hasOwn(index,child);
+  const children=new Map(grouped?groupedChildren:stored?.children||index[path]||[]);
   let title=parents.length?(stored?.title||label):label;
   let prose=stored?.html||'';
   const pdfs=stored?.pdfs||[];
@@ -6661,12 +6707,12 @@ async function saOpenPrabhupadaCollection(path,label,parents=[]){
   const sourceTitle=title;
   if(parents.length===1&&['Lectures','Conversations'].includes(title)&&title===parents[0].label)title='General '+title;
   // Miscellaneous Audio includes a plain-text contents list alongside its canonical entry links.
-  const readingText=path==='/ma'&&children.size?'':saWithoutRepeatedHeading(prose,[title,label,sourceTitle,stored?.title]);
+  const readingText=(path==='/ma'||path==='/diaries')&&children.size?'':saWithoutRepeatedHeading(prose,[title,label,sourceTitle,stored?.title]);
   if(children.size||readingText||audio.length||pdfs.length)prose=readingText;
   const entries=[...children];
   const cards=entries.filter(([child])=>isFolder(child)).map(([child,label])=>{
    const caption=label===title&&['Lectures','Conversations'].includes(title)?'General '+label:label;
-   return `<button type="button" class="spiritual-year-card" data-collection-path="${esc(child)}">${saCollectionEntryLabel(caption)}</button>`;
+   return `<button type="button" class="spiritual-year-card" data-collection-path="${esc(child)}">${path==='/btg'?esc(caption):saCollectionEntryLabel(caption)}</button>`;
   }).join('');
   const rows=entries.filter(([child])=>!isFolder(child)).map(([child,label])=>
    `<li><button type="button" data-collection-path="${esc(child)}">${saCollectionEntryLabel(label)}</button></li>`
@@ -6679,23 +6725,36 @@ async function saOpenPrabhupadaCollection(path,label,parents=[]){
    <div class="spiritual-document-heading"><h1>${esc(title)}</h1></div>
    ${audio.filter(url=>url.startsWith(prabhupadaBooksOrigin+'/media/audio/')).map(url=>`<audio controls preload="none" aria-label="Recording" src="${esc(url)}"></audio>`).join('')}
    ${prose?`<article class="versecard source-book-reader"><div class="sa-reading-body">${prose}</div></article>`:''}
-   ${cards?`<div class="source-archive-cards">${path==='/classes'?'<button type="button" class="spiritual-year-card" data-lecture-transcripts>Transcripts</button>':''}${cards}</div>`: ''}
+   ${cards?`<div class="source-archive-cards">${cards}</div>`: ''}
    ${rows?`<ul class="spiritual-year-documents source-archive-list">${rows}</ul>`:''}
    ${path==='/classes'?`<div class="source-archive-cards"><button type="button" class="spiritual-year-card" data-collection-path="/hindi-bengali">Hindi / Bengali</button></div>`:''}
    ${pdfs.filter(url=>url.startsWith(prabhupadaBooksOrigin+'/media/')).map(url=>`<iframe loading="lazy" title="Scanned original" src="${esc(url)}" style="width:100%;min-height:65vh;border:0"></iframe>`).join('')}
 
-   ${path==='/miscellaneous'?'':`<p class="imported-source-link">Source: ${!stored&&fallback?'Vedabase':'Prabhupada Books'}</p>`}
+   ${grouped?'':`<p class="imported-source-link">Source: ${!stored&&fallback?'Vedabase':'Prabhupada Books'}</p>`}
   </section>`;
   const dateFromLabel=label.match(/(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,2}(?:st|nd|rd|th)?,?\s+\d{4}.*$/i)?.[0];
   const reference=[root,parent?.label!==root?parent?.label:null,title,dateFromLabel&&!title.includes(dateFromLabel)?dateFromLabel:null]
    .filter((part,index,all)=>part&&all.indexOf(part)===index).join(' · ');
   saPrepareReadingBody(host.querySelector('.sa-reading-body'),'prabhupada-books',path,title,host.querySelector('.spiritual-document-heading'),reference);
-  host.querySelector('[data-lecture-transcripts]')?.addEventListener('click',()=>saOpenScriptureArchive('transcripts'));
-  host.querySelector('[data-collection-back]')?.addEventListener('click',()=>saOpenPrabhupadaCollection(parent.path,parent.label,parents.slice(0,-1)));
-  host.querySelectorAll('[data-collection-path]').forEach(button=>button.addEventListener('click',()=>saOpenPrabhupadaCollection(button.dataset.collectionPath,children.get(button.dataset.collectionPath)||button.textContent,[...parents,{path,label:title}])));
+  if(siblings.length){
+   const pos=siblings.findIndex(([child])=>child===path);
+   const open=offset=>{
+    const item=siblings[pos+offset];
+    return pos>=0&&item?()=>saOpenPrabhupadaCollection(...item,parents,siblings):null;
+   };
+   saReadingArrows(host.querySelector('.spiritual-document-heading'),open(-1),open(1));
+  }
+  host.querySelector('[data-collection-back]')?.addEventListener('click',()=>saOpenPrabhupadaCollection(parent.path,parent.label,parents.slice(0,-1),parent.siblings));
+  const visibleEntries=[...host.querySelectorAll('[data-collection-path]')].map(button=>[button.dataset.collectionPath,children.get(button.dataset.collectionPath)||button.textContent]);
+  for(const button of host.querySelectorAll('[data-collection-path]')){
+   button.addEventListener('click',()=>{
+    const child=button.dataset.collectionPath;
+    saOpenPrabhupadaCollection(child,children.get(child)||button.textContent,[...parents,{path,label:title,siblings}],visibleEntries);
+   });
+  }
  }catch(error){
   if(!status.isConnected)return;
-  sbLoadError(status,error,()=>saOpenPrabhupadaCollection(path,label,parents));
+  sbLoadError(status,error,()=>saOpenPrabhupadaCollection(path,label,parents,siblings));
   const source=document.createElement('a');
   source.href=prabhupadaBooksOrigin+path;
   source.target='_blank';
@@ -6708,7 +6767,7 @@ async function saOpenPrabhupadaCollection(path,label,parents=[]){
    back.type='button';
    back.className='soft';
    back.textContent='Back to '+parent.label;
-   back.onclick=()=>saOpenPrabhupadaCollection(parent.path,parent.label,parents.slice(0,-1));
+   back.onclick=()=>saOpenPrabhupadaCollection(parent.path,parent.label,parents.slice(0,-1),parent.siblings);
    status.prepend(back);
   }
  }
@@ -7127,10 +7186,7 @@ async function saOpenSpiritualDocument(id){
  if(tree.hidden)toggleLibraryTree('spiritualTree');
  host.innerHTML=`<article class="spiritual-document">
   <div class="breadcrumb">Scripture Library / Spiritual Master / <button type="button" data-spiritual-back>${esc(year)}</button></div>
-  <div class="spiritual-document-heading"><h1>${esc(saSpiritualDocumentLabel(doc))}</h1><div>
-   <button class="soft" type="button" data-spiritual-edit>Edit</button>
-   <button class="soft" type="button" data-spiritual-tag>Add to theme</button>
-  </div></div>
+  <div class="spiritual-document-heading"><h1>${esc(saSpiritualDocumentLabel(doc))}</h1></div>
   <div class="bg-content spiritual-document-body" data-spiritual-doc="${esc(id)}" data-spiritual-document-year="${esc(year)}" ${doc.cloud?'data-spiritual-cloud':''}></div>
  </article>`;
  host.querySelector('[data-spiritual-back]').addEventListener('click',()=>saOpenSpiritualYear(year));
@@ -7149,12 +7205,20 @@ async function saOpenSpiritualDocument(id){
    return;
   }
  }else{body.innerHTML=draft??doc.html;}
- host.querySelector('[data-spiritual-edit]').addEventListener('click',()=>saOpenEditor(saSpiritualDocumentLabel(doc),key,body));
- host.querySelector('[data-spiritual-tag]').addEventListener('click',()=>{
-  window.getSelection()?.removeAllRanges();
-  selectedPassageText=body.innerText.trim();
-  captureSelectedText();
- });
+ const heading=host.querySelector('.spiritual-document-heading');
+ const siblings=(saSpiritualYearGroups().find(([group])=>group===year)?.[1]||[])
+  .sort((a,b)=>(a.fileName||a.title).localeCompare(b.fileName||b.title));
+ const position=siblings.findIndex(item=>item.id===id);
+ const open=offset=>{
+  const sibling=siblings[position+offset];
+  return position>=0&&sibling?()=>saOpenSpiritualDocument(sibling.id):null;
+ };
+ saReadingArrows(heading,open(-1),open(1));
+ heading.append(saReadingActions([
+  ['Edit',()=>saOpenEditor(saSpiritualDocumentLabel(doc),key,body)],
+  ['Copy',()=>navigator.clipboard.writeText(body.innerText)],
+  ['Add to theme',()=>{window.getSelection()?.removeAllRanges();selectedPassageText=body.innerText.trim();captureSelectedText();}]
+ ]));
  document.querySelector('.main').scrollTop=0;
  saRenderSpiritualLibrary();
 }
@@ -7188,7 +7252,21 @@ saRenderSpiritualLibrary();
 #saEditorHeadingField:not([hidden]){display:grid;grid-template-columns:auto 1fr;gap:10px;padding:8px 16px;align-items:center}
 .sa-capture-card-body{font-family:var(--reader-font-family,Inter,system-ui,sans-serif);font-size:var(--reader-font-size,17px);line-height:var(--reader-line-height,1.65);text-align:justify}
 .sa-capture-card-body .sa-captured-shloka{text-align:center}
-.sa-reading-edit{margin-block:4px}
+.sa-reading-actions{position:relative;display:block;width:max-content;margin-inline-start:auto;flex:none;color:var(--green)}
+.sa-reading-actions summary{display:grid;place-items:center;list-style:none;width:32px;height:36px;cursor:pointer;font-size:22px;border-radius:6px}
+.sa-reading-actions summary::-webkit-details-marker{display:none}
+.sa-reading-actions summary:is(:hover,:focus-visible),.sa-reading-action-list button:hover{background:var(--green2)}
+.sa-reading-action-list{position:absolute;z-index:30;right:0;min-width:115px;padding:4px;border:1px solid var(--line);border-radius:7px;background:white;box-shadow:0 5px 15px #0002}
+.sa-reading-action-list button{display:block;width:100%;padding:7px 9px;white-space:nowrap;text-align:left;border:0;border-radius:5px;background:transparent;color:var(--green)}
+.sa-reading-arrows{display:flex;align-items:center;gap:6px;flex:none}
+.spiritual-document-heading:has(.sa-reading-actions){column-gap:10px}
+.spiritual-document-heading:has(.sa-reading-actions) h1{flex:1;min-width:0}
+.sa-reading-arrows button{background:transparent;border:0;border-radius:6px;color:var(--green);height:34px;width:31px;padding:0;font-size:25px}
+.sa-reading-arrows button:not(:disabled):hover{background:var(--green2)}
+.sa-reading-arrows button:disabled{opacity:.28}
+#noiPrefaceView .noi-chapter-heading{grid-template-columns:32px minmax(0,1fr) 32px}
+#noiPrefaceView .noi-chapter-heading h2{grid-column:2}
+#noiPrefaceView .noi-chapter-heading .sa-reading-actions{grid-column:3}
 .sa-reading-range{font-style:normal;font-size:.85em;color:var(--muted);margin-inline-start:.4em}
 .sa-reading-body>.bg-content + .bg-content{margin-block-start:var(--reader-paragraph-gap,14px)}
 :is(#bgView,#noiView,#noiPrefaceView) .sa-editable-reading{overflow-wrap:anywhere}
@@ -7198,6 +7276,28 @@ saRenderSpiritualLibrary();
  background:transparent!important;border:0!important;color:var(--green)!important;font-size:25px!important;
 }
 </style>
+<script>
+(function(){
+ const tooltip=document.createElement('div');
+ tooltip.className='sa-sidebar-tooltip';
+ tooltip.hidden=true;
+ tooltip.setAttribute('aria-hidden','true');
+ document.body.append(tooltip);
+ function show(event){
+  const row=event.target.closest('.book-children [data-tooltip]');
+  if(!row?.dataset.tooltip)return;
+  tooltip.textContent=row.dataset.tooltip;
+  tooltip.hidden=false;
+  const rect=row.getBoundingClientRect();
+  const left=Math.max(8,Math.min(rect.left+20,innerWidth-tooltip.offsetWidth-8));
+  tooltip.style.left=left+'px';
+  tooltip.style.top=Math.min(rect.bottom-2,innerHeight-tooltip.offsetHeight-8)+'px';
+ }
+ function hide(){tooltip.hidden=true;}
+ for(const type of ['mouseover','focusin'])document.addEventListener(type,show);
+ for(const type of ['mouseout','focusout','scroll','dragstart'])document.addEventListener(type,hide,true);
+})();
+</script>
 </body></html>
 
 
