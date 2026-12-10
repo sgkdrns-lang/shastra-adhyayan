@@ -790,7 +790,7 @@ button,input,textarea,select{font:inherit}button{cursor:pointer;border:1px solid
 
 <style id="sa-three-targeted-corrections">
 
-.sa-current-section-headings{text-align:center;color:var(--green);font:italic 15px/1.5 Georgia;margin:6px 0 16px}
+.breadcrumb.sa-current-section-headings{display:block;text-align:start;color:var(--muted);font:italic 14px/1.5 var(--app-font);margin:6px 0 16px}
 .sa-current-section-headings .sa-current-subsection{font-size:13px;color:var(--muted);display:block}
 #saEditorContent{white-space:pre-wrap}
 #saEditorContent p{margin:0 0 .8em}
@@ -808,8 +808,6 @@ body.sa-home-active .shell>.main{overflow-y:auto}
 .sa-day-verse{white-space:pre-line}
 .library-sidebar-head h2{white-space:nowrap;font-size:clamp(16px,1.45vw,24px)}
 #noiCurrentSection[hidden]{display:none!important}
-#noiView .noi-versehead{grid-template-columns:40px minmax(0,1fr) 40px!important}
-#noiView .noi-versehead>.sa-unified-menu{grid-column:3!important}
 </style>
 
 </head>
@@ -1049,7 +1047,9 @@ body.sa-home-active .shell>.main{overflow-y:auto}
  <span id="noiVerseMeta" aria-hidden="true" style="display:none"></span>
  <section class="versecard">
   <div class="versehead noi-versehead">
+   <button type="button" id="noiPrevText" class="noi-nav-arrow" aria-label="Previous verse" onclick="changeVerse(-1)">‹</button>
    <h2><span id="noiTextNumber">NOI 1</span><span class="noi-custom-heading" id="noiCustomHeading"></span></h2>
+   <button type="button" id="noiNextText" class="noi-nav-arrow" aria-label="Next verse" onclick="changeVerse(1)">›</button>
   </div>
   <div id="noiDevanagari" class="noi-devanagari" lang="sa-Deva"></div>
   <div class="content-heading-row"><div class="contentlabel">SANSKRIT · ROMAN TRANSLITERATION</div><button class="inline-copy icon-action" aria-label="Copy" title="Copy" onclick="copyPart('noiTranslit')">⧉</button></div>
@@ -1174,6 +1174,8 @@ function renderCurrentSection(){
 }
 function renderVerse(){
  const v=noiData[noiIndex];
+ document.getElementById('noiPrevText').disabled=noiIndex===0;
+ document.getElementById('noiNextText').disabled=noiIndex>=noiData.length-1;
  document.getElementById('noiVerseMeta').textContent=v.reference||`NOI ${v.number}`;
  document.getElementById('noiTextNumber').textContent=v.reference||`NOI ${v.number}`;
  const customHeading=noiHeadings[v.number]||'';
@@ -2097,7 +2099,7 @@ function renderBgReader(){
  document.getElementById('bgView').innerHTML=`${bookBreadcrumb("bg","Bhagavad-gītā As It Is")}
  <div class="bg-chapter-heading"><button onclick="changeBgChapter(-1)" ${bgChapter===1?'disabled':''} aria-label="Previous chapter">‹</button><h2>Chapter ${bgChapter} — ${esc(bgChapterTitles[bgChapter])}</h2><button onclick="changeBgChapter(1)" ${bgChapter===18?'disabled':''} aria-label="Next chapter">›</button></div>
  <div class="bg-chapter-subtitle" aria-live="polite"></div>
- <section class="versecard"><div class="bg-verse-nav"><button onclick="changeBgVerse(-1)" ${bgIndex===0?'disabled':''} aria-label="Previous verse">‹</button><h3>${esc(v.reference)}${bgHeadings[v.reference]?' — '+esc(bgHeadings[v.reference]):''}</h3><div style="display:flex;gap:6px;justify-content:flex-end"><button onclick="changeBgVerse(1)" ${bgIndex===arr.length-1?'disabled':''} aria-label="Next verse">›</button><button onclick="editBgHeading()" aria-label="Edit verse heading" title="Edit verse heading">✎</button></div></div>
+ <section class="versecard"><div class="bg-verse-nav"><button onclick="changeBgVerse(-1)" ${bgIndex===0?'disabled':''} aria-label="Previous verse">‹</button><h3>${esc(v.reference)}${bgHeadings[v.reference]?` <em class="sa-builtin-verse-title">— ${esc(bgHeadings[v.reference])}</em>`:''}</h3><div style="display:flex;gap:6px;justify-content:flex-end"><button onclick="changeBgVerse(1)" ${bgIndex===arr.length-1?'disabled':''} aria-label="Next verse">›</button><button onclick="editBgHeading()" aria-label="Edit verse heading" title="Edit verse heading">✎</button></div></div>
  ${v.devanagari?`<div class="noi-devanagari" lang="sa-Deva">${esc(v.devanagari)}</div>`:''}
  <div class="bg-copy-row bg-translit-copy-row"><button class="bg-copy-btn" onclick="copyBgPart('bgTranslit')" title="Copy śloka" aria-label="Copy śloka">⧉</button></div><div class="bg-content bg-scripture" id="bgTranslit">${esc(v.transliteration)}</div>
  <div class="bg-copy-row"><div class="bg-section-label">SYNONYMS</div><button class="bg-copy-btn" onclick="copyBgPart('bgSynonyms')" title="Copy synonyms" aria-label="Copy synonyms">⧉</button></div><div class="bg-content" id="bgSynonyms">${esc(v.synonyms)}</div>
@@ -5482,6 +5484,14 @@ window.saSbOverviewReady=true;
   const titles=readTitles(ctx),title=String(titles[ctx.ref]||'').trim();
   const heading=(ctx.book==='bg'?$('.bg-verse-nav h3',ctx.host):ctx.book==='noi'?$('#noiTextNumber',ctx.host):$('.bg-verse-nav h3',ctx.host)||$('.versehead h2',ctx.host));
   if(!heading)return;
+  const inlineTitle=$('.sa-builtin-verse-title',heading);
+  if(inlineTitle&&ctx.book==='bg'){
+   const savedTitle=String(bgHeadings[ctx.ref]||'').trim();
+   if(savedTitle){
+    const label='— '+savedTitle;
+    if(inlineTitle.textContent!==label)inlineTitle.textContent=label;
+   }else inlineTitle.remove();
+  }
   let node=$('.sa-custom-verse-title',heading);
   if(!node){node=document.createElement('span');node.className='sa-custom-verse-title';heading.appendChild(node)}
   // Some scripture renderers already include the saved custom title.
@@ -5614,7 +5624,11 @@ window.saSbOverviewReady=true;
   ).join('');
   if(!ctx.chapter||ctx.selected<0||!html){host.querySelector('.sa-current-section-headings')?.remove();return;}
   let node=host.querySelector('.sa-current-section-headings');
-  if(!node){node=document.createElement('div');node.className='sa-current-section-headings';card.querySelector('.bg-verse-nav,.noi-versehead').before(node);}
+  const chapterHeading=host.querySelector('.bg-chapter-heading,.noi-chapter-heading');
+  const anchor=chapterHeading||host.querySelector('.breadcrumb');
+  if(!anchor)return;
+  if(!node){node=document.createElement('div');node.className='breadcrumb sa-current-section-headings';}
+  if(anchor.nextElementSibling!==node)anchor.after(node);
   if(node.innerHTML!==html)node.innerHTML=html;
  }
  let queued=false;
@@ -6283,8 +6297,6 @@ window.addEventListener('DOMContentLoaded',()=>window.saRefreshAuthUI());
 <style>
 body.sa-home-active .shell>.right{display:block}
 #noiCurrentSection[hidden]{display:none!important}
-#noiView .noi-versehead{grid-template-columns:40px minmax(0,1fr) 40px!important}
-#noiView .noi-versehead>.sa-unified-menu{grid-column:3!important}
 </style>
 <style>
 .spiritual-upload-tools{position:relative;text-align:left;padding:3px 0}
@@ -7269,15 +7281,25 @@ saRenderSpiritualLibrary();
 .sa-reading-actions summary:is(:hover,:focus-visible),.sa-reading-action-list button:hover{background:var(--green2)}
 .sa-reading-action-list{position:absolute;z-index:30;right:0;min-width:115px;padding:4px;border:1px solid var(--line);border-radius:7px;background:white;box-shadow:0 5px 15px #0002}
 .sa-reading-action-list button{display:block;width:100%;padding:7px 9px;white-space:nowrap;text-align:left;border:0;border-radius:5px;background:transparent;color:var(--green)}
-:is(.sa-reading-action-list,.sa-unified-menu-popup,.sa-capture-menu,.sa-note-menu-popup,.sa-cc-menu,.sa-theme-menu-pop){
+:is(.sa-reading-action-list,.sa-unified-menu-popup,.sa-capture-menu,.sa-note-menu-popup,.sa-note-menu,.sa-cc-menu,.sa-theme-menu-pop){
  padding:4px!important;min-width:110px!important;width:max-content;max-width:calc(100vw - 24px);
  background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 5px 15px #0002;
 }
-:is(.sa-reading-action-list,.sa-unified-menu-popup,.sa-capture-menu,.sa-note-menu-popup,.sa-cc-menu,.sa-theme-menu-pop) button{
+:is(.sa-reading-action-list,.sa-unified-menu-popup,.sa-capture-menu,.sa-note-menu-popup,.sa-note-menu,.sa-cc-menu,.sa-theme-menu-pop) button{
  display:block;width:100%;font:500 13px/1.35 Inter,system-ui,sans-serif!important;
  padding:7px 10px;border:0;border-radius:5px;background:transparent;text-align:start;
 }
-:is(.sa-reading-action-list,.sa-unified-menu-popup,.sa-capture-menu,.sa-note-menu-popup,.sa-cc-menu,.sa-theme-menu-pop) button:is(:hover,:focus-visible){background:var(--green2)}
+:is(.sa-reading-action-list,.sa-unified-menu-popup,.sa-capture-menu,.sa-note-menu-popup,.sa-note-menu,.sa-cc-menu,.sa-theme-menu-pop) button:is(:hover,:focus-visible){background:var(--green2)}
+:is(.sa-unified-menu-trigger,.sa-reading-actions>summary,.sa-capture-menu-trigger,.sa-cc-menu-trigger,.sa-note-dots,.sa-note-menu-trigger,.sa-theme-menu>summary,.spiritual-file-menu>summary){
+ box-sizing:border-box;display:inline-grid!important;place-items:center;width:32px!important;height:36px!important;
+ padding:0!important;border:0!important;border-radius:6px!important;background:transparent;color:var(--green)!important;
+ font-size:22px!important;line-height:1!important;cursor:pointer;
+}
+:is(.sa-unified-menu-trigger,.sa-reading-actions>summary,.sa-capture-menu-trigger,.sa-cc-menu-trigger,.sa-note-dots,.sa-note-menu-trigger,.sa-theme-menu>summary,.spiritual-file-menu>summary):is(:hover,:focus-visible){background:var(--green2)!important}
+:is(.sa-capture-menu-wrap,.sa-cc-menu-wrap,.sa-theme-menu,.sa-note-card-menu-wrap,.spiritual-file-menu){margin-inline-start:auto}
+.sa-saved-verse-note .sa-saved-note-menu{order:2;flex:0 0 32px;margin-inline-start:auto}
+.spiritual-file-menu[open]>button{min-width:110px;padding:7px 10px;border-radius:8px;text-align:start;font:500 13px/1.35 var(--app-font)}
+.spiritual-file-menu[open]>button:is(:hover,:focus-visible){background:var(--green2)}
 .sa-reading-arrows,.catalog-book-nav{display:grid;grid-template-columns:40px minmax(0,1fr) 40px;align-items:center;gap:8px}
 .spiritual-document-heading:has(> :is(.sa-reading-arrows,.catalog-book-nav)){
  display:grid;grid-template-columns:40px minmax(0,1fr) 40px 40px;align-items:center;gap:8px;
@@ -7294,10 +7316,10 @@ saRenderSpiritualLibrary();
 #noiPrefaceView .noi-chapter-heading{grid-template-columns:32px minmax(0,1fr) 32px}
 #noiPrefaceView .noi-chapter-heading h2{grid-column:2}
 #noiPrefaceView .noi-chapter-heading .sa-reading-actions{grid-column:3}
-.sa-reading-range{font-style:normal;font-size:.85em;color:var(--muted);margin-inline-start:.4em}
+.sa-reading-range{font-style:inherit;font-size:inherit;color:inherit}
 .sa-reading-body>.bg-content + .bg-content{margin-block-start:var(--reader-paragraph-gap,14px)}
 :is(#bgView,#noiView,#noiPrefaceView) .sa-editable-reading{overflow-wrap:anywhere}
-.sa-custom-verse-title,.noi-custom-heading{color:var(--green);font-style:italic;font-weight:400}
+.sa-custom-verse-title,.noi-custom-heading,.sa-builtin-verse-title{color:var(--green);font-style:italic!important;font-weight:400}
 #noiCurrentSection{display:none!important}
 :is(#bgView,#noiView) :is(.bg-chapter-heading,.noi-chapter-heading,.bg-verse-nav,.noi-versehead,.catalog-book-nav,.sa-reading-arrows) button:is([aria-label^="Previous"],[aria-label^="Next"],.noi-nav-arrow),
 .spiritual-document .sa-reading-arrows button{
