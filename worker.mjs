@@ -1,19 +1,29 @@
 const sourceOrigin = 'https://vedabase.io';
-const bookPath = /^\/api\/sb\/((?:[1-9]|1[0-2])\/(?:[1-9]\d{0,2}\/(?:[1-9]\d{0,2}(?:-[1-9]\d{0,2})?\/)?)?)$/;
+const numericPage = '[1-9]\\d{0,2}(?:-[1-9]\\d{0,2})?';
+const prosePage = '[a-z][a-z0-9]*(?:-[a-z0-9]+)*';
+const paths = {
+  sb: new RegExp('^(?:[1-9]|1[0-2])/(?:[1-9]\\d{0,2}/(?:'+numericPage+'/)?)?$'),
+  bg: new RegExp('^(?:'+prosePage+'|[1-9]\\d?(?:/'+numericPage+')?'+')/$'),
+  cc: new RegExp('^(?:adi|madhya|antya)/(?:'+prosePage+'|[1-9]\\d{0,2}(?:/'+numericPage+')?)/$'),
+  kb: new RegExp('^(?:'+prosePage+'|'+numericPage+')/$'),
+  nod: new RegExp('^(?:'+prosePage+'|'+numericPage+')/$'),
+  iso: new RegExp('^(?:'+prosePage+'|'+numericPage+')/$')
+};
+
 
 export default {
   async fetch(request, env, context) {
     const url = new URL(request.url);
-    if (!url.pathname.startsWith('/api/sb/')) return env.ASSETS.fetch(request);
-    const match = bookPath.exec(url.pathname);
-    if (!match || request.method !== 'GET') return new Response('Not found', { status: 404 });
+    if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
+    const match = /^\/api\/(sb|bg|cc|kb|nod|iso)\/(.+)$/.exec(url.pathname);
+    if (!match || !paths[match[1]].test(match[2]) || request.method !== 'GET') return new Response('Not found', { status: 404 });
 
     const cacheKey = new Request(url.origin + url.pathname);
     const cached = await caches.default.match(cacheKey);
     if (cached) return cached;
 
     try {
-      const source = await fetch(sourceOrigin + '/en/library/sb/' + match[1], {
+      const source = await fetch(sourceOrigin + '/en/library/' + match[1] + '/' + match[2], {
         redirect: 'follow',
         signal: AbortSignal.timeout(12000),
         headers: { Accept: 'text/html', 'Accept-Language': 'en' }
