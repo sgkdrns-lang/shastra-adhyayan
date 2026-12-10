@@ -1,6 +1,7 @@
 const sourceOrigin = 'https://vedabase.io';
 const numericPage = '[1-9]\\d{0,2}(?:-[1-9]\\d{0,2})?';
 const prosePage = '[a-z][a-z0-9]*(?:-[a-z0-9]+)*';
+const archivePath = /^(?:[\p{L}0-9]+(?:-[\p{L}0-9]+)*\/)?$/u;
 const paths = {
   sb: new RegExp('^(?:[1-9]|1[0-2])/(?:[1-9]\\d{0,2}/(?:'+numericPage+'/)?)?$'),
   bg: new RegExp('^(?:'+prosePage+'|[1-9]\\d?(?:/'+numericPage+')?'+')/$'),
@@ -8,9 +9,9 @@ const paths = {
   kb: new RegExp('^(?:'+prosePage+'|'+numericPage+')/$'),
   nod: new RegExp('^(?:'+prosePage+'|'+numericPage+')/$'),
   iso: new RegExp('^(?:'+prosePage+'|'+numericPage+')/$'),
-  transcripts: /^(?:[\p{L}0-9]+(?:-[\p{L}0-9]+)*\/)?$/u,
+  transcripts: archivePath,
   'prabhupada-books': /^(?:[a-z0-9][a-z0-9_-]*\/)*[a-z0-9][a-z0-9_-]*\/?$/i,
-  letters: /^(?:[a-z0-9]+(?:-[a-z0-9]+)*\/)?$/
+  letters: archivePath
 };
 
 
@@ -21,7 +22,7 @@ export default {
     const match = /^\/api\/(sb|bg|cc|kb|nod|iso|transcripts|letters|prabhupada-books)\/(.*)$/.exec(url.pathname);
     if (!match || request.method !== 'GET') return new Response('Not found', { status: 404 });
     let path = match[2];
-    if (match[1] === 'transcripts') {
+    if (paths[match[1]] === archivePath) {
       try { path = decodeURIComponent(path); }
       catch { return new Response('Not found', { status: 404 }); }
     }
