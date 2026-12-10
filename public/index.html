@@ -878,7 +878,6 @@ body.sa-home-active .shell>.main{overflow-y:auto}
      <button type="button" class="soft" id="spiritualCloudRefresh" onclick="saRefreshSpiritualCloud(true)">Refresh cloud library</button>
      <p class="mini" id="spiritualCloudStatus" role="status"></p>
     </div>
-    <div id="spiritualDocumentList"></div>
    </div>
   </div>
 
@@ -5656,7 +5655,7 @@ let saSyncUserId = null;
 let saSyncReady = false;
 const saSyncTimers = new Map();
 function saIsAppStorageKey(key){
-  if(!key || key.startsWith(SA_SYNC_PREFIX) || key.startsWith('sb-') || key.startsWith('supabase.')) return false;
+  if(!key || key===spiritualResetKey || key.startsWith(SA_SYNC_PREFIX) || key.startsWith('sb-') || key.startsWith('supabase.')) return false;
   return /^(bgHeadings|bgSections_|noiCaptures|noiHeadings|noiSections|readerFontFamily|readerFontSize|readerLineHeight|readerParagraphGap|sa[A-Z0-9_]|scriptureBookOrder)/.test(key);
 }
 function saReadStorageValue(raw){try{return JSON.parse(raw);}catch(_){return raw;}}
@@ -5674,6 +5673,8 @@ async function saStartCloudSync(user){
   const {data:remoteRows,error}=await saSupabase.from('user_app_data').select('data_key,data_value').eq('user_id',user.id).not('data_key','like',spiritualCloudPrefix+'%');
   if(error){setStatus('Signed in, but cloud data could not be loaded: '+error.message,true);return;}
   const remote=new Map((remoteRows||[]).map(row=>[row.data_key,row.data_value]));
+  if(saSyncUserId!==user.id)return;
+  saApplySpiritualImportReset(remote.get(spiritualResetKey),user.id);
   const localKeys=[];
   for(let i=0;i<localStorage.length;i++){const key=localStorage.key(i);if(saIsAppStorageKey(key))localKeys.push(key);}
   const localSet=new Set(localKeys);
@@ -5913,7 +5914,15 @@ body.sa-home-active .shell>.right{display:block}
 .spiritual-cloud-controls button{padding:4px 8px;font:inherit;font-size:12px}
 .spiritual-cloud-controls p{margin:4px 0;overflow-wrap:anywhere}
 .spiritual-upload input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
-#spiritualDocumentList .spiritual-year-link{display:block;width:100%;text-align:start;font-weight:650}
+.spiritual-year-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:14px;margin-block:1.25rem;max-width:1050px}
+.spiritual-year-card{display:grid;gap:8px;align-content:center;justify-items:start;text-align:left;min-height:112px;padding:16px;border:1px solid #0001;border-radius:12px;background:#e5f2eb;color:#24523e;cursor:pointer}
+.spiritual-year-card:nth-child(5n+2){background:#e8effb;color:#304f82}
+.spiritual-year-card:nth-child(5n+3){background:#f7ead5;color:#704a20}
+.spiritual-year-card:nth-child(5n+4){background:#f2e8f8;color:#603b76}
+.spiritual-year-card:nth-child(5n+5){background:#f8e7e5;color:#784541}
+.spiritual-year-card:is(:hover,:focus-visible){outline:2px solid currentColor;outline-offset:2px}
+.spiritual-year-card strong{font:600 27px/1.1 Georgia,serif}
+.spiritual-year-card span{font-size:13px}
 .spiritual-year-workspace h2{margin-bottom:.2rem;color:var(--green)}
 .spiritual-year-documents{list-style:none;margin:1rem 0;padding:0;max-width:78ch}
 .spiritual-year-documents li+li{border-top:1px solid var(--line)}
@@ -5932,6 +5941,17 @@ const spiritualCloudPrefix='spiritualDoc:';
 const spiritualCloudIndex=new Map();
 let spiritualCloudAccount=null;
 const spiritualDocumentKey='saSpiritualDocumentsV1';
+const spiritualResetKey='saSpiritualImportResetV1';
+const spiritualResetDeviceKey='saCloudSyncSpiritualImportResetV1';
+function saApplySpiritualImportReset(reset,userId){
+ if(!reset||!Array.isArray(reset.files))return;
+ localStorage.setItem(spiritualResetDeviceKey,JSON.stringify({...reset,userId}));
+ const raw=localStorage.getItem(spiritualDocumentKey);
+ if(raw!==null){
+  const visible=saSpiritualDocuments();
+  if(JSON.stringify(visible)!==raw)localStorage.setItem(spiritualDocumentKey,JSON.stringify(visible));
+ }
+}
 const spiritualEditKey=id=>'saSpiritualEditV1_'+id;
 function saSpiritualLibraryDocuments(){
  return [...saSpiritualDocuments(),...(spiritualCloudAccount===window.saSpiritualCloudUserId?spiritualCloudIndex.values():[])];
@@ -6078,7 +6098,12 @@ async function saImportSpiritualFolder(input){
  }
 }
 function saSpiritualDocuments(){
- try{return JSON.parse(localStorage.getItem(spiritualDocumentKey)||'[]')||[];}catch{return [];}
+ try{
+  const docs=JSON.parse(localStorage.getItem(spiritualDocumentKey)||'[]')||[];
+  const reset=JSON.parse(localStorage.getItem(spiritualResetDeviceKey)||'null');
+  if(!reset||(window.saSpiritualCloudUserId&&window.saSpiritualCloudUserId!==reset.userId))return docs;
+  return docs.filter(doc=>!reset.files.includes(doc.fileName)||(doc.importedAt&&doc.importedAt>reset.cutoff));
+ }catch{return [];}
 }
 function saSpiritualDocumentTitle(name){
  return name.replace(/\.docx$/i,'')
@@ -6115,36 +6140,37 @@ function saSpiritualWorkspaceHost(){
 function saOpenSpiritualYear(year=''){
  const host=saSpiritualWorkspaceHost();
  host.innerHTML=`<section class="spiritual-year-workspace" data-spiritual-workspace-year="${esc(year)}">
-  <div class="breadcrumb">Scripture Library / Spiritual Master</div>
+  <div class="breadcrumb">Scripture Library / <button type="button" data-spiritual-home>Spiritual Master</button></div>
   <div class="spiritual-document-heading"><h1>Spiritual Master Teachings</h1></div>
   <div data-spiritual-year-content></div>
  </section>`;
+ host.querySelector('[data-spiritual-home]').addEventListener('click',()=>saOpenSpiritualYear());
  document.querySelector('.main').scrollTop=0;
  saRenderSpiritualLibrary();
 }
 function saRenderSpiritualLibrary(){
- const list=document.getElementById('spiritualDocumentList');
- if(!list)return;
- const groups=saSpiritualYearGroups();
  const workspace=activeBookId==='spiritual'?document.querySelector('#bgView:not([hidden]) [data-spiritual-workspace-year]'):null;
- const activeDoc=activeBookId==='spiritual'?document.querySelector('[data-spiritual-doc]'):null;
- const selected=workspace?(groups.find(([year])=>year===workspace.dataset.spiritualWorkspaceYear)||groups[0]):null;
- const activeYear=selected?.[0]||activeDoc?.dataset.spiritualDocumentYear;
- list.replaceChildren(...groups.map(([year,docs])=>{
-  const button=document.createElement('button');
-  button.type='button';button.className='bg-verse-row spiritual-year-link';
-  button.dataset.spiritualYear=year;
-  button.textContent=year;
-  button.setAttribute('aria-label',year+' · '+docs.length+' teachings');
-  if(year===activeYear){button.classList.add('active');button.setAttribute('aria-current','true');}
-  button.addEventListener('click',()=>saOpenSpiritualYear(year));
-  return button;
- }));
  if(!workspace)return;
+ const groups=saSpiritualYearGroups();
+ const selected=groups.find(([year])=>year===workspace.dataset.spiritualWorkspaceYear);
  const content=workspace.querySelector('[data-spiritual-year-content]');
- if(!selected){content.textContent='No teachings available yet.';return;}
+ if(!groups.length){content.textContent='No teachings yet. Use Upload Folder to add Word files.';return;}
+ if(!selected){
+  const grid=document.createElement('div');
+  grid.className='spiritual-year-grid';
+  for(const [year,docs] of groups){
+   const card=document.createElement('button');
+   card.type='button';card.className='spiritual-year-card';
+   const label=document.createElement('strong');label.textContent=year;
+   const count=document.createElement('span');count.textContent=docs.length+' teaching'+(docs.length===1?'':'s');
+   card.append(label,count);
+   card.addEventListener('click',()=>saOpenSpiritualYear(year));
+   grid.append(card);
+  }
+  content.replaceChildren(grid);
+  return;
+ }
  const [year,docs]=selected;
- workspace.dataset.spiritualWorkspaceYear=year;
  const heading=document.createElement('h2');
  heading.textContent=year;
  const count=document.createElement('p');
@@ -6176,7 +6202,7 @@ async function saImportSpiritualDocuments(input){
   for(const file of files){
    try{
     const html=await importWordFile(file);
-    imported.push({id:crypto.randomUUID(),title:saSpiritualDocumentTitle(file.name),fileName:file.name,html});
+    imported.push({id:crypto.randomUUID(),title:saSpiritualDocumentTitle(file.name),fileName:file.name,html,importedAt:new Date().toISOString()});
    }catch(error){errors.push(file.name+' · '+error.message);}
   }
   if(imported.length){
