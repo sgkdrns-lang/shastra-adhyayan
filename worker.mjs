@@ -7,7 +7,9 @@ const paths = {
   cc: new RegExp('^(?:adi|madhya|antya)/(?:'+prosePage+'|[1-9]\\d{0,2}(?:/'+numericPage+')?)/$'),
   kb: new RegExp('^(?:'+prosePage+'|'+numericPage+')/$'),
   nod: new RegExp('^(?:'+prosePage+'|'+numericPage+')/$'),
-  iso: new RegExp('^(?:'+prosePage+'|'+numericPage+')/$')
+  iso: new RegExp('^(?:'+prosePage+'|'+numericPage+')/$'),
+  transcripts: /^(?:[a-z0-9]+(?:-[a-z0-9]+)*\/)?$/,
+  letters: /^(?:[a-z0-9]+(?:-[a-z0-9]+)*\/)?$/
 };
 
 
@@ -15,15 +17,24 @@ export default {
   async fetch(request, env, context) {
     const url = new URL(request.url);
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
-    const match = /^\/api\/(sb|bg|cc|kb|nod|iso)\/(.+)$/.exec(url.pathname);
+    const match = /^\/api\/(sb|bg|cc|kb|nod|iso|transcripts|letters)\/(.*)$/.exec(url.pathname);
     if (!match || !paths[match[1]].test(match[2]) || request.method !== 'GET') return new Response('Not found', { status: 404 });
 
-    const cacheKey = new Request(url.origin + url.pathname);
+    const archiveIndex = ['transcripts','letters'].includes(match[1]) && !match[2];
+    const search = new URLSearchParams();
+    if (archiveIndex) {
+      const year = url.searchParams.get('year');
+      const page = url.searchParams.get('page');
+      if (year && /^19\d{2}$/.test(year)) search.set('year',year);
+      if (page && /^[1-9]\d{0,3}$/.test(page)) search.set('page',page);
+    }
+    const suffix = search.size ? '?'+search.toString() : '';
+    const cacheKey = new Request(url.origin + url.pathname + suffix);
     const cached = await caches.default.match(cacheKey);
     if (cached) return cached;
 
     try {
-      const source = await fetch(sourceOrigin + '/en/library/' + match[1] + '/' + match[2], {
+      const source = await fetch(sourceOrigin + '/en/library/' + match[1] + '/' + match[2] + suffix, {
         redirect: 'follow',
         signal: AbortSignal.timeout(12000),
         headers: { Accept: 'text/html', 'Accept-Language': 'en' }
