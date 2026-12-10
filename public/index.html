@@ -1437,7 +1437,10 @@ function toggleLibraryTree(id){
  const mark=document.getElementById(id+'Mark');
  if(btn)btn.setAttribute('aria-expanded',String(opening));
  if(mark)mark.textContent=opening?'−':'＋';
- if(opening&&id==='spiritualTree')void saRefreshSpiritualCloud();
+ if(opening&&id==='spiritualTree'){
+  if(activeBookId!=='spiritual')saOpenSpiritualYear();
+  void saRefreshSpiritualCloud();
+ }
  if(!opening&&id==='authorTree'){
   // Closing Śrīla Prabhupāda collapses all descendants, including each book.
   collapseAllBookLevels();
@@ -4655,7 +4658,7 @@ window.saSbOverviewReady=true;
  const shell=()=>document.querySelector('.shell');
  const main=()=>document.querySelector('.shell>.main');
  const twoColumnSelectors=[
-  '#bgView .spiritual-document','#bgView .bg-frontmatter-content','#bgView .source-book-reader:not(.source-chapter-verse)','.sa-sb-overview','[data-sa-overview-screen="true"]','[data-workspace-view="overview"]',
+  '#bgView .spiritual-document','#bgView .spiritual-year-workspace','#bgView .bg-frontmatter-content','#bgView .source-book-reader:not(.source-chapter-verse)','.sa-sb-overview','[data-sa-overview-screen="true"]','[data-workspace-view="overview"]',
   '.sa-book-overview','.sa-canto-overview','.sa-chapter-overview',
   '.book-overview','.canto-overview','.chapter-overview',
   '.chapter-intro-view','.chapter-organisation-view','.chapter-organization-view'
@@ -5910,11 +5913,12 @@ body.sa-home-active .shell>.right{display:block}
 .spiritual-cloud-controls button{padding:4px 8px;font:inherit;font-size:12px}
 .spiritual-cloud-controls p{margin:4px 0;overflow-wrap:anywhere}
 .spiritual-upload input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
-#spiritualDocumentList summary{cursor:pointer;list-style:none;padding:6px 8px;font-weight:650}
-#spiritualDocumentList summary::-webkit-details-marker{display:none}
-#spiritualDocumentList summary::before{content:"＋";margin-inline-end:8px}
-#spiritualDocumentList details[open]>summary::before{content:"−"}
-#spiritualDocumentList .bg-verse-row{display:block;width:100%;min-width:0;text-align:start;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px;line-height:1.35}
+#spiritualDocumentList .spiritual-year-link{display:block;width:100%;text-align:start;font-weight:650}
+.spiritual-year-workspace h2{margin-bottom:.2rem;color:var(--green)}
+.spiritual-year-documents{list-style:none;margin:1rem 0;padding:0;max-width:78ch}
+.spiritual-year-documents li+li{border-top:1px solid var(--line)}
+.spiritual-year-documents button{display:block;width:100%;border:0;background:transparent;text-align:start;padding:10px 12px;border-radius:6px;color:var(--ink);font:inherit;overflow-wrap:anywhere}
+.spiritual-year-documents button:is(:hover,:focus-visible){background:var(--green2);color:var(--green)}
 .spiritual-document-heading{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-block:1rem}
 .spiritual-document-heading h1{font:600 clamp(23px,3vw,34px)/1.25 Georgia,serif;margin:0}
 .spiritual-document-heading button{padding:6px 10px;margin-inline-start:4px}
@@ -6082,43 +6086,83 @@ function saSpiritualDocumentTitle(name){
   .replace(/(?:-OT|-st\d+|-vr?\d+)+$/i,'')
   .replace(/_/g,' ').trim();
 }
-function saRenderSpiritualLibrary(){
- const list=document.getElementById('spiritualDocumentList');
- if(!list)return;
- const existingYears=[...list.querySelectorAll('[data-spiritual-year]')];
- const openYears=new Set(existingYears.filter(group=>group.open).map(group=>group.dataset.spiritualYear));
- const shown=new Set();
- const grouped=new Map();
- const activeId=activeBookId==='spiritual'?document.querySelector('[data-spiritual-doc]')?.dataset.spiritualDoc:null;
+function saSpiritualYear(doc){
+ return /^([12]\d{3})(?=[_ -])/.exec(doc.fileName||doc.title)?.[1]||'Other teachings';
+}
+function saSpiritualYearGroups(){
+ const shown=new Set(),grouped=new Map();
  for(const doc of saSpiritualLibraryDocuments()){
   const signature=doc.cloud?doc.id:JSON.stringify([doc.fileName,doc.html]);
   if(shown.has(signature))continue;
   shown.add(signature);
-  const year=/^([12]\d{3})(?=[_ -])/.exec(doc.fileName||doc.title)?.[1]||'Other teachings';
+  const year=saSpiritualYear(doc);
   if(!grouped.has(year))grouped.set(year,[]);
   grouped.get(year).push(doc);
  }
- const groups=[...grouped.entries()].sort(([a],[b])=>a==='Other teachings'?1:b==='Other teachings'?-1:Number(b)-Number(a));
+ return [...grouped.entries()].sort(([a],[b])=>a==='Other teachings'?1:b==='Other teachings'?-1:Number(b)-Number(a));
+}
+function saSpiritualWorkspaceHost(){
+ saRestoreWorkspaceReader();
+ saLeaveWelcome();
+ closeNoiPreface();
+ activeBookId='spiritual';
+ setBookPanelActive('spiritual');
+ const host=document.getElementById('bgView');
+ document.getElementById('noiView').hidden=true;
+ host.hidden=false;
+ return host;
+}
+function saOpenSpiritualYear(year=''){
+ const host=saSpiritualWorkspaceHost();
+ host.innerHTML=`<section class="spiritual-year-workspace" data-spiritual-workspace-year="${esc(year)}">
+  <div class="breadcrumb">Scripture Library / Spiritual Master</div>
+  <div class="spiritual-document-heading"><h1>Spiritual Master Teachings</h1></div>
+  <div data-spiritual-year-content></div>
+ </section>`;
+ document.querySelector('.main').scrollTop=0;
+ saRenderSpiritualLibrary();
+}
+function saRenderSpiritualLibrary(){
+ const list=document.getElementById('spiritualDocumentList');
+ if(!list)return;
+ const groups=saSpiritualYearGroups();
+ const workspace=activeBookId==='spiritual'?document.querySelector('#bgView:not([hidden]) [data-spiritual-workspace-year]'):null;
+ const activeDoc=activeBookId==='spiritual'?document.querySelector('[data-spiritual-doc]'):null;
+ const selected=workspace?(groups.find(([year])=>year===workspace.dataset.spiritualWorkspaceYear)||groups[0]):null;
+ const activeYear=selected?.[0]||activeDoc?.dataset.spiritualDocumentYear;
  list.replaceChildren(...groups.map(([year,docs])=>{
-  const group=document.createElement('details');
-  group.dataset.spiritualYear=year;
-  group.open=openYears.has(year)||docs.some(doc=>doc.id===activeId)||(!existingYears.length&&groups.length===1);
-  const label=document.createElement('summary');
-  label.textContent=year;
-  group.append(label);
-  for(const doc of docs.sort((a,b)=>(a.fileName||a.title).localeCompare(b.fileName||b.title))){
-   const button=document.createElement('button');
-   button.type='button';button.className='bg-verse-row';
-   const title=saSpiritualDocumentTitle(doc.title)||doc.title;
-   button.textContent=title;
-   button.title=doc.relativePath?title+' · '+doc.relativePath:title;
-   button.dataset.spiritualId=doc.id;
-   if(doc.id===activeId){button.classList.add('active');button.setAttribute('aria-current','page');}
-   button.addEventListener('click',()=>saOpenSpiritualDocument(doc.id));
-   group.append(button);
-  }
-  return group;
+  const button=document.createElement('button');
+  button.type='button';button.className='bg-verse-row spiritual-year-link';
+  button.dataset.spiritualYear=year;
+  button.textContent=year;
+  button.setAttribute('aria-label',year+' · '+docs.length+' teachings');
+  if(year===activeYear){button.classList.add('active');button.setAttribute('aria-current','true');}
+  button.addEventListener('click',()=>saOpenSpiritualYear(year));
+  return button;
  }));
+ if(!workspace)return;
+ const content=workspace.querySelector('[data-spiritual-year-content]');
+ if(!selected){content.textContent='No teachings available yet.';return;}
+ const [year,docs]=selected;
+ workspace.dataset.spiritualWorkspaceYear=year;
+ const heading=document.createElement('h2');
+ heading.textContent=year;
+ const count=document.createElement('p');
+ count.className='mini';count.textContent=docs.length+' teaching'+(docs.length===1?'':'s');
+ const entries=document.createElement('ul');
+ entries.className='spiritual-year-documents';
+ for(const doc of docs.sort((a,b)=>(a.fileName||a.title).localeCompare(b.fileName||b.title))){
+  const row=document.createElement('li');
+  const button=document.createElement('button');
+  button.type='button';
+  const title=saSpiritualDocumentTitle(doc.title)||doc.title;
+  button.textContent=title;
+  button.title=doc.relativePath?title+' · '+doc.relativePath:title;
+  button.dataset.spiritualId=doc.id;
+  button.addEventListener('click',()=>saOpenSpiritualDocument(doc.id));
+  row.append(button);entries.append(row);
+ }
+ content.replaceChildren(heading,count,entries);
 }
 async function saImportSpiritualDocuments(input){
  const files=[...input.files];
@@ -6150,24 +6194,19 @@ async function saImportSpiritualDocuments(input){
 async function saOpenSpiritualDocument(id){
  const doc=saSpiritualLibraryDocuments().find(item=>item.id===id);
  if(!doc)return;
- saRestoreWorkspaceReader();
- saLeaveWelcome();
- closeNoiPreface();
- activeBookId='spiritual';
- setBookPanelActive('spiritual');
+ const host=saSpiritualWorkspaceHost();
+ const year=saSpiritualYear(doc);
  const tree=document.getElementById('spiritualTree');
  if(tree.hidden)toggleLibraryTree('spiritualTree');
- const host=document.getElementById('bgView');
- document.getElementById('noiView').hidden=true;
- host.hidden=false;
  host.innerHTML=`<article class="spiritual-document">
-  <div class="breadcrumb">Scripture Library / Spiritual Master</div>
+  <div class="breadcrumb">Scripture Library / Spiritual Master / <button type="button" data-spiritual-back>${esc(year)}</button></div>
   <div class="spiritual-document-heading"><h1>${esc(saSpiritualDocumentTitle(doc.title)||doc.title)}</h1><div>
    <button class="soft" type="button" data-spiritual-edit>Edit</button>
    <button class="soft" type="button" data-spiritual-tag>Add to theme</button>
   </div></div>
-  <div class="bg-content spiritual-document-body" data-spiritual-doc="${esc(id)}" ${doc.cloud?'data-spiritual-cloud':''}></div>
+  <div class="bg-content spiritual-document-body" data-spiritual-doc="${esc(id)}" data-spiritual-document-year="${esc(year)}" ${doc.cloud?'data-spiritual-cloud':''}></div>
  </article>`;
+ host.querySelector('[data-spiritual-back]').addEventListener('click',()=>saOpenSpiritualYear(year));
  const body=host.querySelector('[data-spiritual-doc]');
  const key=spiritualEditKey(id);
  const draft=localStorage.getItem(key);
