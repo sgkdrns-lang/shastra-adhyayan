@@ -254,12 +254,11 @@ button,input,textarea,select{font:inherit}button{cursor:pointer;border:1px solid
 .books-toggle{padding-left:27px}
 .books-tree-content{margin-left:24px;padding-left:7px;border-left:1px solid var(--line)}
 #authorTree > button[data-library-order]{padding-left:52px}
-.library-arrange-button{display:block;margin:5px 8px 7px 27px;max-width:calc(100% - 35px);font-size:inherit}
-#libraryOrderDialog{width:min(28rem,calc(100vw - 2rem));max-height:85vh;border:1px solid var(--line);border-radius:14px;padding:18px;color:var(--ink)}
-#libraryOrderDialog form{display:grid;gap:9px}
-#libraryOrderDialog h2,#libraryOrderDialog p{margin:0}
-#libraryOrderDialog select{width:100%;min-width:0;padding:6px;font:inherit;color:inherit}
-.library-order-actions{display:flex;gap:8px;flex-wrap:wrap}
+.library-reorder-title{cursor:grab}
+.library-reorder-title.library-dragging{opacity:.55;cursor:grabbing}
+.library-drop-before{box-shadow:inset 0 2px var(--green)}
+.library-drop-after{box-shadow:inset 0 -2px var(--green)}
+.library-order-status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .sidebar-coming-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 12px 9px 34px;font-size:13px;color:var(--ink)}
 .sidebar-coming-row span,.sidebar-coming-note{font-size:12px;color:var(--muted)}
 .spiritual-toggle{margin-top:5px;border-top:1px solid var(--line);border-radius:0;padding-top:13px}
@@ -836,7 +835,6 @@ body.sa-home-active .shell>.main{overflow-y:auto}
    <div data-library-order="prabhupada">
    <button type="button" class="sidebar-tree-toggle author-toggle" id="authorTreeToggle" aria-expanded="false" onclick="toggleLibraryTree('authorTree')"><span class="tree-mark" id="authorTreeMark">＋</span><strong>Śrīla Prabhupāda</strong></button>
    <div class="sidebar-tree-content" id="authorTree" hidden>
-    <button type="button" class="soft library-arrange-button" onclick="saOpenLibraryOrder()">Arrange items</button>
     <div data-library-order="books">
     <button type="button" class="sidebar-tree-toggle books-toggle" id="booksTreeToggle" aria-expanded="false" onclick="toggleLibraryTree('booksTree')"><span class="tree-mark" id="booksTreeMark">＋</span><strong>Books</strong></button>
     <div class="sidebar-tree-content books-tree-content" id="booksTree" hidden>
@@ -921,25 +919,7 @@ body.sa-home-active .shell>.main{overflow-y:auto}
   </div>
 
  </div>
- <dialog id="libraryOrderDialog" aria-labelledby="libraryOrderTitle">
-  <form method="dialog">
-   <h2 id="libraryOrderTitle">Reorder Scripture Library</h2>
-   <label for="libraryOrderLevel">Section</label>
-   <select id="libraryOrderLevel" onchange="saRenderLibraryOrder()">
-    <option value="librarySections">Scripture Library</option>
-    <option value="authorTree" selected>Śrīla Prabhupāda</option>
-    <option value="booklist">Books</option>
-   </select>
-   <label for="libraryOrderItems">Items</label>
-   <select id="libraryOrderItems" size="8" onchange="saUpdateLibraryMoveButtons()"></select>
-   <div class="library-order-actions">
-    <button type="button" class="soft" id="libraryMoveUp" onclick="saMoveLibraryItem(-1)">Move up</button>
-    <button type="button" class="soft" id="libraryMoveDown" onclick="saMoveLibraryItem(1)">Move down</button>
-    <button class="soft">Done</button>
-   </div>
-   <p class="mini" id="libraryOrderStatus" role="status"></p>
-  </form>
- </dialog>
+ <p id="libraryOrderStatus" class="library-order-status" role="status"></p>
  <div class="sidebar-group themes-group" id="themesGroup">
   <div class="themes-sidebar-head">
    <h2>Themes</h2>
@@ -1436,55 +1416,7 @@ function applySavedBookOrder(){
   const entries=[...list.querySelectorAll(':scope > .book-entry')];
   saved.forEach(id=>{const entry=entries.find(e=>e.querySelector('.book-toggle')?.getAttribute('onclick')?.includes("'"+id+"'"));if(entry)list.appendChild(entry);});
  }
- [...list.querySelectorAll(':scope > .book-entry')].forEach(entry=>{
-  if(entry.dataset.dragReady==='1')return;
-  entry.dataset.dragReady='1';
-  entry.draggable=true;
-  entry.addEventListener('dragstart',event=>{
-   entry.classList.add('dragging');
-   event.dataTransfer.effectAllowed='move';
-   event.dataTransfer.setData('text/plain','book-reorder');
-   window.__draggedBookEntry=entry;
-  });
-  entry.addEventListener('dragend',()=>{
-   entry.classList.remove('dragging');
-   document.querySelectorAll('.book-entry.drop-target').forEach(el=>el.classList.remove('drop-target'));
-   window.__draggedBookEntry=null;
-  });
-  entry.addEventListener('dragover',event=>{
-   const dragged=window.__draggedBookEntry;
-   if(!dragged||dragged===entry||dragged.parentElement!==entry.parentElement)return;
-   event.preventDefault();
-   event.dataTransfer.dropEffect='move';
-   entry.classList.add('drop-target');
-  });
-  entry.addEventListener('dragleave',()=>entry.classList.remove('drop-target'));
-  entry.addEventListener('drop',event=>{
-   const dragged=window.__draggedBookEntry;
-   if(!dragged||dragged===entry||dragged.parentElement!==entry.parentElement)return;
-   event.preventDefault();
-   entry.classList.remove('drop-target');
-   const rect=entry.getBoundingClientRect();
-   const insertAfter=event.clientY>rect.top+rect.height/2;
-   entry.parentElement.insertBefore(dragged,insertAfter?entry.nextSibling:entry);
-   const order=[...entry.parentElement.querySelectorAll(':scope > .book-entry')].map(e=>{
-    const onclick=e.querySelector('.book-toggle')?.getAttribute('onclick')||'';
-    return (onclick.match(/toggleBook\('([^']+)'/)||[])[1];
-   }).filter(Boolean);
-   localStorage.setItem('scriptureBookOrder',JSON.stringify(order));
-   applySavedBookOrder();
-  });
- });
 }
-
-function moveBook(entry,direction){
- const list=entry.parentElement,entries=[...list.querySelectorAll(':scope > .book-entry')],index=entries.indexOf(entry),target=entries[index+direction];
- if(!target)return;
- if(direction<0)list.insertBefore(entry,target);else list.insertBefore(target,entry);
- const order=[...list.querySelectorAll(':scope > .book-entry')].map(e=>{const s=e.querySelector('.book-toggle')?.getAttribute('onclick')||'';return (s.match(/toggleBook\('([^']+)'/)||[])[1];}).filter(Boolean);
- localStorage.setItem('scriptureBookOrder',JSON.stringify(order));applySavedBookOrder();
-}
-
 
 const librarySectionOrderKey='saLibrarySectionOrderV1';
 function saLibraryOrderRows(level){
@@ -1509,37 +1441,58 @@ function saApplyLibrarySectionOrder(){
   for(const row of byId.values())row.parentElement.append(row);
  }
 }
-function saOpenLibraryOrder(){
- document.getElementById('libraryOrderStatus').textContent='';
- document.getElementById('libraryOrderLevel').value='authorTree';
- saRenderLibraryOrder();
- document.getElementById('libraryOrderDialog').showModal();
+function saEnableLibraryDragging(){
+ let dragged=null;
+ let marked=null;
+ function clearMark(){
+  marked?.classList.remove('library-drop-before','library-drop-after');
+  marked=null;
+ }
+ for(const level of ['librarySections','authorTree','booklist']){
+  for(const row of saLibraryOrderRows(level)){
+   const title=row.matches('button')?row:row.firstElementChild;
+   const goesAfter=event=>{
+    const rect=title.getBoundingClientRect();
+    return event.clientY>=rect.top+rect.height/2;
+   };
+   title.draggable=true;
+   title.classList.add('library-reorder-title');
+   title.addEventListener('dragstart',event=>{
+    dragged=row;
+    event.dataTransfer.effectAllowed='move';
+    event.dataTransfer.setData('text/plain',saLibraryRowId(row));
+    title.classList.add('library-dragging');
+   });
+   title.addEventListener('dragend',()=>{
+    dragged=null;
+    title.classList.remove('library-dragging');
+    clearMark();
+   });
+   title.addEventListener('dragover',event=>{
+    if(!dragged||dragged===row||dragged.parentElement!==row.parentElement)return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect='move';
+    clearMark();
+    marked=title;
+    title.classList.add(goesAfter(event)?'library-drop-after':'library-drop-before');
+   });
+   title.addEventListener('dragleave',event=>{
+    if(marked===title&&!title.contains(event.relatedTarget))clearMark();
+   });
+   title.addEventListener('drop',event=>{
+    if(!dragged||dragged===row||dragged.parentElement!==row.parentElement)return;
+    event.preventDefault();
+    clearMark();
+    saMoveLibraryItem(level,dragged,row,goesAfter(event));
+   });
+  }
+ }
 }
-function saRenderLibraryOrder(selected){
- const level=document.getElementById('libraryOrderLevel').value;
- const list=document.getElementById('libraryOrderItems');
- list.replaceChildren(...saLibraryOrderRows(level).map(row=>{
-  const label=row.matches('button')?row.querySelector('strong'):row.querySelector('button > strong,.book-title');
-  const text=[...label.childNodes].filter(node=>node.nodeType===Node.TEXT_NODE).map(node=>node.textContent).join('').trim();
-  return new Option(text,saLibraryRowId(row));
- }));
- if(selected)list.value=selected;
- if(list.selectedIndex<0)list.selectedIndex=0;
- saUpdateLibraryMoveButtons();
-}
-function saUpdateLibraryMoveButtons(){
- const list=document.getElementById('libraryOrderItems');
- document.getElementById('libraryMoveUp').disabled=list.selectedIndex<=0;
- document.getElementById('libraryMoveDown').disabled=list.selectedIndex<0||list.selectedIndex>=list.length-1;
-}
-function saMoveLibraryItem(direction){
- const level=document.getElementById('libraryOrderLevel').value;
- const list=document.getElementById('libraryOrderItems');
- const rows=saLibraryOrderRows(level);
- const row=rows[list.selectedIndex],target=rows[list.selectedIndex+direction];
- if(!row||!target)return;
+function saMoveLibraryItem(level,row,target,after){
+ const updated=saLibraryOrderRows(level).filter(item=>item!==row);
+ const position=updated.indexOf(target)+(after?1:0);
+ updated.splice(position,0,row);
  const status=document.getElementById('libraryOrderStatus');
- const updated=rows.map(item=>item===row?target:item===target?row:item);
  try{
   if(level==='booklist'){
    localStorage.setItem('scriptureBookOrder',JSON.stringify(updated.map(saLibraryRowId)));
@@ -1552,12 +1505,12 @@ function saMoveLibraryItem(direction){
   status.textContent='The library order could not be saved.';
   return;
  }
- if(direction<0)target.before(row);else target.after(row);
- const label=list.selectedOptions[0].textContent;
- saRenderLibraryOrder(saLibraryRowId(row));
- status.textContent=label+' moved to position '+(list.selectedIndex+1)+'.';
+ if(after)target.after(row);else target.before(row);
+ const title=row.matches('button')?row:row.firstElementChild;
+ status.textContent=(title.querySelector('strong,.book-title')||title).firstChild.textContent.trim()+' moved to position '+(position+1)+'.';
 }
 saApplyLibrarySectionOrder();
+saEnableLibraryDragging();
 
 function toggleLibraryTree(id){
  const panel=document.getElementById(id);if(!panel)return;
@@ -3129,15 +3082,6 @@ function saAttachReorderHandles(){
   row.addEventListener('dragover',e=>{e.preventDefault();row.classList.add('sa-drop-target')});
   row.addEventListener('dragleave',()=>row.classList.remove('sa-drop-target'));
   row.addEventListener('drop',e=>{e.preventDefault();row.classList.remove('sa-drop-target');const raw=e.dataTransfer.getData('text/plain').split('|');if(raw[0]!=='child'||raw[1]!==groupId)return;const g=saThemeHierarchy.find(x=>x.id===groupId),from=g?.children.findIndex(x=>x.name===raw[2]),to=g?.children.findIndex(x=>x.name===button.textContent.trim());if(!g||from<0||to<0)return;const [item]=g.children.splice(from,1);g.children.splice(to,0,item);saSaveHierarchy();filterSidebarThemes();});
- });
- document.querySelectorAll('.book-entry').forEach(row=>{
-  if(row.querySelector('.sa-drag-handle'))return;
-  const h=document.createElement('button');h.type='button';h.className='sa-drag-handle';h.title='Drag to reorder book';h.textContent='⠿';h.draggable=true;row.querySelector('.book-toggle')?.prepend(h);
-  h.addEventListener('click',e=>e.stopPropagation());
-  h.addEventListener('dragstart',e=>{e.dataTransfer.setData('text/plain','book|'+[...row.parentElement.children].indexOf(row));e.dataTransfer.effectAllowed='move';row.classList.add('sa-dragging')});
-  h.addEventListener('dragend',()=>row.classList.remove('sa-dragging'));
-  row.addEventListener('dragover',e=>e.preventDefault());
-  row.addEventListener('drop',e=>{e.preventDefault();const raw=e.dataTransfer.getData('text/plain').split('|');if(raw[0]!=='book')return;const entries=row.parentElement,from=Number(raw[1]),to=[...entries.children].indexOf(row),item=entries.children[from];if(!item||from===to)return;entries.insertBefore(item,from<to?row.nextSibling:row);localStorage.setItem('saBookOrderV1',JSON.stringify([...entries.children].map(x=>x.querySelector('.book-toggle .book-title')?.textContent.trim()||'')));});
  });
  saApplySavedBookOrder();
 }
