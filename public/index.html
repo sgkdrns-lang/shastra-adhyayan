@@ -254,7 +254,7 @@ button,input,textarea,select{font:inherit}button{cursor:pointer;border:1px solid
 .books-toggle{padding-left:27px}
 .books-tree-content{margin-left:24px;padding-left:7px;border-left:1px solid var(--line)}
 #authorTree > button[data-library-order]{padding-left:52px}
-.library-reorder-title{cursor:grab}
+.library-reorder-title{cursor:grab;user-select:none;-webkit-user-select:none}
 .library-reorder-title.library-dragging{opacity:.55;cursor:grabbing}
 .library-drop-before{box-shadow:inset 0 2px var(--green)}
 .library-drop-after{box-shadow:inset 0 -2px var(--green)}
@@ -1451,10 +1451,7 @@ function saEnableLibraryDragging(){
  for(const level of ['librarySections','authorTree','booklist']){
   for(const row of saLibraryOrderRows(level)){
    const title=row.matches('button')?row:row.firstElementChild;
-   const goesAfter=event=>{
-    const rect=title.getBoundingClientRect();
-    return event.clientY>=rect.top+rect.height/2;
-   };
+   const goesAfter=()=>Boolean(dragged.compareDocumentPosition(row)&Node.DOCUMENT_POSITION_FOLLOWING);
    title.draggable=true;
    title.classList.add('library-reorder-title');
    title.addEventListener('dragstart',event=>{
@@ -1474,7 +1471,7 @@ function saEnableLibraryDragging(){
     event.dataTransfer.dropEffect='move';
     clearMark();
     marked=title;
-    title.classList.add(goesAfter(event)?'library-drop-after':'library-drop-before');
+    title.classList.add(goesAfter()?'library-drop-after':'library-drop-before');
    });
    title.addEventListener('dragleave',event=>{
     if(marked===title&&!title.contains(event.relatedTarget))clearMark();
@@ -1483,7 +1480,7 @@ function saEnableLibraryDragging(){
     if(!dragged||dragged===row||dragged.parentElement!==row.parentElement)return;
     event.preventDefault();
     clearMark();
-    saMoveLibraryItem(level,dragged,row,goesAfter(event));
+    saMoveLibraryItem(level,dragged,row,goesAfter());
    });
   }
  }
