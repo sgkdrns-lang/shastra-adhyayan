@@ -457,3 +457,9 @@ html[data-studio-locked] .studio-login {
   color: var(--studio-ink);
 }
 .studio-landing .studio-random-verse:hover { background: var(--studio-active); }
+
+html[data-studio] .shell.studio-at-home {
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-gutter: stable;
+}
