@@ -203,9 +203,52 @@
     void render();
   }
 
+  async function renderChapterIndex(host) {
+    if (!document.documentElement.hasAttribute('data-studio')) return;
+    const overview = host.querySelector('.sa-bg-overview[data-bg-chapter]') ||
+      (activeBookId === 'sb' && importedChapterKey ? host.querySelector('.sa-sb-overview') : null) ||
+      (activeBookId === 'cc' && sourceReadingContext?.selected === -1 ? host.querySelector('.source-chapter-verse') : null);
+    if (!overview || overview.querySelector('.studio-chapter-translations')) return;
+    const chapter = context(host);
+    if (!chapter) return;
+    const index = element('section', 'studio-chapter-translations');
+    const status = element('p', '', 'Loading verse translations…');
+    index.append(element('h2', '', 'Verses and translations'), status);
+    overview.append(index);
+    try {
+      const verses = await chapter.records(new Set(['translation']));
+      if (!index.isConnected) return;
+      const rows = verses.map(verse => {
+        const row = control(verse.reference || verse.verseLabel, verse.open);
+        row.classList.add('studio-contents-item');
+        row.append(element('span', '', textFor(verse, 'translation')));
+        return row;
+      });
+      status.replaceWith(...rows);
+      for (let start = 0; start < verses.length && index.isConnected; start += 5) {
+        await Promise.all(verses.slice(start, start + 5).map(async (verse, offset) => {
+          if (textFor(verse, 'translation') || !verse.load) return;
+          const label = rows[start + offset].lastElementChild;
+          try {
+            const loaded = await verse.load();
+            label.textContent = textFor(loaded || verse, 'translation');
+          } catch {
+            label.textContent = 'Open verse to load translation';
+          }
+        }));
+      }
+    } catch {
+      if (index.isConnected) status.replaceWith(control('Retry loading translations', () => {
+        index.remove();
+        void renderChapterIndex(host);
+      }));
+    }
+  }
+
   function refresh() {
     const host = workspace.querySelector('#noiView:not([hidden]), #bgView:not([hidden])');
     if (!host) return;
+    void renderChapterIndex(host);
     const chapter = context(host);
     const existing = host.querySelector(':scope > .sa-advanced-toggle');
     if (chapter && existing?.dataset.chapter === chapter.key) return;

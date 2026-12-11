@@ -811,7 +811,7 @@ body.sa-home-active .shell>.main{overflow-y:auto}
 </style>
 
 <link rel="stylesheet" href="/advanced-reader.css?v=2">
-<script defer src="/advanced-reader.js?v=2"></script>
+<script defer src="/advanced-reader.js?v=3"></script>
 </head>
 <body class="sa-home-active">
 <header class="top">
@@ -2971,7 +2971,7 @@ function navigateImportedChapter(delta){
  const chapters=(cantoData?.chapters||[]).map(c=>Number(c.number)).sort((a,b)=>a-b);
  const at=chapters.indexOf(chapter),next=chapters[at+delta];
  if(next==null)return;
- showImportedChapter(canto+'.'+next);
+ if(document.documentElement.hasAttribute('data-studio'))saSbShowChapter(canto+'.'+next);else showImportedChapter(canto+'.'+next);
 }
 function showImportedChapter(key,index=0){
  const [canto]=key.split('.');
@@ -3247,6 +3247,7 @@ function saOpenEditor(title,key,element,options={}){
  editor.classList.toggle('source-quoted-verse',!!element?.matches('.sanskrit,.noi-translit,.bg-scripture,.source-quoted-verse'));
  editor.innerHTML=options.html??element?.innerHTML??saved??'';
  window.__saEditorOpeningHTML=editor.innerHTML;
+ window.__saEditorOpeningTitle=options.contentTitle??'';
  document.getElementById('saEditorBackdrop').classList.add('show');
 }
 function saCloseEditor(){document.getElementById('saEditorBackdrop').classList.remove('show');saEditorState=null;}
@@ -5505,7 +5506,17 @@ window.saSbOverviewReady=true;
   const ctx=currentContext(),titles=readTitles(ctx);let current=titles[ctx.ref]||'';
   if(ctx.book==='bg'&&typeof bgHeadings!=='undefined'&&bgHeadings[ctx.ref])current=bgHeadings[ctx.ref];
   if(ctx.book==='noi'&&typeof noiHeadings!=='undefined'&&noiHeadings[(typeof noiIndex!=='undefined'?noiIndex:0)+1])current=noiHeadings[(typeof noiIndex!=='undefined'?noiIndex:0)+1];
+  if(document.documentElement.hasAttribute('data-studio')){
+   saOpenEditor('',null,null,{heading:'Śloka title · '+ctx.ref,html:esc(current),onSave(html){
+    const value=new DOMParser().parseFromString(html,'text/html').body.textContent;
+    saveVerseTitle(ctx,titles,value);
+   }});
+   return;
+  }
   const value=prompt('Custom title for '+ctx.ref,current);if(value===null)return;
+  saveVerseTitle(ctx,titles,value);
+ }
+ function saveVerseTitle(ctx,titles,value){
   if(value.trim())titles[ctx.ref]=value.trim();else delete titles[ctx.ref];localStorage.setItem(titleKey(ctx),JSON.stringify(titles));
   if(ctx.book==='bg'&&typeof bgHeadings!=='undefined'){if(value.trim())bgHeadings[ctx.ref]=value.trim();else delete bgHeadings[ctx.ref];try{localStorage.setItem('bgHeadings',JSON.stringify(bgHeadings))}catch(_){}}
   if(ctx.book==='noi'&&typeof noiHeadings!=='undefined'){const n=(typeof noiIndex!=='undefined'?noiIndex:0)+1;if(value.trim())noiHeadings[n]=value.trim();else delete noiHeadings[n];try{localStorage.setItem('noiHeadings',JSON.stringify(noiHeadings))}catch(_){}}
@@ -5806,10 +5817,10 @@ function context(card){
  return {book,ref,key};
 }
 // Supports the earlier single-note format and the new multiple-note format.
-function readAll(c){try{const raw=localStorage.getItem(c.key);if(!raw)return [];const parsed=JSON.parse(raw);if(Array.isArray(parsed))return parsed.filter(x=>typeof x==='string'&&x.trim());}catch(e){}try{const raw=localStorage.getItem(c.key);return raw&&raw.trim()?[raw]:[];}catch(e){return [];}}
-function renderSaved(card,c){card.querySelectorAll('.sa-saved-verse-note').forEach(x=>x.remove());const notes=readAll(c);notes.forEach((html,index)=>{const wrap=document.createElement('section');wrap.className='sa-saved-verse-note';wrap.dataset.key=c.key;wrap.dataset.noteIndex=String(index);
+function readAll(c){try{const raw=localStorage.getItem(c.key);if(!raw)return [];const parsed=JSON.parse(raw);if(Array.isArray(parsed))return parsed.flatMap(x=>typeof x==='string'&&x.trim()?[{html:x,title:''}]:x&&typeof x.html==='string'?[x]:[]);}catch(e){}try{const raw=localStorage.getItem(c.key);return raw&&raw.trim()?[{html:raw,title:''}]:[];}catch(e){return [];}}
+function renderSaved(card,c){card.querySelectorAll('.sa-saved-verse-note').forEach(x=>x.remove());const notes=readAll(c);notes.forEach(({html,title},index)=>{const wrap=document.createElement('section');wrap.className='sa-saved-verse-note';wrap.dataset.key=c.key;wrap.dataset.noteIndex=String(index);
  const menu=document.createElement('div');menu.className='sa-saved-note-menu';const dots=document.createElement('button');dots.type='button';dots.className='sa-note-dots';dots.textContent='⋮';dots.setAttribute('aria-label','Note options');const pop=document.createElement('div');pop.className='sa-note-menu-popup';pop.hidden=true;[['edit','Edit'],['copy','Copy'],['delete','Delete']].forEach(([act,label])=>{const b=document.createElement('button');b.type='button';b.dataset.noteAction=act;b.textContent=label;pop.appendChild(b);});menu.append(dots,pop);
- const body=document.createElement('div');body.className='sa-saved-note-content';body.innerHTML=html;wrap.append(menu,body);card.appendChild(wrap);
+ const body=document.createElement('div');body.className='sa-saved-note-content';body.innerHTML=html;wrap.append(menu);if(title){const heading=document.createElement("h4");heading.textContent=title;wrap.append(heading);}wrap.append(body);card.appendChild(wrap);
  dots.addEventListener('click',e=>{e.stopPropagation();document.querySelectorAll('.sa-note-menu-popup').forEach(p=>{if(p!==pop)p.hidden=true;});pop.hidden=!pop.hidden;});
  pop.addEventListener('click',async e=>{const b=e.target.closest('[data-note-action]');if(!b)return;const act=b.dataset.noteAction;pop.hidden=true;if(act==='edit')open(c,index);else if(act==='delete'){if(confirm('Delete this note?')){const all=readAll(c);all.splice(index,1);if(all.length)localStorage.setItem(c.key,JSON.stringify(all));else localStorage.removeItem(c.key);renderSaved(card,c);}}else if(act==='copy'){const text=body.innerText;try{await navigator.clipboard.writeText(text);alert('Note copied.');}catch(err){const t=document.createElement('textarea');t.value=text;document.body.appendChild(t);t.select();try{document.execCommand('copy');alert('Note copied.');}catch(e2){alert('Unable to copy note.');}t.remove();}}});
  });
@@ -5817,11 +5828,12 @@ function renderSaved(card,c){card.querySelectorAll('.sa-saved-verse-note').forEa
 function open(c,index=null){
  saOpenEditor('',null,null,{
   heading:(index===null?'Add note · ':'Edit note · ')+c.ref,
-  html:index===null?'':readAll(c)[index]||'',
+  contentTitle:index===null?'':readAll(c)[index]?.title||'',
+  html:index===null?'':readAll(c)[index]?.html||'',
   onSave(html){
-   const all=readAll(c),value=html.trim();
-   if(index===null){if(value)all.push(value);}
-   else if(value)all[index]=value;
+   const all=readAll(c),value=html.trim(),note={html:value,title:document.getElementById('saEditorHeadingInput').value.trim()};
+   if(index===null){if(value||note.title)all.push(note);}
+   else if(value||note.title)all[index]=note;
    else all.splice(index,1);
    if(all.length)localStorage.setItem(c.key,JSON.stringify(all));
    else localStorage.removeItem(c.key);
@@ -5931,7 +5943,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   };
   window.saEditorCloseX=function(){
     const el=editor();
-    if(el&&window.__saEditorOpeningHTML!==undefined&&el.innerHTML!==window.__saEditorOpeningHTML){
+    if(el&&window.__saEditorOpeningHTML!==undefined&&(el.innerHTML!==window.__saEditorOpeningHTML||document.getElementById('saEditorHeadingInput').value!==window.__saEditorOpeningTitle)){
       if(!window.confirm('You have unsaved changes. Close without saving?'))return;
     }
     if(el)window.__saEditorOpeningHTML=el.innerHTML;
@@ -6487,7 +6499,7 @@ async function saOpenCatalogBookPage(id,path=''){
   const prose=path?saCatalogBookProse(page.blocks,heading):'';
   const rows=page.children.map(([child,label])=>`<li><button type="button" data-catalog-page="${esc(child)}">${esc(label)}</button></li>`).join('');
   host.innerHTML=`<section class="source-archive-view catalog-book-view">
-   <div class="breadcrumb">Scripture Library / Śrīla Prabhupāda / Books${path?' / '+esc(title):''}</div>
+   <div class="breadcrumb" data-catalog-path="${esc(path)}">Scripture Library / Śrīla Prabhupāda / Books${path?' / '+esc(title):''}</div>
    <div class="spiritual-document-heading"><h1>${esc(heading)}</h1>${navigation}</div>
    ${prose?`<article class="versecard source-book-reader"><div class="sa-reading-body">${prose}</div></article>`:''}
    ${rows?`<ul class="spiritual-year-documents source-archive-list">${rows}</ul>`:''}

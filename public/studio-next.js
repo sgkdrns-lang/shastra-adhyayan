@@ -75,17 +75,24 @@
     return view;
   }
 
-  function authorBreadcrumb(title) {
+  function studioBreadcrumb(title, parents = []) {
     const trail = document.createElement('nav');
     trail.className = 'breadcrumb studio-author-crumb';
     trail.setAttribute('aria-label', 'Collection breadcrumb');
-    trail.append(button('Śrīla Prabhupāda', showAuthor, 'studio-crumb-button'), ' / ', title);
+    for (const [name, action] of [['Home', () => saShowWelcome()], ...parents]) {
+      trail.append(button(name, action, 'studio-crumb-button'), ' / ');
+    }
+    const current = document.createElement('span');
+    current.setAttribute('aria-current', 'page');
+    current.textContent = title;
+    trail.append(current);
     return trail;
   }
 
   function showAuthor() {
     select('prabhupada');
     const view = showIndex('studio-author', 'Śrīla Prabhupāda');
+    view.prepend(studioBreadcrumb('Śrīla Prabhupāda'));
     const grid = document.createElement('div');
     grid.className = 'studio-author-grid';
     const collections = [['books', 'Books', 'prabhupada-books.webp'], ['classes', 'Lectures', 'prabhupada-lecture.webp'],
@@ -94,7 +101,7 @@
     for (const [id, title, image] of collections) {
       const source = library.querySelector(`#authorTree > [data-library-order="${id}"]`);
       const trigger = source?.matches('button') ? source : source?.querySelector('button');
-      const card = button(title, id === 'books' ? showBooks : id === 'others' ? showOthers : () => trigger?.click(), 'studio-entry-card studio-author-card');
+      const card = button(title, id === 'books' ? showBooks : id === 'others' ? showOthers : ['letters', 'transcripts'].includes(id) ? () => showArchiveChoices(id, title) : () => trigger?.click(), 'studio-entry-card studio-author-card');
       const label = document.createElement('strong');
       label.textContent = title;
       card.replaceChildren(collectionImage(image), label);
@@ -103,10 +110,28 @@
     view.append(grid);
   }
 
+  function showArchiveChoices(id, title) {
+    const view = showIndex('studio-' + id, title);
+    view.prepend(studioBreadcrumb(title, [['Śrīla Prabhupāda', showAuthor]]));
+    const grid = document.createElement('div');
+    grid.className = 'studio-theme-grid';
+    grid.append(
+      entry('By Year', 'Browse the archive by year', id, () => saOpenScriptureArchive(id)),
+      entry('By Topic', 'Browse the archive by topic', id, () => {
+        const topic = showIndex('studio-' + id, title + ' by Topic');
+        topic.prepend(studioBreadcrumb('By Topic', [['Śrīla Prabhupāda', showAuthor], [title, () => showArchiveChoices(id, title)]]));
+        const message = document.createElement('p');
+        message.textContent = 'No topics have been added yet.';
+        topic.append(message);
+      }),
+    );
+    view.append(grid);
+  }
+
   function showBooks() {
     select('prabhupada');
     const view = showIndex('studio-books', 'Books');
-    view.prepend(authorBreadcrumb('Books'));
+    view.prepend(studioBreadcrumb('Books', [['Śrīla Prabhupāda', showAuthor]]));
     const grid = document.createElement('div');
     grid.className = 'studio-book-grid';
     for (const book of books()) {
@@ -146,7 +171,7 @@
 
   function showOthers() {
     const view = showIndex('studio-others', 'Others');
-    view.prepend(authorBreadcrumb('Others'));
+    view.prepend(studioBreadcrumb('Others', [['Śrīla Prabhupāda', showAuthor]]));
     const grid = document.createElement('div');
     grid.className = 'studio-theme-grid';
     for (const source of library.querySelectorAll('[data-other-item]')) {
@@ -275,7 +300,8 @@
       card.append(heading);
     }
     const passage = document.createElement('blockquote');
-    passage.textContent = quote.quote;
+    if (quote.html) passage.innerHTML = quote.html;
+    else passage.textContent = quote.quote;
     const source = document.createElement('figcaption');
     const label = quote.url ? document.createElement('a') : document.createElement('span');
     label.textContent = quote.source;
@@ -322,7 +348,20 @@
   function showQuotes(favorites = false) {
     select(favorites ? 'favorites' : 'quotes');
     const view = showIndex('studio-quotes', favorites ? 'Favorites' : 'Quotes');
-    const quotes = savedQuotes().filter(quote => !favorites || quote.favorite);
+    const quotes = savedQuotes().filter(quote => favorites ? quote.favorite : !quote.favoriteOnly);
+    const kind = favorites ? 'favorite' : 'quote';
+    view.append(button('Add ' + kind, () => saOpenEditor('', null, null, {
+      heading: 'Add ' + kind,
+      contentTitle: '',
+      onSave(html) {
+        const title = document.getElementById('saEditorHeadingInput').value.trim();
+        const quote = new DOMParser().parseFromString(html, 'text/html').body.textContent;
+        if (!title && !quote.trim()) return;
+        const item = { id: crypto.randomUUID(), title, quote, html, source: '', favorite: favorites, favoriteOnly: favorites };
+        localStorage.setItem(quoteKey, JSON.stringify([item, ...savedQuotes()]));
+        showQuotes(favorites);
+      },
+    }), 'soft'));
     if (!quotes.length) {
       const note = document.createElement('p');
       note.textContent = favorites ? 'Mark a saved quote as a favorite to see it here.' : 'Select a passage in the reader and choose Save quote to add your first quote.';
@@ -337,6 +376,19 @@
         localStorage.setItem(quoteKey, JSON.stringify(updated));
         showQuotes(favorites);
       }, 'soft'));
+      card.append(button('Edit', () => {
+        saOpenEditor('quote', null, card.querySelector('blockquote'), {
+          contentTitle: quote.title || '',
+          html: quote.html ?? esc(quote.quote).replaceAll('\n', '<br>'),
+          onSave(html) {
+            const title = document.getElementById('saEditorHeadingInput').value.trim();
+            const plain = new DOMParser().parseFromString(html, 'text/html').body.textContent;
+            localStorage.setItem(quoteKey, JSON.stringify(savedQuotes().map(item =>
+              item.id === quote.id ? {...item, title, html, quote: plain} : item)));
+            showQuotes(favorites);
+          },
+        });
+      }, 'soft'));
       card.append(button('Remove quote', () => {
         if (!confirm('Remove this saved quote?')) return;
         localStorage.setItem(quoteKey, JSON.stringify(savedQuotes().filter(item => item.id !== quote.id)));
@@ -348,30 +400,39 @@
   }
 
   const selectionTools = document.getElementById('selectionAction');
-  const saveQuote = button('Save quote', () => {
+  function saveSelectedQuote(favorite = false) {
     if (!selectedPassageRange?.startContainer?.isConnected) return;
     const quote = (window.getSelection()?.toString().trim() || selectedPassageRange.toString().trim());
     const context = getActiveCaptureContext();
     const source = context?.reference;
     if (!source || !quote) return;
-    const entered = prompt('Quote title (optional)', '');
-    if (entered === null) return;
-    const title = entered.trim();
+    const title = modern ? '' : prompt('Quote title (optional)', '');
+    if (title === null) return;
     try {
       const quotes = savedQuotes();
-      if (!quotes.some(item => item.quote === quote && item.source === source && item.title === title)) {
-        localStorage.setItem(quoteKey, JSON.stringify([{ id: crypto.randomUUID(), title, quote, source, documentId: context.documentId, sourceType: context.sourceType }, ...quotes]));
+      const existing = quotes.find(item => item.quote === quote && item.source === source && item.documentId === context.documentId);
+      if (existing) {
+        existing.favorite ||= favorite;
+        if (!favorite) existing.favoriteOnly = false;
+      } else {
+        quotes.unshift({ id: crypto.randomUUID(), title, quote, source, favorite, favoriteOnly: favorite,
+          documentId: context.documentId, sourceType: context.sourceType });
       }
+      localStorage.setItem(quoteKey, JSON.stringify(quotes));
       selectionTools.classList.remove('show');
       window.getSelection()?.removeAllRanges();
-      quoteNotice.textContent = 'Quote saved to Quotes.';
+      quoteNotice.textContent = favorite ? 'Added to Favorites.' : 'Quote saved to Quotes.';
       quoteNotice.hidden = false;
       clearTimeout(quoteNoticeTimer);
       quoteNoticeTimer = setTimeout(() => { quoteNotice.hidden = true; }, 3500);
     } catch {
       alert('The quote could not be saved in this browser.');
     }
-  }, 'studio-save-quote');
+  }
+  const saveQuote = button('Save quote', () => saveSelectedQuote(), 'studio-save-quote');
+  const saveFavorite = button('Favorite', () => saveSelectedQuote(true), 'studio-save-quote');
+  saveFavorite.addEventListener('pointerdown', event => event.preventDefault());
+  if (modern) selectionTools?.append(saveFavorite);
   const quoteNotice = document.createElement('p');
   quoteNotice.className = 'studio-quote-notice';
   quoteNotice.setAttribute('role', 'status');
@@ -392,6 +453,34 @@
     sidebar.before(libraryButton);
     return;
   }
+
+  const editorBackdrop = document.getElementById('saEditorBackdrop');
+  const editorPanel = editorBackdrop.querySelector('.sa-editor');
+  const editorHandle = editorPanel.querySelector('.sa-editor-head');
+  editorBackdrop.setAttribute('aria-modal', 'false');
+  let editorDrag;
+  const placeEditor = (left, top) => {
+    editorPanel.style.left = Math.max(0, Math.min(left, innerWidth - editorPanel.offsetWidth)) + 'px';
+    editorPanel.style.top = Math.max(0, Math.min(top, innerHeight - editorPanel.offsetHeight)) + 'px';
+    editorPanel.style.right = 'auto';
+    editorPanel.style.bottom = 'auto';
+  };
+  editorHandle.addEventListener('pointerdown', event => {
+    if (event.button !== 0 || event.target.closest('button')) return;
+    const {left, top} = editorPanel.getBoundingClientRect();
+    editorDrag = { id: event.pointerId, x: event.clientX - left, y: event.clientY - top };
+    editorHandle.setPointerCapture(event.pointerId);
+  });
+  editorHandle.addEventListener('pointermove', event => {
+    if (editorDrag?.id === event.pointerId) placeEditor(event.clientX - editorDrag.x, event.clientY - editorDrag.y);
+  });
+  editorHandle.addEventListener('lostpointercapture', () => { editorDrag = null; });
+  window.addEventListener('resize', () => {
+    if (editorPanel.style.left && editorBackdrop.classList.contains('show')) {
+      const {left, top} = editorPanel.getBoundingClientRect();
+      placeEditor(left, top);
+    }
+  });
 
   const organization = document.createElement('details');
   organization.className = 'studio-organization studio-sidebar-section';
@@ -474,6 +563,7 @@
     select('bhajans');
     const view = showIndex('studio-bhajans', 'Bhajans and Prayers');
     view.classList.add('studio-bhajans');
+    view.prepend(studioBreadcrumb('Bhajans and Prayers'));
     const navigation = document.createElement('nav');
     navigation.className = 'studio-collection-nav';
     navigation.setAttribute('aria-label', 'Bhajans and Prayers collections');
@@ -578,6 +668,13 @@
       body.append(passage);
     }
     prepare();
+    if (body.querySelector('.studio-song-gloss')) {
+      const reading = document.createElement('select');
+      reading.setAttribute('aria-label', 'Bhajan reading format');
+      reading.append(new Option('Stanzas with available word by word and translation', ''), new Option('Stanzas with translation', 'translation'));
+      reading.addEventListener('change', () => { body.dataset.songDisplay = reading.value; });
+      article.prepend(reading);
+    }
     if (song.audio.length) {
       const audio = document.createElement('audio');
       audio.controls = true;
@@ -678,6 +775,7 @@
     return false;
   }
 
+  const prayerStudyVerses = new WeakMap();
   const baseCaptureContext = window.getActiveCaptureContext;
   window.getActiveCaptureContext = function() {
     if (activeBookId === 'studio-bhajans') {
@@ -687,8 +785,8 @@
       if (!body || !workspace.contains(body) || body !== studyBody(range.endContainer)) return null;
       return {
         reference: body.dataset.captureReference,
-        verse: {},
-        passageOnly: true,
+        verse: prayerStudyVerses.get(body) || {},
+        passageOnly: !prayerStudyVerses.has(body),
         sourceType: body.dataset.studioStudyKind,
         documentId: body.dataset.studioStudyId,
       };
@@ -742,7 +840,13 @@
     const status = document.createElement('p');
     status.setAttribute('role', 'status');
     status.textContent = 'Loading verses…';
-    view.append(heading, status);
+    view.classList.add('studio-prayer-reading');
+    view.setAttribute('data-translation', '');
+    const format = document.createElement('select');
+    format.setAttribute('aria-label', 'Prayer reading format');
+    format.append(new Option('Śloka with translation', 'translation'), new Option('Śloka only', 'verse'));
+    format.addEventListener('change', () => view.toggleAttribute('data-translation', format.value === 'translation'));
+    view.append(heading, format, status);
     const [book, ranges] = prayer;
     try {
       const pages = new Map();
@@ -772,11 +876,13 @@
           article.className = 'studio-prayer-verse';
           const id = book + ':' + verse.path.replaceAll('/', '.');
           const { body, prepare } = devotionalStudyBody(article, 'prayer', id, verse.reference);
-          for (const [field, className] of [['devanagari','bg-scripture'], ['transliteration','bg-scripture'], ['synonyms',''], ['translation',''], ['purport','']]) {
+          prayerStudyVerses.set(body, verse);
+          for (const [field, className] of [['devanagari','bg-scripture'], ['transliteration','bg-scripture'], ['translation','']]) {
             for (const text of [verse[field]].flat().filter(Boolean)) {
               const passage = document.createElement('p');
               passage.className = 'bg-content ' + className;
               passage.textContent = text;
+              if (field === 'translation') passage.dataset.prayerTranslation = '';
               body.append(passage);
             }
           }
@@ -796,6 +902,7 @@
     entry('Bhajans and Prayers', 'Devotional songs and prayers', 'bhajans', () => showDevotionalLibrary()),
     entry('Others', 'Browse additional author collections', 'authors', () => {
       const view = showIndex('studio-authors', 'Others');
+      view.prepend(studioBreadcrumb('Others'));
       const message = document.createElement('p');
       message.textContent = 'No additional authors have been added yet.';
       view.append(message);
@@ -834,7 +941,10 @@
       <h1 id="studio-login-title">Śāstra Adhyayan</h1>
       <p class="studio-login-tagline">A sacred space for studying scriptures.</p>
     </header>
+      <button type="button" class="studio-login-open">Log in</button>
+      <dialog class="studio-login-dialog" aria-label="Log in">
       <form class="studio-login-form">
+        <button type="button" class="studio-login-close" aria-label="Close login">×</button>
         <label for="studio-login-email">Email address</label>
         <input id="studio-login-email" type="email" autocomplete="username" required>
         <label for="studio-login-password">Password</label>
@@ -843,15 +953,21 @@
         <button type="button" class="studio-forgot-password" disabled>Forgot password?</button>
         <p class="studio-login-status" role="status" aria-live="polite">Checking your session…</p>
       </form>
+      </dialog>
     <img class="studio-login-background" src="/studio-images/prabhupada-reading-retouched.webp" width="1354" height="1161"
       alt="Śrīla Prabhupāda reading Śrīmad-Bhāgavatam at a desk with his books">`;
   shell.before(login);
   const form = login.querySelector('form');
+  const loginDialog = login.querySelector('dialog');
+  const openLogin = () => { if (!loginDialog.open) loginDialog.showModal(); };
+  login.querySelector('.studio-login-open').addEventListener('click', openLogin);
+  login.querySelector('.studio-login-close').addEventListener('click', () => loginDialog.close());
   const email = login.querySelector('input[type="email"]');
   const password = login.querySelector('input[type="password"]');
   const submit = login.querySelector('[type="submit"]');
   const status = login.querySelector('[role="status"]');
   const forgot = login.querySelector('.studio-forgot-password');
+  login.querySelector('.studio-login-open').addEventListener('click', () => email.focus());
   const root = document.documentElement;
   const siteMenu = document.getElementById('siteMenu');
   const accountAction = siteMenu?.querySelector(`button[onclick="openInfoPanel('login')"]`);
@@ -868,9 +984,11 @@
       if (siteMenu && !siteMenu.hidden) toggleSiteMenu();
       saShowWelcome();
       form.reset();
-      email.focus({preventScroll:true});
+      login.querySelector('.studio-login-open').focus({preventScroll:true});
     }
+    if (recovering) openLogin();
     if (signedIn) {
+      if (loginDialog.open) loginDialog.close();
       password.value = '';
       if (!wasSignedIn) {
         const heading = landing.querySelector('h2');
@@ -1011,12 +1129,11 @@
         heading.append(number, name);
         const verses = document.createElement('div');
         verses.className = 'studio-chapter-verses';
-        const read = button('Read chapter in order', () => {
+        const read = button('Open chapter', () => {
           contents.open = false;
           const chapterNumber = Number(number.textContent.match(/\d+/)?.[0]);
           if (!chapterNumber) return;
-          goBgChapter(chapterNumber);
-          requestAnimationFrame(() => workspace.querySelector('.sa-advanced-toggle')?.click());
+          saBgShowChapterOverview(chapterNumber);
         }, 'soft studio-read-chapter');
         chapter.append(heading, read, verses);
         chapter.addEventListener('toggle', () => {
@@ -1038,16 +1155,108 @@
   }
 
   function updateAuthorBreadcrumb() {
-    if (shell.dataset.studioSection !== 'prabhupada') return;
     for (const trail of workspace.querySelectorAll('.breadcrumb, .bg-breadcrumb, .sa-sb-crumb')) {
       const libraryLink = trail.querySelector('button[onclick*="breadcrumbNavigate"][onclick*="library"]');
       if (libraryLink) {
-        const separator = libraryLink.nextSibling;
-        libraryLink.remove();
-        if (separator?.nodeType === Node.TEXT_NODE && /^\s*\/\s*$/.test(separator.textContent)) separator.remove();
+        if (libraryLink.textContent !== 'Home') libraryLink.textContent = 'Home';
+        libraryLink.onclick = () => saShowWelcome();
       }
       const author = trail.querySelector('button[onclick*="breadcrumbNavigate"][onclick*="author"]');
-      if (author) author.onclick = showAuthor;
+      if (!author) continue;
+      author.onclick = showAuthor;
+      if (trail.getAttribute('aria-label') === 'Archive breadcrumb' && ['letters', 'transcripts'].includes(activeBookId)) {
+        let collection = trail.querySelector('[data-studio-archive-parent]');
+        const id = activeBookId;
+        const title = id === 'letters' ? 'Letters' : 'Transcripts';
+        if (!collection) {
+          collection = button(title, () => showArchiveChoices(id, title), 'studio-crumb-button');
+          collection.dataset.studioArchiveParent = '';
+          author.nextSibling.after(collection, ' / ');
+        }
+      }
+      if (trail.querySelector('button[onclick*="breadcrumbNavigate"][onclick*="book"]')) {
+        let catalog = trail.querySelector('[data-studio-catalog]');
+        if (!catalog) {
+          catalog = button('Books', showBooks, 'studio-crumb-button');
+          catalog.dataset.studioCatalog = '';
+          author.nextSibling.after(catalog, ' / ');
+        }
+        catalog.onclick = showBooks;
+      }
+    }
+  }
+
+  const showGitaOverview = window.saBgShowChapterOverview;
+  window.saBgShowChapterOverview = number => {
+    bgChapter = Math.max(1, Math.min(18, Number(number) || 1));
+    bgIndex = 0;
+    bgFrontKey = null;
+    showGitaOverview(bgChapter);
+    window.saRenderChapterContents?.();
+    workspace.scrollTop = 0;
+  };
+  window.changeBgChapter = offset => {
+    const chapter = bgChapter + offset;
+    if (chapter >= 1 && chapter <= 18) saBgShowChapterOverview(chapter);
+  };
+  const showBhagavatamChapter = window.saSbShowChapter;
+  window.saSbShowChapter = async key => {
+    await showBhagavatamChapter(key);
+    if (activeBookId === 'sb' && importedChapterKey === key) {
+      window.saRenderChapterContents?.();
+      workspace.scrollTop = 0;
+    }
+  };
+
+  function updateReaderLocation() {
+    const host = document.getElementById('bgView');
+    if (!host) return;
+    const chapter = host.querySelector('.sa-bg-overview[data-bg-chapter]');
+    const sbOverview = host.querySelector('.sa-sb-overview > .sa-sb-crumb');
+    const prose = host.querySelector('.catalog-book-view > .breadcrumb:not(.studio-author-crumb)');
+    if (prose) {
+      const book = books().find(item => item.id === activeBookId);
+      if (book) {
+        const path = prose.dataset.catalogPath;
+        const parents = [['Śrīla Prabhupāda', showAuthor], ['Books', showBooks]];
+        if (path) {
+          parents.push([book.title, () => saOpenCatalogBookPage(book.id)]);
+          const parent = path.replace(/[^/]+\/$/, '');
+          if (parent) parents.push(['Contents', () => saOpenCatalogBookPage(book.id, parent)]);
+        }
+        prose.replaceWith(studioBreadcrumb(path ? host.querySelector('.catalog-book-view h1').textContent : book.title, parents));
+      }
+    }
+    const spiritual = host.querySelector('.spiritual-document > .breadcrumb, .spiritual-year-workspace > .breadcrumb');
+    if (chapter) {
+      const trail = chapter.querySelector(':scope > .breadcrumb');
+      if (trail && !trail.classList.contains('studio-author-crumb')) {
+        trail.replaceWith(studioBreadcrumb('Bhagavad-gītā As It Is', [
+          ['Śrīla Prabhupāda', showAuthor], ['Books', showBooks],
+        ]));
+        const newTrail = chapter.querySelector('.studio-author-crumb');
+        newTrail.lastElementChild.replaceWith(button('Bhagavad-gītā As It Is', saBgShowBookOverview, 'studio-crumb-button'));
+        const number = Number(chapter.dataset.bgChapter);
+        saReadingArrows(chapter.querySelector('.sa-sb-section-head'),
+          number > 1 ? () => saBgShowChapterOverview(number - 1) : null,
+          number < 18 ? () => saBgShowChapterOverview(number + 1) : null);
+      }
+    }
+    if (sbOverview) {
+      const parents = studioBreadcrumb('Śrīmad-Bhāgavatam', [['Śrīla Prabhupāda', showAuthor], ['Books', showBooks]]);
+      parents.lastElementChild.replaceWith(button('Śrīmad-Bhāgavatam', saSbShowBook, 'studio-crumb-button'));
+      const cantoLink = sbOverview.querySelector('button[onclick*="saSbShowCanto"]');
+      if (cantoLink) parents.append(' / ', cantoLink);
+      sbOverview.replaceWith(parents);
+    }
+    if (spiritual && !spiritual.classList.contains('studio-author-crumb')) {
+      const year = spiritual.querySelector('[data-spiritual-back]')?.textContent ||
+        spiritual.closest('[data-spiritual-workspace-year]')?.dataset.spiritualWorkspaceYear;
+      const trail = studioBreadcrumb(year || 'Spiritual Master', year ? [['Spiritual Master', () => saOpenSpiritualYear()]] : []);
+      if (year && spiritual.closest('.spiritual-document')) {
+        trail.lastElementChild.replaceWith(button(year, () => saOpenSpiritualYear(year), 'studio-crumb-button'));
+      }
+      spiritual.replaceWith(trail);
     }
   }
 
@@ -1059,6 +1268,7 @@
     if (id === 'letters' || id === 'transcripts' || id === 'spiritual') select(id);
     const panel = id && document.getElementById('book-' + id);
     updateAuthorBreadcrumb();
+    updateReaderLocation();
     shell.classList.toggle('studio-book-context', Boolean(panel) && !welcome);
     if (renderedBook !== id) organization.open = false;
     if (!panel || welcome || document.querySelector('.shell.theme-fullscreen')) {
