@@ -382,24 +382,14 @@ html[data-studio-locked] .studio-login {
   padding: clamp(18px, 5vh, 48px) 14px 20px;
   background: #473124;
 }
-.studio-login::before {
-  content: '';
-  position: absolute;
-  z-index: -3;
-  inset: 0;
-  background: linear-gradient(#291e1980, #291e1999), url('/studio-images/prabhupada-reading.webp') center / cover;
-  filter: blur(24px);
-  transform: scale(1.08);
-  pointer-events: none;
-}
 .studio-login-background {
   position: absolute;
   z-index: -2;
   inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: contain;
-  object-position: center bottom;
+  object-fit: cover;
+  object-position: 67% 32%;
 }
 .studio-login::after {
   content: '';
