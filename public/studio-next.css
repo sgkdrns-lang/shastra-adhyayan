@@ -772,3 +772,72 @@ html[data-studio] .studio-scripture-box > :is(.noi-devanagari, .bg-content, .san
 html[data-studio] :is(#bgView,#noiView):has(.studio-scripture-box .bg-scripture,.studio-scripture-box #noiTranslit) > .sa-advanced-toggle {
   display: none;
 }
+
+html[data-studio] :is(.studio-landing .studio-entry-grid, .studio-book-grid) {
+  gap: clamp(10px, 1.6vw, 23px);
+}
+html[data-studio] :is(.studio-landing .studio-entry-grid .studio-entry-card, .studio-book-grid .studio-book-card) {
+  padding: clamp(9px, 1.1vw, 16px);
+  border: 1px solid #e2cdb5;
+  border-radius: clamp(16px, 1.8vw, 25px);
+  background: #f8efe1;
+  box-shadow: 0 3px 11px #4d371b0d;
+}
+html[data-studio] :is(.studio-landing .studio-entry-grid .studio-entry-card, .studio-book-grid .studio-book-card):hover {
+  border-color: #a57850;
+  background: #fff5e7;
+  box-shadow: 0 7px 18px #4d371b20;
+}
+html[data-studio] :is(.studio-landing .studio-entry-grid .studio-entry-card, .studio-book-grid .studio-book-card):focus-visible {
+  outline: 2px solid #646b3b;
+  outline-offset: 3px;
+}
+html[data-studio] .studio-landing .studio-entry-grid .studio-card-photo {
+  height: clamp(90px, 17vh, 164px);
+  padding: 0;
+  border-radius: 12px;
+  background: #efe2cf;
+}
+html[data-studio] .studio-landing .studio-entry-grid .studio-card-text {
+  padding: 10px 2px 3px;
+}
+html[data-studio] :is(.studio-landing .studio-entry-grid .studio-card-text strong, .studio-book-card strong) {
+  color: #653d25;
+  font-family: Georgia, serif;
+  font-size: clamp(1rem, 1.4vw, 1.28rem);
+  line-height: 1.25;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+html[data-studio] .studio-book-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 174px), 1fr));
+}
+html[data-studio] .studio-book-grid .studio-book-card {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  align-content: start;
+  justify-content: stretch;
+  aspect-ratio: auto;
+  gap: 12px;
+}
+html[data-studio] .studio-book-art {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 5 / 6;
+  padding: 12px;
+  border-radius: 12px;
+  background: #efe2cf;
+}
+html[data-studio] .studio-book-grid .studio-book-card img {
+  width: auto;
+  max-width: 100%;
+  height: 100%;
+  max-height: 230px;
+  min-height: 0;
+  aspect-ratio: auto;
+  object-fit: contain;
+  filter: drop-shadow(3px 5px 4px #52361e38);
+}
+@media (max-width: 500px) {
+  html[data-studio] .studio-book-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

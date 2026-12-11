@@ -136,14 +136,18 @@
     grid.className = 'studio-book-grid';
     for (const book of books()) {
       const card = button(book.title, () => activateBook(book.id), 'studio-book-card');
+      const cover = document.createElement('span');
+      cover.className = 'studio-book-art';
       const image = document.createElement('img');
       image.src = '/studio-covers/' + book.id + '.jpg';
       image.width = 320;
       image.height = 508;
-      image.alt = book.title;
+      image.alt = '';
       image.loading = 'lazy';
-      card.setAttribute('aria-label', book.title);
-      card.replaceChildren(image);
+      cover.append(image);
+      const title = document.createElement('strong');
+      title.textContent = book.title;
+      card.replaceChildren(cover, title);
       grid.append(card);
     }
     view.append(grid);
