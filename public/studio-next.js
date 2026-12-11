@@ -443,20 +443,140 @@
     card.append(text);
     return card;
   }
+  const devotionalTabs = [
+    ['home', 'Bhajans'], ['books', 'Songbooks'], ['sp', 'Śrīla Prabhupāda'], ['prayers', 'Prayers'],
+  ];
+  let prayerReferences;
+  function readPrayerReferences() {
+    prayerReferences ??= fetch('/studio-prayer-references.json').then(response => {
+      if (!response.ok) throw new Error('Prayer references could not be loaded.');
+      return response.json();
+    }).catch(error => {
+      prayerReferences = null;
+      throw error;
+    });
+    return prayerReferences;
+  }
+
+  function showDevotionalLibrary(tab = 'home', prayer) {
+    select('bhajans');
+    const view = showIndex('studio-bhajans', 'Bhajans and Prayers');
+    view.classList.add('studio-bhajans');
+    const navigation = document.createElement('nav');
+    navigation.className = 'studio-collection-nav';
+    navigation.setAttribute('aria-label', 'Bhajans and Prayers collections');
+    for (const [id, label] of devotionalTabs) {
+      const option = button(label, () => showDevotionalLibrary(id), 'soft');
+      if (id === tab) option.setAttribute('aria-current', 'page');
+      navigation.append(option);
+    }
+    view.append(navigation);
+    if (tab === 'prayers') {
+      if (prayer) void renderPrayer(view, prayer);
+      else void renderPrayerList(view);
+      return;
+    }
+    const reader = document.createElement('iframe');
+    reader.className = 'studio-bhajans-reader';
+    reader.title = 'VS Nectar · ' + devotionalTabs.find(([id]) => id === tab)[1];
+    reader.src = 'https://vsnectar.web.app/' + tab;
+    reader.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms');
+    reader.setAttribute('allow', 'autoplay; encrypted-media; fullscreen');
+    view.append(reader);
+  }
+
+  function prayerLabel([book, ranges]) {
+    return book.toUpperCase() + ' ' + ranges.join(' & ');
+  }
+
+  async function renderPrayerList(view) {
+    const status = document.createElement('p');
+    status.setAttribute('role', 'status');
+    status.textContent = 'Loading prayer references…';
+    view.append(status);
+    try {
+      const groups = new Map();
+      for (const entry of await readPrayerReferences()) {
+        const [book, ranges] = entry;
+        const title = book === 'bg' ? 'Bhagavad-gītā' : 'Śrīmad-Bhāgavatam · Canto ' + ranges[0].split('.')[0];
+        if (!groups.has(title)) groups.set(title, []);
+        groups.get(title).push(entry);
+      }
+      if (!view.isConnected) return;
+      status.remove();
+      for (const [title, entries] of groups) {
+        const group = document.createElement('details');
+        group.className = 'studio-prayer-group';
+        const heading = document.createElement('summary');
+        heading.textContent = title;
+        const list = document.createElement('div');
+        list.className = 'studio-prayer-references';
+        for (const entry of entries) list.append(button(prayerLabel(entry), () => showDevotionalLibrary('prayers', entry), 'soft'));
+        group.append(heading, list);
+        view.append(group);
+      }
+    } catch (error) {
+      if (status.isConnected) sbLoadError(status, error, () => showDevotionalLibrary('prayers'));
+    }
+  }
+
+  async function renderPrayer(view, prayer) {
+    const heading = document.createElement('h2');
+    heading.textContent = prayerLabel(prayer);
+    const status = document.createElement('p');
+    status.setAttribute('role', 'status');
+    status.textContent = 'Loading verses…';
+    view.append(heading, status);
+    const [book, ranges] = prayer;
+    try {
+      const pages = new Map();
+      for (const range of ranges) {
+        const parts = range.split('.');
+        const [start, end = start] = parts.pop().split('-').map(Number);
+        const chapter = parts.join('/');
+        const doc = await vedabasePage(book, chapter);
+        const slugs = vedabaseChildSlugs(doc, book, chapter).filter(slug => {
+          const [first, last = first] = slug.split('-').map(Number);
+          return first <= end && last >= start;
+        });
+        if (!slugs.length) throw new Error('Verse references could not be resolved.');
+        for (const slug of slugs) pages.set(chapter + '/' + slug, book.toUpperCase() + ' ' + parts.join('.') + '.' + slug);
+      }
+      const entries = [...pages];
+      for (let i = 0; i < entries.length; i += 5) {
+        if (!view.isConnected) return;
+        const verses = await Promise.all(entries.slice(i, i + 5).map(async ([path, reference]) => {
+          const verse = vedabaseVerse(await vedabasePage(book, path));
+          if (!verse.transliteration && !verse.devanagari && !verse.translation) throw new Error('A verse could not be read.');
+          return { ...verse, reference };
+        }));
+        if (!view.isConnected) return;
+        for (const verse of verses) {
+          const article = document.createElement('article');
+          article.className = 'studio-prayer-verse';
+          const title = document.createElement('h3');
+          title.textContent = verse.reference;
+          article.append(title);
+          for (const [field, className] of [['devanagari','bg-scripture'], ['transliteration','bg-scripture'], ['translation','']]) {
+            if (!verse[field]) continue;
+            const passage = document.createElement('p');
+            passage.className = 'bg-content ' + className;
+            passage.textContent = verse[field];
+            article.append(passage);
+          }
+          status.before(article);
+        }
+      }
+      status.remove();
+    } catch (error) {
+      if (status.isConnected) sbLoadError(status, error, () => showDevotionalLibrary('prayers', prayer));
+    }
+  }
+
   landing.querySelector('.studio-entry-grid').append(
     entry('Śrīla Prabhupāda', 'Books, lectures, letters, and transcripts', 'prabhupada', showAuthor),
     entry('Spiritual Master', 'Browse teachings by year or upload your own files', 'spiritual', showSpiritual),
-    entry('Bhajans and Prayers', 'Devotional songs and prayers', 'bhajans', () => {
-      const view = showIndex('studio-bhajans', 'Bhajans and Prayers');
-      view.classList.add('studio-bhajans');
-      const reader = document.createElement('iframe');
-      reader.className = 'studio-bhajans-reader';
-      reader.title = 'VS Nectar · Vaishnava Songs';
-      reader.src = 'https://vsnectar.web.app/home';
-      reader.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms');
-      reader.setAttribute('allow', 'autoplay; encrypted-media; fullscreen');
-      view.append(reader);
-    }),
+    entry('Bhajans and Prayers', 'Devotional songs and prayers', 'bhajans', () => showDevotionalLibrary()),
     entry('Others', 'Browse additional author collections', 'authors', () => {
       const view = showIndex('studio-authors', 'Others');
       const message = document.createElement('p');

@@ -616,3 +616,10 @@ html[data-studio] .shell[data-studio-section="bhajans"] > .main { grid-column: 1
   border-radius: 10px;
   background: var(--studio-paper);
 }
+
+.studio-prayer-group { padding: 9px 10px; border-block-end: 1px solid var(--studio-line); }
+.studio-prayer-group summary { color: var(--studio-ink); cursor: pointer; }
+.studio-prayer-references { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 8px; }
+.studio-prayer-verse { border-block-start: 1px solid var(--studio-line); padding: 10px 0; }
+.studio-prayer-verse p { white-space: pre-line; }
+.studio-bhajans-reader { height: max(430px, calc(100dvh - 220px)); }
