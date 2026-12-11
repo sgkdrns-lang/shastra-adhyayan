@@ -481,7 +481,6 @@ html[data-studio] .shell.studio-at-home {
 .studio-landing .studio-entry-card:focus-visible { outline: 2px solid #4e735a; outline-offset: 3px; }
 .studio-landing .studio-entry-card::after { top: auto; bottom: 12px; right: 12px; color: #5e7764; font-weight: 400; }
 .studio-card-photo { width: 100%; height: clamp(84px, 10vw, 122px); object-fit: cover; display: block; }
-.studio-entry-card[data-collection="prabhupada"] .studio-card-photo { object-position: center 32%; }
 .studio-entry-card .studio-card-text { padding: 10px 35px 11px 12px; margin: 0; }
 .studio-card-text strong { display: block; color: #283e32; font-size: 1rem; }
 .studio-card-text > span { margin-top: 3px; font-size: .76rem; line-height: 1.4; }
@@ -541,9 +540,15 @@ html[data-studio] .shell.studio-at-home::-webkit-scrollbar-thumb { background: #
   align-content: stretch;
   min-width: 0;
 }
-.studio-landing .studio-entry-grid .studio-card-photo { height: clamp(104px, 20vh, 182px); }
-.studio-landing .studio-entry-card[data-collection="prabhupada"] .studio-card-photo { object-position: center 18%; }
-.studio-landing .studio-entry-card[data-collection="spiritual"] .studio-card-photo { object-position: 45% 31%; }
+.studio-landing .studio-entry-grid .studio-card-photo {
+  box-sizing: border-box;
+  height: clamp(104px, 20vh, 182px);
+  padding: 6px;
+  object-fit: contain;
+  object-position: center;
+  background: #eee7dc;
+}
+.studio-landing .studio-entry-card[data-collection="spiritual"] .studio-card-photo { background: #eee8df; }
 .studio-photo-credits { margin-top: 14px; font-size: .72rem; color: var(--studio-muted); }
 
 html[data-studio] .shell[data-studio-section="prabhupada"] > .main {
