@@ -393,8 +393,6 @@
   const landing = document.createElement('main');
   landing.className = 'studio-landing';
   landing.innerHTML = `
-    <header class="studio-landing-heading"><h1>Welcome to Śāstra Adhyayan</h1>
-      <p>A sacred space for reading and studying Vedic scriptures.</p></header>
     <section aria-labelledby="studio-library-title">
       <h2 id="studio-library-title">Scripture Library</h2>
       <div class="studio-entry-grid"></div>
@@ -430,7 +428,7 @@
     entry('Quotes', 'Read and copy the passages you’ve saved', 'quotes', () => showQuotes()),
     entry('Favorites', 'Return to your favorite quotes', 'favorites', () => showQuotes(true)),
   );
-  landing.querySelector('.studio-landing-heading').append(button('Open a random verse', () => {
+  landing.querySelector('[aria-labelledby="studio-themes-title"]').append(button('Open a random verse', () => {
     const verse = bgData[Math.floor(Math.random() * bgData.length)];
     goBgReference(verse.reference);
   }, 'studio-random-verse'));
@@ -440,6 +438,128 @@
   featured.append(featuredHeading, quoteCard(saTeachingQuotes[saLocalDay() % saTeachingQuotes.length]));
   landing.append(featured);
   shell.prepend(landing);
+
+  const login = document.createElement('main');
+  login.className = 'studio-login';
+  login.setAttribute('aria-labelledby', 'studio-login-title');
+  login.innerHTML = `
+    <div class="studio-login-card">
+      <p class="studio-login-welcome">Welcome to</p>
+      <h1 id="studio-login-title">Śāstra Adhyayan</h1>
+      <p class="studio-login-tagline">A sacred space for studying scriptures.</p>
+      <form class="studio-login-form">
+        <label for="studio-login-email">Email address</label>
+        <input id="studio-login-email" type="email" autocomplete="username" required>
+        <label for="studio-login-password">Password</label>
+        <input id="studio-login-password" type="password" autocomplete="current-password" required>
+        <button type="submit" disabled>Sign in</button>
+        <button type="button" class="studio-forgot-password" disabled>Forgot password?</button>
+        <p class="studio-login-status" role="status" aria-live="polite">Checking your session…</p>
+      </form>
+    </div>`;
+  shell.before(login);
+  const form = login.querySelector('form');
+  const email = login.querySelector('input[type="email"]');
+  const password = login.querySelector('input[type="password"]');
+  const submit = login.querySelector('[type="submit"]');
+  const status = login.querySelector('[role="status"]');
+  const forgot = login.querySelector('.studio-forgot-password');
+  const root = document.documentElement;
+  let auth;
+  let signedIn = false;
+  let recovering = new URLSearchParams(location.hash.slice(1)).get('type') === 'recovery';
+
+  function updateSession(session) {
+    const wasSignedIn = signedIn;
+    signedIn = Boolean(session?.user) && !recovering;
+    root.toggleAttribute('data-studio-locked', !signedIn);
+    if (!signedIn && wasSignedIn) {
+      saShowWelcome();
+      form.reset();
+    }
+    if (signedIn) {
+      password.value = '';
+      if (!wasSignedIn) {
+        const heading = landing.querySelector('h2');
+        heading.tabIndex = -1;
+        heading.focus({preventScroll:true});
+      }
+    }
+    email.required = !recovering;
+    email.hidden = recovering;
+    email.labels[0].hidden = recovering;
+    password.labels[0].textContent = recovering ? 'New password' : 'Password';
+    password.autocomplete = recovering ? 'new-password' : 'current-password';
+    submit.textContent = recovering ? 'Save new password' : 'Sign in';
+    forgot.hidden = recovering;
+    forgot.disabled = false;
+    status.textContent = recovering ? 'Enter a new password for your account.' : '';
+    submit.disabled = false;
+  }
+
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (!auth || signedIn || submit.disabled) return;
+    submit.disabled = true;
+    status.textContent = 'Signing in…';
+    try {
+      if (recovering) {
+        const { error } = await auth.updateUser({ password:password.value });
+        if (error) throw error;
+        recovering = false;
+        const { data } = await auth.getSession();
+        updateSession(data.session);
+        return;
+      }
+      const { data, error } = await auth.signInWithPassword({ email:email.value.trim(), password:password.value });
+      if (error) throw error;
+      updateSession(data.session);
+    } catch (error) {
+      status.textContent = error.message || 'Sign-in failed. Please try again.';
+    } finally {
+      submit.disabled = false;
+    }
+  });
+
+  forgot.addEventListener('click', async () => {
+    if (!email.reportValidity()) return;
+    forgot.disabled = true;
+    status.textContent = 'Sending password reset email…';
+    try {
+      const { error } = await auth.resetPasswordForEmail(email.value.trim(), { redirectTo:location.origin + location.pathname });
+      if (error) throw error;
+      status.textContent = 'If this email belongs to an approved account, a reset link has been sent.';
+    } catch (error) {
+      status.textContent = error.message || 'Could not send the password reset email.';
+    } finally {
+      forgot.disabled = false;
+    }
+  });
+
+  function connectAuth() {
+    auth = window.saSupabase?.auth;
+    if (!auth) {
+      status.textContent = 'Sign-in is temporarily unavailable. Refresh to try again.';
+      return;
+    }
+    auth.onAuthStateChange((event, session) => {
+      if (event === 'PASSWORD_RECOVERY') recovering = true;
+      if (event === 'SIGNED_OUT' || (event === 'INITIAL_SESSION' && !session)) recovering = false;
+      if (['INITIAL_SESSION', 'SIGNED_IN', 'SIGNED_OUT', 'TOKEN_REFRESHED', 'PASSWORD_RECOVERY'].includes(event)) updateSession(session);
+    });
+    auth.getSession().then(({ data, error }) => {
+      if (error) throw error;
+      if (!data.session) recovering = false;
+      updateSession(data.session);
+    }).catch(() => {
+      status.textContent = 'Could not check your session. You can still sign in.';
+      forgot.disabled = false;
+      submit.disabled = false;
+    });
+  }
+  if (window.saSupabase) connectAuth();
+  else if (document.readyState === 'complete') connectAuth();
+  else window.addEventListener('DOMContentLoaded', connectAuth, { once:true });
   workspace.tabIndex = -1;
 
   const contents = document.createElement('details');

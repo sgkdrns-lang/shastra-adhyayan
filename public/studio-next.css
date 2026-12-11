@@ -362,3 +362,70 @@ html[data-studio] .left .studio-read-chapter { margin: 0 3px 4px; padding: 4px; 
 @media(max-width:760px) {
   html[data-studio] .shell > .left { max-height: 230px !important; overflow-y: auto !important; }
 }
+
+html[data-studio][data-studio-locked] .shell,
+html[data-studio][data-studio-locked] .topright { display: none !important; }
+.studio-login { display: none; }
+html[data-studio-locked] .studio-login {
+  display: grid;
+  place-items: start center;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: clamp(20px, 5vw, 52px) 14px;
+  background: #f4f0e6;
+}
+.studio-login-card {
+  box-sizing: border-box;
+  width: min(100%, 470px);
+  padding: clamp(20px, 5vw, 34px);
+  border: 1px solid #e0d8c5;
+  border-radius: 19px;
+  background: #fffdf8;
+  color: #293e37;
+  box-shadow: 0 8px 30px #423d2010;
+}
+.studio-login-welcome { margin: 0 0 5px; font-size: .92rem; color: #626c61; }
+.studio-login-card h1 { margin: 0; font-size: clamp(29px, 6vw, 44px); line-height: 1.15; }
+.studio-login-tagline { margin: 8px 0 19px; font-size: .93rem; color: #58675e; }
+.studio-login-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+.studio-login-form label { font-weight: 600; font-size: .87rem; }
+.studio-login-form input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 42px;
+  margin: 0 0 7px;
+  padding: 8px 10px;
+  border: 1px solid #d5d9cd;
+  border-radius: 7px;
+  background: #fbfcf8;
+  color: #293e37;
+}
+.studio-login-form button {
+  min-height: 40px;
+  border: 1px solid #aec1b4;
+  border-radius: 7px;
+  background: #dce9df;
+  color: #243d33;
+  font-weight: 700;
+}
+.studio-login-form button:hover:enabled { background: #cddfd2; }
+.studio-login-status { min-height: 1.25em; margin: 4px 0 0; font-size: .84rem; color: #62423b; }
+.studio-landing > section:first-child { margin-top: 0; }
+.studio-landing .studio-random-verse {
+  margin: 0;
+  border-color: var(--studio-line);
+  background: var(--studio-paper);
+  color: var(--studio-ink);
+}
+.studio-landing .studio-random-verse:hover { background: var(--studio-active); }
+.studio-login-form .studio-forgot-password {
+  justify-self: end;
+  min-height: 28px;
+  padding: 0 3px;
+  border: 0;
+  background: transparent;
+  text-decoration: underline;
+  font-size: .82rem;
+}
+.studio-login-form [hidden] { display: none !important; }
