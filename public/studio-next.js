@@ -467,6 +467,8 @@
   const status = login.querySelector('[role="status"]');
   const forgot = login.querySelector('.studio-forgot-password');
   const root = document.documentElement;
+  const siteMenu = document.getElementById('siteMenu');
+  const accountAction = siteMenu?.querySelector(`button[onclick="openInfoPanel('login')"]`);
   let auth;
   let signedIn = false;
   let recovering = new URLSearchParams(location.hash.slice(1)).get('type') === 'recovery';
@@ -475,9 +477,12 @@
     const wasSignedIn = signedIn;
     signedIn = Boolean(session?.user) && !recovering;
     root.toggleAttribute('data-studio-locked', !signedIn);
+    if (accountAction) accountAction.textContent = signedIn ? 'Logout' : 'Login';
     if (!signedIn && wasSignedIn) {
+      if (siteMenu && !siteMenu.hidden) toggleSiteMenu();
       saShowWelcome();
       form.reset();
+      email.focus({preventScroll:true});
     }
     if (signedIn) {
       password.value = '';
@@ -498,6 +503,20 @@
     status.textContent = recovering ? 'Enter a new password for your account.' : '';
     submit.disabled = false;
   }
+
+  if (accountAction) accountAction.onclick = async () => {
+    if (!signedIn || accountAction.disabled) return;
+    accountAction.disabled = true;
+    try {
+      const { error } = await auth.signOut({ scope:'local' });
+      if (error) throw error;
+      if (signedIn) updateSession(null);
+    } catch (error) {
+      alert(error.message || 'Could not log out. Please try again.');
+    } finally {
+      accountAction.disabled = false;
+    }
+  };
 
   form.addEventListener('submit', async event => {
     event.preventDefault();
