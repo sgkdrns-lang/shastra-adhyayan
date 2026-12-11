@@ -33,7 +33,10 @@
     const section = ['home', 'spiritual', 'themes', 'presentations', 'sloka-mala', 'quotes', 'favorites', 'authors', 'bhajans'].includes(id) ? id : 'prabhupada';
     shell.dataset.studioSection = section;
     for (const item of links.querySelectorAll('[data-studio-section]')) {
-      if (modern) item.parentElement.hidden = item.dataset.studioSection !== section;
+      if (modern) {
+        item.parentElement.hidden = item.dataset.studioSection !== section;
+        if (section === 'themes' && item.dataset.studioSection === section) item.parentElement.open = true;
+      }
       if (item.dataset.studioSection === section) item.setAttribute('aria-current', 'page');
       else item.removeAttribute('aria-current');
     }
@@ -268,17 +271,8 @@
     addSection('spiritual', 'Spiritual Master', list => sectionLink(list, 'Browse teachings', 'spiritual', showSpiritual));
   }
   addSection('themes', 'Themes', list => {
-    if (!modern) {
-      list.append(themes);
-      return;
-    }
-    function renderThemes() {
-      list.replaceChildren();
-      sectionLink(list, 'Browse themes', 'themes', showThemes);
-      for (const theme of saThemeHierarchy) sectionLink(list, theme.name, 'themes', () => saOpenThemeWorkspace(theme.id));
-    }
-    renderThemes();
-    new MutationObserver(renderThemes).observe(themes, {childList:true, subtree:true});
+    if (modern) sectionLink(list, 'Browse themes', 'themes', showThemes);
+    list.append(themes);
   });
   addSection('sloka-mala', modern ? 'Ślokas' : 'Śloka Mala', list => {
     sectionLink(list, 'All collections', 'sloka-mala', showMala);
@@ -1355,7 +1349,9 @@
     const panel = id && document.getElementById('book-' + id);
     updateAuthorBreadcrumb();
     updateReaderLocation();
-    shell.classList.toggle('studio-book-context', Boolean(panel) && !welcome);
+    const themeWorkspace = shell.classList.contains('theme-fullscreen');
+    if (modern && themeWorkspace && selected !== 'themes') select('themes');
+    shell.classList.toggle('studio-book-context', Boolean(panel) && !welcome && !themeWorkspace);
     if (renderedBook !== id) organization.open = false;
     if (!panel || welcome || document.querySelector('.shell.theme-fullscreen')) {
       shell.classList.remove('studio-classic-sections');
