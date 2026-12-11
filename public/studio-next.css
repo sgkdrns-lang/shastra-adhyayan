@@ -995,3 +995,65 @@ html[data-studio] .studio-overview-notes {
   }
   html[data-studio] .shell.studio-classic-sections > .right > :not(.studio-organization) { display: none !important; }
 }
+
+html[data-studio] .studio-flow {
+  border: 0;
+  border-block-end: 1px solid var(--studio-line);
+  border-radius: 0;
+  padding: 0 0 .65rem;
+  margin-block: .8rem 1.15rem;
+}
+html[data-studio] .studio-flow > summary { cursor: pointer; font-weight: 600; }
+html[data-studio] .studio-flow-body { min-height: 2.5rem; padding: .6rem 0 0 1rem; }
+html[data-studio] .studio-flow-body .soft { margin-block-start: .5rem; }
+html[data-studio] .scripture-book-overview > .studio-contents {
+  border: 0;
+  background: transparent;
+  padding: 0;
+}
+html[data-studio] .scripture-book-overview > .studio-contents > summary { display: none; }
+html[data-studio] .scripture-book-overview .studio-contents-items { display: block; }
+html[data-studio] .scripture-book-overview .studio-contents-item {
+  display: block;
+  width: auto;
+  padding: .45rem 0;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  color: var(--green);
+  font-size: 1.05rem;
+  text-align: start;
+}
+html[data-studio] .scripture-book-overview .studio-contents-item strong {
+  display: inline;
+  margin-inline-start: .5em;
+  font: inherit;
+}
+html[data-studio] .scripture-book-overview .studio-contents-item:is(:hover,:focus-visible) { text-decoration: underline; }
+
+html[data-studio] .studio-book-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 165px), 1fr));
+}
+html[data-studio] .studio-book-grid .studio-book-card {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  border-radius: 8px;
+  text-align: center;
+}
+html[data-studio] .studio-book-grid .studio-book-card:hover {
+  border-color: var(--studio-line);
+  background: var(--studio-paper);
+}
+html[data-studio] .studio-book-grid .studio-book-art {
+  padding: 0;
+  background: transparent;
+  aspect-ratio: 320 / 508;
+}
+html[data-studio] .studio-book-grid .studio-book-art img {
+  width: 100%;
+  max-height: none;
+}
+@media (max-width: 500px) {
+  html[data-studio] .studio-book-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

@@ -1277,6 +1277,7 @@
       const book = books().find(item => item.id === activeBookId);
       if (book) {
         const path = prose.dataset.catalogPath;
+        if (!path) prose.parentElement.setAttribute('data-studio-book-index', '');
         const parents = [['Śrīla Prabhupāda', showAuthor], ['Books', showBooks]];
         if (path) {
           parents.push([book.title, () => saOpenCatalogBookPage(book.id)]);
@@ -1332,6 +1333,19 @@
   const desktopSections = matchMedia('(min-width: 1051px)');
   const rightColumn = shell.querySelector(':scope > .right');
 
+  function ensureBookFlow(heading) {
+    if (heading.nextElementSibling?.matches('.studio-book-flow')) return heading.nextElementSibling;
+    const flow = document.createElement('details');
+    flow.className = 'studio-book-flow studio-flow';
+    const summary = document.createElement('summary');
+    summary.textContent = 'Book Flow';
+    const blank = document.createElement('div');
+    blank.className = 'studio-flow-body';
+    flow.append(summary, blank);
+    heading.after(flow);
+    return flow;
+  }
+
   function refreshContents() {
     const welcome = document.body.classList.contains('sa-home-active');
     shell.classList.toggle('studio-at-home', welcome);
@@ -1373,12 +1387,15 @@
       }
     }
     const bookHeading = bookLanding?.querySelector('.sa-sb-section-head');
+    const proseHeading = host?.querySelector('.catalog-book-view[data-studio-book-index] > .spiritual-document-heading');
+    if (authorView && proseHeading) ensureBookFlow(proseHeading);
     if (!authorView) {
       if (contents.parentElement !== sidebar) sidebar.insertBefore(contents, organization.parentElement === sidebar ? organization : null);
     } else if (bookHeading) {
-      if (bookHeading.nextElementSibling !== contents) {
+      const flow = ensureBookFlow(bookHeading);
+      if (flow.nextElementSibling !== contents) {
         contents.open = true;
-        bookHeading.after(contents);
+        flow.after(contents);
       }
     } else {
       contents.remove();
@@ -1391,7 +1408,7 @@
     shell.classList.toggle('studio-classic-sections', useRightColumn);
     if (useRightColumn) {
       if (organization.parentElement !== rightColumn) {
-        organization.open = true;
+        organization.open = false;
         rightColumn.prepend(organization);
       }
     } else if (showSections) {

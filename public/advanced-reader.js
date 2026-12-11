@@ -217,7 +217,7 @@
     const status = element('p', '', 'Loading ślokas…');
     index.append(element('h2', '', 'Ślokas'), status);
     const title = standalone ? (activeBookId === 'noi' ? 'Texts Overview' : 'Mantra Overview') : 'Chapter Overview';
-    const notes = element('section', 'studio-overview-notes');
+    const notes = element('details', 'studio-overview-notes studio-flow');
     const body = element('div', 'studio-overview-body');
     const key = 'saStudyOverviewV1_' + chapter.key;
     const refreshOverview = () => {
@@ -230,7 +230,9 @@
       if (body.isConnected) refreshOverview();
     }, {once: true});
     const edit = control('Edit overview text', () => saOpenEditor(title, key, body));
-    notes.append(element('h2', '', title), edit, body);
+    const flowBody = element('div', 'studio-flow-body');
+    flowBody.append(body, edit);
+    notes.append(element('summary', '', standalone ? title : 'Chapter Flow'), flowBody);
     const heading = overview.querySelector(':scope > .sa-sb-section-head, :scope > h2');
     if (heading) heading.after(notes);
     else overview.prepend(notes);
