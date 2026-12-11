@@ -403,7 +403,7 @@
       <h2 id="studio-themes-title">Study</h2>
     </section>`;
   const cardImages = {
-    prabhupada: 'prabhupada-biography.webp',
+    prabhupada: 'prabhupada-paris.webp',
     spiritual: 'radhanath-biography.webp',
     bhajans: 'prabhupada-germany-1974.webp',
     authors: 'author-books.webp',
