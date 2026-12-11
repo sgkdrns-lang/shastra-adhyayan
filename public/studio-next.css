@@ -542,7 +542,7 @@ html[data-studio] .shell.studio-at-home::-webkit-scrollbar-thumb { background: #
 }
 .studio-landing .studio-entry-grid .studio-card-photo {
   box-sizing: border-box;
-  height: clamp(104px, 20vh, 182px);
+  height: clamp(96px, 18vh, 148px);
   padding: 6px;
   object-fit: contain;
   object-position: center;
@@ -583,4 +583,23 @@ html[data-studio] .shell[data-studio-section="prabhupada"] > .main {
 @media (min-width: 800px) and (max-height: 720px) {
   .studio-landing .studio-themes-entry .studio-card-text { padding-block: 6px; }
   .studio-landing .studio-themes-entry .studio-card-mark { margin-top: 6px; }
+}
+
+html[data-studio] .shell[data-studio-section="bhajans"] { grid-template-columns: minmax(0,1fr) !important; }
+html[data-studio] .shell[data-studio-section="bhajans"] > .left { display: none !important; }
+html[data-studio] .shell[data-studio-section="bhajans"] > .main { grid-column: 1 / -1 !important; grid-row: 1 !important; }
+.studio-landing .studio-entry-grid .studio-entry-card {
+  padding: 5px;
+  border-radius: 15px;
+  box-shadow: 0 2px 0 #d7cbbb, 0 7px 15px #3c342014;
+}
+.studio-landing .studio-entry-grid .studio-entry-card:hover {
+  box-shadow: 0 2px 0 #a3ae9d, 0 9px 20px #3c342020;
+}
+.studio-landing .studio-entry-grid .studio-card-photo {
+  border-radius: 11px;
+  background-color: #eee7dc;
+}
+@media(min-width:800px) {
+  .studio-landing .studio-entry-grid { grid-template-columns: repeat(4,minmax(0,1fr)); }
 }

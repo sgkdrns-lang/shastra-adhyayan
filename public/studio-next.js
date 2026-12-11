@@ -30,7 +30,7 @@
   let selected = '';
   const select = (id) => {
     selected = id;
-    const section = ['home', 'spiritual', 'themes', 'presentations', 'sloka-mala', 'quotes', 'favorites', 'authors'].includes(id) ? id : 'prabhupada';
+    const section = ['home', 'spiritual', 'themes', 'presentations', 'sloka-mala', 'quotes', 'favorites', 'authors', 'bhajans'].includes(id) ? id : 'prabhupada';
     shell.dataset.studioSection = section;
     for (const item of links.querySelectorAll('[data-studio-section]')) {
       if (modern) item.parentElement.hidden = item.dataset.studioSection !== section;
@@ -403,8 +403,9 @@
       <h2 id="studio-themes-title">Study</h2>
     </section>`;
   const cardImages = {
-    prabhupada: 'prabhupada-speaking.webp',
-    spiritual: 'radhanath-swami-teaching.webp',
+    prabhupada: 'prabhupada-biography.webp',
+    spiritual: 'radhanath-biography.webp',
+    bhajans: 'prabhupada-germany-1974.webp',
     authors: 'author-books.webp',
   };
   function collectionImage(file) {
@@ -445,6 +446,12 @@
   landing.querySelector('.studio-entry-grid').append(
     entry('Śrīla Prabhupāda', 'Books, lectures, letters, and transcripts', 'prabhupada', showAuthor),
     entry('Spiritual Master', 'Browse teachings by year or upload your own files', 'spiritual', showSpiritual),
+    entry('Bhajans and Prayers', 'Devotional songs and prayers', 'bhajans', () => {
+      const view = showIndex('studio-bhajans', 'Bhajans and Prayers');
+      const message = document.createElement('p');
+      message.textContent = 'No bhajans or prayers have been added yet.';
+      view.append(message);
+    }),
     entry('Others', 'Browse additional author collections', 'authors', () => {
       const view = showIndex('studio-authors', 'Others');
       const message = document.createElement('p');
@@ -466,6 +473,7 @@
   const credits = document.createElement('details');
   credits.className = 'studio-photo-credits';
   credits.innerHTML = `<summary>Photo credits</summary><ul>
+    <li><a href="https://commons.wikimedia.org/wiki/File:Prabhupada_Germany_Studio.jpg">Harmonium photograph</a> by Christian Jansen, <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>, resized.</li>
     <li><a href="https://commons.wikimedia.org/wiki/File:SP_in_a_lecture_in_front_of_Rupa_Goswami_samadhi.jpg">Lecture photograph</a> via Vrindavan Chandrodaya Mandir, <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>, resized.</li>
     <li><a href="https://commons.wikimedia.org/wiki/File:Prabhupadai-handwrite.jpg">Handwriting</a> uploaded by Wikidas, <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>.</li>
     <li><a href="https://commons.wikimedia.org/wiki/File:Prabupada_books.jpg">Book photograph</a> by Aavindraa, CC0, resized.</li>
