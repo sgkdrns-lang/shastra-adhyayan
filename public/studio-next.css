@@ -759,3 +759,16 @@ html[data-studio] .shell.studio-book-context > .right { display: none !important
 }
 html[data-studio] .catalog-book-view { max-width: none; }
 html[data-studio] .catalog-book-view .source-archive-list { max-width: none; }
+html[data-studio] .studio-scripture-box {
+  background: var(--studio-paper);
+  border: 1px solid var(--studio-line);
+  border-radius: 10px;
+  padding: 10px 14px;
+  margin-block: 10px;
+}
+html[data-studio] .studio-scripture-box > :is(.noi-devanagari, .bg-content, .sanskrit) {
+  margin-block: 4px;
+}
+html[data-studio] :is(#bgView,#noiView):has(.studio-scripture-box .bg-scripture,.studio-scripture-box #noiTranslit) > .sa-advanced-toggle {
+  display: none;
+}

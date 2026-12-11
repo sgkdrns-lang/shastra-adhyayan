@@ -1212,6 +1212,18 @@
     const host = document.getElementById('bgView');
     if (!host) return;
     const chapter = host.querySelector('.sa-bg-overview[data-bg-chapter]');
+    const sbReading = activeBookId === 'sb' && importedChapterKey && host.querySelector('.sb-verse-reader');
+    if (sbReading) {
+      const trail = host.querySelector(':scope > .breadcrumb:not(.studio-author-crumb)');
+      if (trail) {
+        const canto = Number(importedChapterKey.split('.')[0]);
+        const parents = studioBreadcrumb('Canto ' + canto, [
+          ['Śrīla Prabhupāda', showAuthor], ['Books', showBooks], ['Śrīmad-Bhāgavatam', saSbShowBook],
+        ]);
+        parents.lastElementChild.replaceWith(button('Canto ' + canto, () => saSbShowCanto(canto), 'studio-crumb-button'));
+        trail.replaceWith(parents);
+      }
+    }
     const sbOverview = host.querySelector('.sa-sb-overview > .sa-sb-crumb');
     const prose = host.querySelector('.catalog-book-view > .breadcrumb:not(.studio-author-crumb)');
     if (prose) {

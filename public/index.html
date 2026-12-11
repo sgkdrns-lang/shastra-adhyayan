@@ -5498,7 +5498,12 @@ window.saSbOverviewReady=true;
    const editKey=el.closest('#noiView')?'saEdit_noi_'+noiData[noiIndex].number+'_'+el.id:key;
    editNode(el,label,editKey);
   });
-  if(withTitle)action('Title',()=>editVerseTitle());
+  if(withTitle){
+   action('Title',()=>editVerseTitle());
+   if(document.documentElement.hasAttribute('data-studio')){
+    action('Advanced View',()=>el.closest('#bgView,#noiView')?.querySelector('.sa-advanced-toggle')?.click());
+   }
+  }
   trigger.addEventListener('click',e=>{e.stopPropagation();const opening=pop.hidden;closeMenus(pop);pop.hidden=!opening;trigger.setAttribute('aria-expanded',String(opening));});
   wrap.append(trigger,pop);row.appendChild(wrap);
  }
@@ -5579,7 +5584,24 @@ window.saSbOverviewReady=true;
    }
   }
   if(shloka)shloka.dataset.readerEditKey=prefix+(shloka.id||'shloka');
-  if(verseRow&&shloka){const refHead=$('h3',verseRow)||$('h2',verseRow);if(refHead){const key='saEdit_'+ctx.book+'_'+ctx.ref+'_'+(shloka.id||'shloka');addMenu(verseRow,'Shloka',shloka,key,true,shloka);}}
+  if(verseRow&&shloka){
+   let copyTarget=shloka;
+   if(document.documentElement.hasAttribute('data-studio')){
+    let box=shloka.parentElement.closest('.studio-scripture-box');
+    if(!box){
+     box=document.createElement('div');box.className='studio-scripture-box';
+     const original=card.querySelector('#noiDevanagari,.noi-devanagari,[data-source-devanagari],[data-source-bengali]');
+     const label=shloka.previousElementSibling;
+     if(label?.matches('.content-heading-row,.bg-copy-row')&&(!label.textContent.trim()||/transliteration/i.test(label.textContent)))label.hidden=true;
+     (original||shloka).before(box);
+     if(original)box.append(original);
+     box.append(shloka);
+    }
+    copyTarget=box;
+   }
+   const refHead=$('h3',verseRow)||$('h2',verseRow);
+   if(refHead){const key='saEdit_'+ctx.book+'_'+ctx.ref+'_'+(shloka.id||'shloka');addMenu(verseRow,'Shloka',shloka,key,true,copyTarget);}
+  }
   const purport=$('#bgPurport,#importedPurport,#noiPurport',card);
   if(purport)purport.dataset.readerEditKey=prefix+purport.id;
   const purportHeading=purport?.previousElementSibling;
