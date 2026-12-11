@@ -603,3 +603,5 @@ html[data-studio] .shell[data-studio-section="bhajans"] > .main { grid-column: 1
 @media(min-width:800px) {
   .studio-landing .studio-entry-grid { grid-template-columns: repeat(4,minmax(0,1fr)); }
 }
+
+#studio-library-title[tabindex="-1"]:focus { outline: none; }
