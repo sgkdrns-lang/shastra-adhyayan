@@ -146,7 +146,10 @@ button,input,textarea,select{font:inherit}button{cursor:pointer;border:1px solid
 .selection-tools button.tool-active{outline:2px solid var(--green);outline-offset:2px;background:var(--green2);color:var(--green)}
 
 .theme-search-hint{font-size:11px;color:var(--muted);padding:7px 2px}
-#themeChoices{min-height:28px;max-height:84px;overflow:auto}
+#themeChoices{min-height:28px;max-height:112px;overflow:auto}
+#captureCreateThemeButton{margin-block:8px}
+#captureCreateThemeForm:not([hidden]){display:grid;gap:6px;margin-bottom:8px}
+#captureCreateThemeForm button{justify-self:start}
 #selectionAction{z-index:9}
 
 .noi-chapter-title{font-size:18px;margin:4px 0 14px;color:var(--ink)}
@@ -1134,6 +1137,12 @@ body.sa-home-active .shell>.main{overflow-y:auto}
  <input id="captureThemeSearch" type="search" placeholder="Search themes…" oninput="filterCaptureThemes()">
  <div class="theme-list capture-theme-results" id="themeChoices" aria-live="polite"></div>
  <div class="sub" id="captureThemeSelected">No themes selected</div>
+ <button type="button" class="soft" id="captureCreateThemeButton" aria-controls="captureCreateThemeForm" aria-expanded="false" onclick="toggleCaptureThemeCreation()">＋ Create theme</button>
+ <form id="captureCreateThemeForm" hidden onsubmit="createCaptureTheme(event)">
+  <label for="captureNewThemeName">New theme name</label>
+  <input id="captureNewThemeName" required>
+  <button type="submit" class="soft">Create and select</button>
+ </form>
  <label>Optional subtheme</label><input id="captureSubtheme" placeholder="Choose or add a subtheme">
  <label>Captured source</label><div class="notice" id="capturePreview">NOI 1 · Shloka + Translation</div>
  <div class="modalfoot"><button onclick="closeModal('tagModal')">Cancel</button><button class="primary" onclick="saveCapture()">Save to Themes</button></div>
@@ -1310,12 +1319,40 @@ function renderCaptureSelectedThemes(){
   host.appendChild(btn);
  });
 }
+function toggleCaptureThemeCreation(open=document.getElementById('captureCreateThemeForm').hidden){
+ const form=document.getElementById('captureCreateThemeForm');
+ form.hidden=!open;
+ document.getElementById('captureCreateThemeButton').setAttribute('aria-expanded',String(open));
+ if(open){
+  const name=document.getElementById('captureNewThemeName');
+  name.value=document.getElementById('captureThemeSearch').value.trim();
+  name.focus();
+ }
+}
+function resetCaptureThemeSearch(){
+ document.getElementById('captureThemeSearch').value='';
+ toggleCaptureThemeCreation(false);
+}
+function createCaptureTheme(event){
+ event.preventDefault();
+ const input=document.getElementById('captureNewThemeName');
+ const name=input.value.trim();
+ if(!name||!saCreateThemeNode(name))return;
+ captureSelectedThemes.push(name);
+ resetCaptureThemeSearch();
+ filterCaptureThemes();
+ document.getElementById('captureCreateThemeButton').focus();
+
+}
 function filterCaptureThemes(){
  const q=normalizeSearchText(document.getElementById('captureThemeSearch').value||'');
  const host=document.getElementById('themeChoices');
- const list=[...new Set(sidebarThemes)].filter(x=>!captureSelectedThemes.includes(x)&&(!q||normalizeSearchText(x).includes(q)));
+ const list=new Set();
+ saWalkThemes(saThemeHierarchy,node=>{
+  if(node.name&&!captureSelectedThemes.includes(node.name)&&normalizeSearchText(node.name).includes(q))list.add(node.name);
+ });
  host.replaceChildren();
- if(!list.length){host.textContent='No matching unselected themes found.';}
+ if(!list.size)host.textContent=q?'No matching themes found.':(captureSelectedThemes.length?'All themes selected.':'No themes yet.');
  list.forEach(theme=>{
   const btn=document.createElement('button');btn.type='button';btn.className='theme-chip';btn.dataset.theme=theme;btn.textContent=theme;
   btn.addEventListener('click',()=>toggleCaptureTheme(btn));host.appendChild(btn);
@@ -1327,12 +1364,13 @@ function toggleCaptureTheme(btn){
  if(!captureSelectedThemes.includes(theme))captureSelectedThemes.push(theme);
  const search=document.getElementById('captureThemeSearch');
  search.value='';filterCaptureThemes();search.focus();
+
 }
 function openTag(){
  const ctx=getActiveCaptureContext();
  if(ctx?.passageOnly){captureSelectedText();return;}
  captureDialogContext=ctx;
- document.getElementById('tagModal').classList.remove('passage-only-capture');selectedPassageText='';captureMode='Shloka + Translation';captureSelectedThemes=[];document.getElementById('selectionAction').classList.remove('show');document.getElementById('tagModal').classList.add('show');document.getElementById('capturePreview').textContent=`Text ${noiData[noiIndex].number} · Shloka + Translation`;document.getElementById('captureThemeSearch').value='';filterCaptureThemes();}
+ document.getElementById('tagModal').classList.remove('passage-only-capture');selectedPassageText='';captureMode='Shloka + Translation';captureSelectedThemes=[];document.getElementById('selectionAction').classList.remove('show');document.getElementById('tagModal').classList.add('show');document.getElementById('capturePreview').textContent=`Text ${noiData[noiIndex].number} · Shloka + Translation`;resetCaptureThemeSearch();filterCaptureThemes();}
 function chooseCapture(el,mode){document.querySelectorAll('.capture').forEach(x=>x.classList.remove('chosen'));el.classList.add('chosen');captureMode=mode;document.getElementById('capturePreview').textContent=`${captureDialogContext?.reference||getActiveCaptureContext()?.reference||''} · ${mode}`;}
 function chooseFloatingTool(btn,kind){
  document.querySelectorAll('#selectionAction button').forEach(x=>x.classList.remove('tool-active'));
@@ -1363,14 +1401,13 @@ function captureSelectedText(){
  document.querySelectorAll('.capture').forEach(x=>x.classList.toggle('chosen',x.textContent.includes('Selected Passage')));
  const heading=document.getElementById('captureHeading');
  const preview=document.getElementById('capturePreview');
- const search=document.getElementById('captureThemeSearch');
  const modal=document.getElementById('tagModal');
  if(heading)heading.value='';
  const subtheme=document.getElementById('captureSubtheme');
  if(subtheme)subtheme.value='';
  if(preview)preview.textContent=ctx.passageOnly?ctx.reference+'\n'+selectedPassageText.slice(0,180):`${ctx.reference} · Selected Passage: ${selectedPassageText.slice(0,180)}`;
  captureSelectedThemes=[];
- if(search)search.value='';
+ resetCaptureThemeSearch();
  if(modal){modal.classList.toggle('passage-only-capture',!!ctx.passageOnly);modal.classList.add('show');}
  filterCaptureThemes();
  const toolbar=document.getElementById('selectionAction');
@@ -3684,7 +3721,7 @@ window.saWorkspaceOpenTagDialog=function(){
  const heading=document.getElementById('captureHeading'),subtheme=document.getElementById('captureSubtheme');
  if(heading)heading.value='';
  if(subtheme)subtheme.value='';
- const search=document.getElementById('captureThemeSearch');if(search)search.value='';
+ resetCaptureThemeSearch();
  document.querySelectorAll('#tagModal .capture').forEach((el,i)=>el.classList.toggle('chosen',i===0));
  const preview=document.getElementById('capturePreview');if(preview)preview.textContent=`${ctx.reference} · Shloka + Translation`;
  if(typeof filterCaptureThemes==='function')filterCaptureThemes();
