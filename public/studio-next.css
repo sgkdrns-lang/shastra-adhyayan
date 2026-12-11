@@ -264,12 +264,15 @@ html:not([data-studio]) .studio-index {
   --studio-active: #e6e1d3;
   --studio-deep: #102a2c;
 }
-.studio-study-start {
-  margin-top: 10px;
+.studio-study-heading {
+  margin: 14px 0 0;
+  border-block: 1px solid var(--studio-line);
+  padding-block: 10px;
 }
-html[data-studio] .studio-study-start {
-  box-shadow: 0 -1px var(--studio-line);
+.studio-study-heading .studio-link {
+  font-size: clamp(16px, 1.4vw, 21px);
+  font-weight: 750;
+  color: var(--studio-ink);
+  padding-inline: 10px;
 }
-@media(max-width:760px) {
-  html[data-studio] .studio-links button[data-studio-section="quotes"] { margin-top: 10px; }
-}
+.studio-mala-back { margin-block-end: 14px; }

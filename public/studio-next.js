@@ -158,8 +158,72 @@
     switcher.textContent = 'Classic view';
     document.querySelector('.topright')?.append(switcher);
   }
-  addLink('sloka-mala', 'Śloka Mala', () => showBooks(true)).classList.add('studio-study-start');
-  addLink('quotes', 'Quotes', showQuotes);
+  const malaChoices = [
+    ['Ratnamala · Cantos 1–6', () => showRatnamala(1, 6)],
+    ['Ratnamala · Cantos 7–12', () => showRatnamala(7, 12)],
+    ['CC · Caitanya-caritāmṛta', () => openMalaBook('cc')],
+    ['BG · Bhagavad-gītā', () => openMalaBook('bg')],
+    ['Tatva Mala', showTatvaMala],
+    ['NOI · Nectar of Instruction', () => openMalaBook('noi')],
+    ['Śrī Īśopaniṣad', () => openMalaBook('iso')],
+  ];
+
+  function openMalaBook(id) {
+    saRestoreWorkspaceReader();
+    select('sloka-mala');
+    activateBook(id);
+  }
+
+  function malaGrid(view, choices) {
+    const grid = document.createElement('div');
+    grid.className = 'studio-theme-grid';
+    for (const [name, open] of choices) grid.append(button(name, open, 'studio-theme-title'));
+    view.append(grid);
+    return grid;
+  }
+
+  function showMala() {
+    select('sloka-mala');
+    malaGrid(showIndex('studio-mala', 'Śloka Mala'), malaChoices);
+  }
+
+  async function showRatnamala(first, last) {
+    select('sloka-mala');
+    const view = showIndex('studio-mala', 'Ratnamala · Cantos ' + first + '–' + last);
+    view.append(button('Back to Śloka Mala', showMala, 'soft studio-mala-back'));
+    try {
+      const { cantos } = await loadImportedScripture('sb');
+      if (!view.isConnected) return;
+      malaGrid(view, cantos.filter(canto => canto.number >= first && canto.number <= last).map(canto => [
+        'Canto ' + canto.number + ' · ' + canto.title,
+        async () => {
+          openMalaBook('sb');
+          await openImportedScripture('sb', false, true);
+          if (activeBookId === 'sb') saSbShowCanto(canto.number);
+        },
+      ]));
+    } catch {
+      if (view.isConnected) view.append(button('Retry loading cantos', () => showRatnamala(first, last), 'soft'));
+    }
+  }
+
+  function showTatvaMala() {
+    select('sloka-mala');
+    const view = showIndex('studio-mala', 'Tatva Mala');
+    const message = document.createElement('p');
+    message.textContent = 'No verses have been added to Tatva Mala yet.';
+    view.append(message, button('Back to Śloka Mala', showMala, 'soft'));
+  }
+
+  function studySection(id, title, open) {
+    const item = addLink(id, title, open);
+    const heading = document.createElement('h2');
+    heading.className = 'studio-study-heading';
+    item.replaceWith(heading);
+    heading.append(item);
+  }
+  studySection('sloka-mala', 'Śloka Mala', showMala);
+  studySection('quotes', 'Quotes', showQuotes);
 
   const quoteKey = 'saStudioQuotesV1';
   function savedQuotes() {
@@ -305,7 +369,7 @@
     return card;
   }
   landing.querySelector('.studio-entry-grid').append(
-    entry('Śloka Mala', 'Read verses, synonyms, translations, and purports', 'sloka-mala', () => showBooks(true)),
+    entry('Śloka Mala', 'Read verses, synonyms, translations, and purports', 'sloka-mala', showMala),
     entry('Spiritual Master', 'Browse teachings by year or upload your own files', 'spiritual', showSpiritual),
   );
   landing.querySelector('.studio-themes-entry').append(
@@ -405,7 +469,7 @@
     }
     if (renderedBook !== id) {
       renderedBook = id;
-      select('books');
+      if (selected !== 'sloka-mala') select('books');
       contents.open = !workspace.querySelector(':is(#bgView,#noiView):not([hidden]) .versecard');
     }
     for (const restored of workspace.querySelectorAll('.studio-contents')) {
