@@ -348,7 +348,7 @@
   const landing = document.createElement('main');
   landing.className = 'studio-landing';
   landing.innerHTML = `
-    <header class="studio-landing-heading"><h1>Śāstra Adhyayan</h1>
+    <header class="studio-landing-heading"><h1>Welcome to Śāstra Adhyayan</h1>
       <p>A sacred space for reading and studying Vedic scriptures.</p></header>
     <section aria-labelledby="studio-library-title">
       <h2 id="studio-library-title">Scripture Library</h2>
@@ -369,16 +369,17 @@
     return card;
   }
   landing.querySelector('.studio-entry-grid').append(
-    entry('Śloka Mala', 'Read verses, synonyms, translations, and purports', 'sloka-mala', showMala),
+    entry('Śrīla Prabhupāda', 'Books, lectures, letters, and transcripts', 'prabhupada', () => showBooks()),
     entry('Spiritual Master', 'Browse teachings by year or upload your own files', 'spiritual', showSpiritual),
   );
   landing.querySelector('.studio-themes-entry').append(
-    entry('Quotes', 'Read and copy the passages you’ve saved', 'themes', showQuotes),
-    entry('Open a random verse', 'Explore a verse from the Bhagavad-gītā', 'books', () => {
-      const verse = bgData[Math.floor(Math.random() * bgData.length)];
-      goBgReference(verse.reference);
-    }),
+    entry('Śloka Mala', 'Browse verse collections by book and canto', 'sloka-mala', showMala),
+    entry('Quotes', 'Read and copy the passages you’ve saved', 'quotes', showQuotes),
   );
+  landing.querySelector('.studio-landing-heading').append(button('Open a random verse', () => {
+    const verse = bgData[Math.floor(Math.random() * bgData.length)];
+    goBgReference(verse.reference);
+  }, 'studio-random-verse'));
   const featured = document.createElement('section');
   const featuredHeading = document.createElement('h2');
   featuredHeading.textContent = 'From Śrīla Prabhupāda’s teachings';
