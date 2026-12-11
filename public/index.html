@@ -811,7 +811,7 @@ body.sa-home-active .shell>.main{overflow-y:auto}
 </style>
 
 <link rel="stylesheet" href="/advanced-reader.css?v=2">
-<script defer src="/advanced-reader.js?v=4"></script>
+<script defer src="/advanced-reader.js?v=5"></script>
 </head>
 <body class="sa-home-active">
 <header class="top">
@@ -6171,6 +6171,7 @@ async function saStartCloudSync(user){
     if(!localSet.has(key)){localStorage.setItem(key,JSON.stringify(value));downloaded++;}
   }
   saSyncReady=true;
+  document.dispatchEvent(new Event('sa-cloud-study-restored'));
   saApplyLibrarySectionOrder();
   applySavedBookOrder();
   saApplySavedBookOrder();

@@ -1142,29 +1142,12 @@
     if (renderedBook === 'bg') {
       return [...panel.querySelectorAll('.bg-front-row,.bg-chapter-row')].map(source => {
         if (!source.matches('.bg-chapter-row')) return contentsItem(source);
-        const chapter = document.createElement('details');
-        chapter.className = 'studio-chapter';
-        chapter.setAttribute('name', 'studio-gita-chapters');
-        const heading = document.createElement('summary');
-        const number = document.createElement('span');
-        number.textContent = source.querySelector('strong').textContent;
+        const label = source.querySelector('strong').textContent;
+        const number = Number(label.match(/\d+/)?.[0]);
+        const chapter = button(label, () => saBgShowChapterOverview(number), 'studio-contents-item studio-read-chapter');
         const name = document.createElement('strong');
-        name.textContent = source.dataset.tooltip || number.textContent;
-        heading.append(number, name);
-        const verses = document.createElement('div');
-        verses.className = 'studio-chapter-verses';
-        const read = button('Open chapter', () => {
-          contents.open = false;
-          const chapterNumber = Number(number.textContent.match(/\d+/)?.[0]);
-          if (!chapterNumber) return;
-          saBgShowChapterOverview(chapterNumber);
-        }, 'soft studio-read-chapter');
-        chapter.append(heading, read, verses);
-        chapter.addEventListener('toggle', () => {
-          if (chapter.open && !verses.childElementCount) {
-            verses.append(...[...source.nextElementSibling.querySelectorAll('button')].map(contentsItem));
-          }
-        });
+        name.textContent = source.dataset.tooltip || label;
+        chapter.append(name);
         return chapter;
       });
     }
@@ -1253,8 +1236,11 @@
     const chapter = host.querySelector('.sa-bg-overview[data-bg-chapter]');
     const bgTrail = activeBookId === 'bg' && !bgFrontKey && host.querySelector(':scope > .bg-breadcrumb');
     if (bgTrail && host.querySelector('.bg-verse-nav')) {
-      const number = bgChapter;
-      appendCurrentChapter(bgTrail, gitaTitle(number), () => saBgShowChapterOverview(number));
+      const heading = host.querySelector('.bg-chapter-heading h2');
+      if (heading && !heading.querySelector('button')) {
+        const number = bgChapter;
+        heading.replaceChildren(button(gitaTitle(number), () => saBgShowChapterOverview(number), 'studio-chapter-link'));
+      }
     }
     const cc = activeBookId === 'cc' && sourceReadingContext && host.querySelector('.source-chapter-verse');
     if (cc) {
@@ -1372,10 +1358,34 @@
       if (restored !== organization) restored.remove();
     }
     const authorView = shell.dataset.studioSection === 'prabhupada';
-    if (authorView && contents.parentElement !== workspace) workspace.prepend(contents);
-    if (!authorView && contents.parentElement !== sidebar) sidebar.insertBefore(contents, organization.isConnected ? organization : null);
-    if (authorView && chapterPanel && organization.parentElement !== workspace) workspace.prepend(organization);
-    if (!authorView && chapterPanel && organization.parentElement !== sidebar) sidebar.append(organization);
+    const host = workspace.querySelector('#bgView:not([hidden]), #noiView:not([hidden])');
+    const bookLanding = host?.querySelector('.scripture-book-overview');
+    if (bookLanding) {
+      const previous = bookLanding.querySelector(':scope > .bg-breadcrumb');
+      if (previous) {
+        const trail = studioBreadcrumb('Books', [['Śrīla Prabhupāda', showAuthor]]);
+        trail.lastElementChild.replaceWith(button('Books', showBooks, 'studio-crumb-button'));
+        previous.replaceWith(trail);
+      }
+    }
+    const bookHeading = bookLanding?.querySelector('.sa-sb-section-head');
+    if (!authorView) {
+      if (contents.parentElement !== sidebar) sidebar.insertBefore(contents, organization.parentElement === sidebar ? organization : null);
+    } else if (bookHeading) {
+      if (bookHeading.nextElementSibling !== contents) {
+        contents.open = true;
+        bookHeading.after(contents);
+      }
+    } else {
+      contents.remove();
+    }
+    const reading = host?.querySelector('.versecard:not(.bg-frontmatter-content):not(.source-chapter-verse), .source-chapter-verse[data-source-reference]');
+    if (authorView && chapterPanel && reading && !bookLanding) {
+      if (organization.parentElement !== reading.parentElement) reading.before(organization);
+    } else if (chapterPanel && organization.parentElement !== sidebar) {
+      organization.open = false;
+      sidebar.append(organization);
+    }
     body.classList.toggle('studio-chapter-index', id === 'bg');
     body.replaceChildren(...contentsRows(panel));
   }

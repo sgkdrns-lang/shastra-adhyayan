@@ -926,3 +926,30 @@ html[data-studio] #saChapterOrganisationDialog .modalhead {
   cursor: move;
   touch-action: none;
 }
+
+html[data-studio] .scripture-book-overview > :is(.sa-sb-overview-panels,.scripture-overview-editor),
+html[data-studio] .scripture-book-overview > .sa-sb-section-head > .sa-sb-edit,
+html[data-studio] .sa-bg-overview[data-bg-chapter] > :is(.sa-sb-hero,.sa-sb-overview-panels,.sa-sb-note,.sa-sb-section,#saBgOverviewEditor),
+html[data-studio] .sa-bg-overview[data-bg-chapter] > .sa-sb-section-head > .sa-sb-edit {
+  display: none !important;
+}
+html[data-studio] .studio-organization { margin-block: 8px; }
+html[data-studio] .studio-chapter-link {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+}
+html[data-studio] .studio-chapter-link:hover { text-decoration: underline; }
+html[data-studio] .studio-verse-index {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+html[data-studio] .sa-sb-overview:not(.scripture-book-overview):has(> .studio-overview-notes) > :is(.sa-sb-hero,.sa-sb-overview-panels,.sa-sb-source-summary,.sa-sb-note,.sa-sb-section,#saSbEditorMount),
+html[data-studio] .sa-sb-overview:not(.scripture-book-overview):has(> .studio-overview-notes) > .sa-sb-section-head :is(.sa-sb-edit,.sa-sb-kicker) {
+  display: none !important;
+}
+html[data-studio] .catalog-book-nav-end { display: none; }

@@ -214,13 +214,21 @@
     const chapter = context(host);
     if (!chapter) return;
     const index = element('section', 'studio-chapter-translations');
-    const status = element('p', '', 'Loading verse translations…');
-    index.append(element('h2', '', 'Verses and translations'), status);
+    const status = element('p', '', 'Loading ślokas…');
+    index.append(element('h2', '', 'Ślokas'), status);
     const title = standalone ? (activeBookId === 'noi' ? 'Texts Overview' : 'Mantra Overview') : 'Chapter Overview';
     const notes = element('section', 'studio-overview-notes');
     const body = element('div', 'studio-overview-body');
     const key = 'saStudyOverviewV1_' + chapter.key;
-    body.innerHTML = localStorage.getItem(key) || '';
+    const refreshOverview = () => {
+      const stored = localStorage.getItem(key);
+      try { body.innerHTML = JSON.parse(stored) || ''; }
+      catch { body.innerHTML = stored || ''; }
+    };
+    refreshOverview();
+    document.addEventListener('sa-cloud-study-restored', () => {
+      if (body.isConnected) refreshOverview();
+    }, {once: true});
     const edit = control('Edit overview text', () => saOpenEditor(title, key, body));
     notes.append(element('h2', '', title), edit, body);
     const heading = overview.querySelector(':scope > .sa-sb-section-head, :scope > h2');
@@ -228,29 +236,13 @@
     else overview.prepend(notes);
     overview.append(index);
     try {
-      const verses = await chapter.records(new Set(['translation']));
+      const verses = await chapter.records(new Set());
       if (!index.isConnected) return;
-      const rows = verses.map(verse => {
-        const row = control(verse.reference || verse.verseLabel, verse.open);
-        row.classList.add('studio-contents-item');
-        row.append(element('span', '', textFor(verse, 'translation')));
-        return row;
-      });
-      status.replaceWith(...rows);
-      for (let start = 0; start < verses.length && index.isConnected; start += 5) {
-        await Promise.all(verses.slice(start, start + 5).map(async (verse, offset) => {
-          if (textFor(verse, 'translation') || !verse.load) return;
-          const label = rows[start + offset].lastElementChild;
-          try {
-            const loaded = await verse.load();
-            label.textContent = textFor(loaded || verse, 'translation');
-          } catch {
-            label.textContent = 'Open verse to load translation';
-          }
-        }));
-      }
+      const rows = element('div', 'studio-verse-index');
+      rows.append(...verses.map(verse => control(verse.reference || verse.verseLabel, verse.open)));
+      status.replaceWith(rows);
     } catch {
-      if (index.isConnected) status.replaceWith(control('Retry loading translations', () => {
+      if (index.isConnected) status.replaceWith(control('Retry loading ślokas', () => {
         index.remove();
         notes.remove();
         void renderChapterIndex(host);
