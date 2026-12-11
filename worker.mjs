@@ -18,14 +18,30 @@ const paths = {
 export default {
   async fetch(request, env, context) {
     const url = new URL(request.url);
-    if (url.pathname === '/studio' || url.pathname === '/studio/') {
+    const modern = url.pathname === '/studio' || url.pathname === '/studio/';
+    const preview = /^\/studio-preview\/?$/.test(url.pathname);
+    const classic = /^\/studio-preview\/classic\/?$/.test(url.pathname);
+    if (modern || preview || classic) {
       const original = new URL('/', url);
       const page = await env.ASSETS.fetch(new Request(original, request));
       if (!page.ok) return page;
+      if (classic) {
+        return new HTMLRewriter()
+          .on('head', { element(element) {
+            element.prepend('<base href="/"><link rel="stylesheet" href="/studio-next.css?v=1"><script defer src="/studio-next.js?v=1"></script>', { html:true });
+          } })
+          .on('.topright', { element(element) {
+            element.append('<a class="soft sa-layout-switch" href="/studio-preview/" aria-label="Switch to Modern view">Modern view</a>', { html:true });
+          } })
+          .transform(page);
+      }
+      const assets = preview
+        ? '<link rel="stylesheet" href="/studio-next.css?v=1"><script defer src="/studio-next.js?v=1"></script>'
+        : '<link rel="stylesheet" href="/studio-preview.css?v=4"><script defer src="/studio-preview.js?v=4"></script>';
       return new HTMLRewriter()
         .on('html', { element(element) { element.setAttribute('data-studio', ''); } })
         .on('head', { element(element) {
-          element.prepend('<base href="/"><link rel="stylesheet" href="/studio-preview.css?v=4"><script defer src="/studio-preview.js?v=4"></script>', { html: true });
+          element.prepend('<base href="/">' + assets, { html: true });
         } })
         .transform(page);
     }
