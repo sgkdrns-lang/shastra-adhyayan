@@ -88,17 +88,16 @@
     const view = showIndex('studio-author', 'Śrīla Prabhupāda');
     const grid = document.createElement('div');
     grid.className = 'studio-author-grid';
-    const collections = [['books', 'Books', '▤'], ['classes', 'Lectures', '◍'], ['letters', 'Letters', '✉'],
-      ['transcripts', 'Transcripts', '≡'], ['others', 'Others', '▦']];
-    for (const [id, title, symbol] of collections) {
+    const collections = [['books', 'Books', 'prabhupada-books.webp'], ['classes', 'Lectures', 'prabhupada-lecture.webp'],
+      ['letters', 'Letters', 'prabhupada-writing.webp'], ['transcripts', 'Transcripts', 'study-notebook.webp'],
+      ['others', 'Others', 'author-books.webp']];
+    for (const [id, title, image] of collections) {
       const source = library.querySelector(`#authorTree > [data-library-order="${id}"]`);
       const trigger = source?.matches('button') ? source : source?.querySelector('button');
       const card = button(title, id === 'books' ? showBooks : id === 'others' ? showOthers : () => trigger?.click(), 'studio-entry-card studio-author-card');
-      const mark = document.createElement('span');
-      mark.className = 'studio-card-mark';
-      mark.setAttribute('aria-hidden', 'true');
-      mark.textContent = symbol;
-      card.prepend(mark);
+      const label = document.createElement('strong');
+      label.textContent = title;
+      card.replaceChildren(collectionImage(image), label);
       grid.append(card);
     }
     view.append(grid);
@@ -404,10 +403,18 @@
       <h2 id="studio-themes-title">Study</h2>
     </section>`;
   const cardImages = {
-    prabhupada: 'prabhupada-library.webp',
-    spiritual: 'study-notebook.webp',
+    prabhupada: 'prabhupada-portrait.webp',
+    spiritual: 'radhanath-swami.webp',
     authors: 'author-books.webp',
   };
+  function collectionImage(file) {
+    const photo = document.createElement('img');
+    photo.className = 'studio-card-photo';
+    photo.src = '/studio-images/' + file;
+    photo.alt = '';
+    photo.loading = 'lazy';
+    return photo;
+  }
   const studyMarks = { 'sloka-mala':'✦', themes:'≡', presentations:'▣', quotes:'“', favorites:'♡', random:'↝' };
   function entry(title, description, section, open) {
     const card = button('', () => {
@@ -417,12 +424,7 @@
     }, 'studio-entry-card');
     card.dataset.collection = section;
     if (cardImages[section]) {
-      const photo = document.createElement('img');
-      photo.className = 'studio-card-photo';
-      photo.src = '/studio-images/' + cardImages[section];
-      photo.alt = '';
-      photo.loading = 'lazy';
-      card.append(photo);
+      card.append(collectionImage(cardImages[section]));
     } else {
       const mark = document.createElement('span');
       mark.className = 'studio-card-mark';
@@ -443,8 +445,8 @@
   landing.querySelector('.studio-entry-grid').append(
     entry('Śrīla Prabhupāda', 'Books, lectures, letters, and transcripts', 'prabhupada', showAuthor),
     entry('Spiritual Master', 'Browse teachings by year or upload your own files', 'spiritual', showSpiritual),
-    entry('Other Authors', 'Browse additional author collections', 'authors', () => {
-      const view = showIndex('studio-authors', 'Other Authors');
+    entry('Others', 'Browse additional author collections', 'authors', () => {
+      const view = showIndex('studio-authors', 'Others');
       const message = document.createElement('p');
       message.textContent = 'No additional authors have been added yet.';
       view.append(message);
@@ -461,6 +463,16 @@
     const verse = bgData[Math.floor(Math.random() * bgData.length)];
     goBgReference(verse.reference);
   }));
+  const credits = document.createElement('details');
+  credits.className = 'studio-photo-credits';
+  credits.innerHTML = `<summary>Photo credits</summary><ul>
+    <li><a href="https://commons.wikimedia.org/wiki/File:Radhanath_Swami.jpg">Radhanath Swami</a> by Rakesh, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>, resized.</li>
+    <li><a href="https://commons.wikimedia.org/wiki/File:Prabhupada_with_danda_(Germany_1974).jpg">Śrīla Prabhupāda in Germany, 1974</a> by Christian Jansen, <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>, resized.</li>
+    <li><a href="https://commons.wikimedia.org/wiki/File:SP_in_a_lecture_in_front_of_Rupa_Goswami_samadhi.jpg">Lecture photograph</a> via Vrindavan Chandrodaya Mandir, <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>, resized.</li>
+    <li><a href="https://commons.wikimedia.org/wiki/File:Prabhupadai-handwrite.jpg">Handwriting</a> uploaded by Wikidas, <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>.</li>
+    <li><a href="https://commons.wikimedia.org/wiki/File:Prabupada_books.jpg">Book photograph</a> by Aavindraa, CC0, resized.</li>
+  </ul>`;
+  landing.append(credits);
   shell.prepend(landing);
 
   const login = document.createElement('main');
