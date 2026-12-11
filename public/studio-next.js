@@ -509,6 +509,44 @@
     return { body, prepare: () => saPrepareReadingBody(body, kind, id, title, heading, reference) };
   }
 
+  // Songbooks publish glosses inline as semicolon-separated term–meaning pairs.
+  const songGlossPair = /^\s*[\p{L}\p{M}’'().]+(?:[- \t]+[\p{L}\p{M}’'().]+){0,7}\s*(?:--?|[–—])\s*[\p{L}(]/u;
+
+  function appendSongbookParagraph(body, paragraph) {
+    const lines = paragraph.split('\n');
+    let section = [];
+    let isGloss = false;
+
+    function appendSection() {
+      if (!section.length) return;
+      const passage = document.createElement('p');
+      passage.textContent = section.join('\n');
+      if (isGloss) {
+        const block = document.createElement('section');
+        block.className = 'studio-song-gloss';
+        const heading = document.createElement('h4');
+        heading.textContent = 'Word by word';
+        block.append(heading, passage);
+        body.append(block);
+      } else {
+        body.append(passage);
+      }
+      section = [];
+    }
+
+    for (const line of lines) {
+      const entries = line.split(';').filter(entry => entry.trim());
+      const matches = entries.filter(entry => songGlossPair.test(entry)).length;
+      const startsWithPair = songGlossPair.test(entries[0] || '');
+      const wrap = isGloss && /[-–—]\s*$/.test(section.at(-1) || '');
+      const gloss = (startsWithPair || wrap) && matches >= 2 && matches >= entries.length - 1;
+      if (gloss !== isGloss) appendSection();
+      isGloss = gloss;
+      section.push(line);
+    }
+    appendSection();
+  }
+
   function readSong(view, tab, song) {
     view.append(button('Browse ' + devotionalTabs.find(([id]) => tab === id)[1], () => showDevotionalLibrary(tab), 'soft'));
     const article = document.createElement('article');
@@ -521,6 +559,10 @@
       body.append(author);
     }
     for (const paragraph of song.body.split(/\n[ \t]*\n/)) {
+      if (tab === 'books') {
+        appendSongbookParagraph(body, paragraph);
+        continue;
+      }
       const passage = document.createElement('p');
       passage.textContent = paragraph;
       body.append(passage);

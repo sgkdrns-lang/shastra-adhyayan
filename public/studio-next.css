@@ -632,6 +632,13 @@ html[data-studio] .shell[data-studio-section="bhajans"] > .main { grid-column: 1
 }
 .studio-song-list button { text-align: start; line-height: 1.3; }
 .studio-devotional-text { white-space: pre-line; }
+.studio-song-gloss {
+  border-inline-start: 2px solid var(--studio-gold);
+  padding-inline-start: 12px;
+  margin-block: 12px;
+}
+.studio-song-gloss h4 { margin: 0 0 4px; }
+.studio-song-gloss p { margin: 0; }
 .studio-prayer-verse audio { display: block; max-width: 100%; margin-top: .75rem; }
 .studio-prayer-group { padding: 9px 10px; border-block-end: 1px solid var(--studio-line); }
 .studio-prayer-group summary { color: var(--studio-ink); cursor: pointer; }
