@@ -1408,7 +1408,7 @@
     shell.classList.toggle('studio-classic-sections', useRightColumn);
     if (useRightColumn) {
       if (organization.parentElement !== rightColumn) {
-        organization.open = false;
+        organization.open = true;
         rightColumn.prepend(organization);
       }
     } else if (showSections) {

@@ -804,9 +804,7 @@ html[data-studio] .studio-scripture-box {
 html[data-studio] .studio-scripture-box > :is(.noi-devanagari, .bg-content, .sanskrit) {
   margin-block: 4px;
 }
-html[data-studio] :is(#bgView,#noiView):has(.studio-scripture-box .bg-scripture,.studio-scripture-box #noiTranslit) > .sa-advanced-toggle {
-  display: none;
-}
+
 
 html[data-studio] :is(.studio-landing .studio-entry-grid, .studio-book-grid) {
   gap: clamp(10px, 1.6vw, 23px);
@@ -1056,4 +1054,29 @@ html[data-studio] .studio-book-grid .studio-book-art img {
 }
 @media (max-width: 500px) {
   html[data-studio] .studio-book-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+html[data-studio] #bgView > .bg-chapter-heading {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+}
+html[data-studio] #bgView > .bg-chapter-heading > h2 {
+  min-width: 0;
+  margin: 0;
+  text-align: center;
+}
+html[data-studio] #bgView .bg-chapter-heading h2 > .studio-chapter-link {
+  display: inline;
+  width: auto !important;
+  height: auto !important;
+  max-width: 100% !important;
+  padding: 0;
+  line-height: 1.25;
+  text-align: center;
+  white-space: normal;
+  word-break: normal;
+}
+html[data-studio] :is(#bgView,#noiView) > .sa-advanced-toggle {
+  margin-block-end: .75rem;
 }

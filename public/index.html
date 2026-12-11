@@ -811,7 +811,7 @@ body.sa-home-active .shell>.main{overflow-y:auto}
 </style>
 
 <link rel="stylesheet" href="/advanced-reader.css?v=2">
-<script defer src="/advanced-reader.js?v=7"></script>
+<script defer src="/advanced-reader.js?v=8"></script>
 </head>
 <body class="sa-home-active">
 <header class="top">
@@ -5704,10 +5704,7 @@ window.saSbOverviewReady=true;
   const anchor=chapterHeading||host.querySelector('.breadcrumb');
   if(!anchor)return;
   if(!node){node=document.createElement('div');node.className='breadcrumb sa-current-section-headings';}
-  const verseHeading=card.querySelector('.bg-verse-nav,.noi-versehead');
-  if(document.documentElement.hasAttribute('data-studio')&&verseHeading){
-   if(verseHeading.previousElementSibling!==node)verseHeading.before(node);
-  }else if(anchor.nextElementSibling!==node)anchor.after(node);
+  if(anchor.nextElementSibling!==node)anchor.after(node);
   if(node.innerHTML!==html)node.innerHTML=html;
  }
  let queued=false;

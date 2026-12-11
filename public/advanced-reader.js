@@ -286,7 +286,7 @@
     toolbar.dataset.chapter = chapter.key;
     toolbar.setAttribute('aria-expanded', 'false');
     const breadcrumb = host.querySelector(':scope > .breadcrumb');
-    if (breadcrumb) breadcrumb.after(toolbar);
+    if (breadcrumb && !document.documentElement.hasAttribute('data-studio')) breadcrumb.after(toolbar);
     else host.prepend(toolbar);
   }
   new MutationObserver(refresh).observe(workspace, { childList:true, subtree:true, attributes:true, attributeFilter:['hidden'] });
