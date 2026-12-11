@@ -1298,23 +1298,35 @@ let selectedPassageText='';
 let selectedPassageRange=null;
 let captureDialogContext=null;
 let captureSelectedThemes=[];
+function renderCaptureSelectedThemes(){
+ const host=document.getElementById('captureThemeSelected');
+ host.replaceChildren();
+ if(!captureSelectedThemes.length){host.textContent='No themes selected';return;}
+ captureSelectedThemes.forEach(theme=>{
+  const btn=document.createElement('button');
+  btn.type='button';btn.className='theme-chip on';btn.textContent=theme+' ×';
+  btn.setAttribute('aria-label','Remove '+theme);
+  btn.addEventListener('click',()=>{captureSelectedThemes=captureSelectedThemes.filter(x=>x!==theme);filterCaptureThemes();document.getElementById('captureThemeSearch').focus();});
+  host.appendChild(btn);
+ });
+}
 function filterCaptureThemes(){
  const q=normalizeSearchText(document.getElementById('captureThemeSearch').value||'');
  const host=document.getElementById('themeChoices');
- if(!q){
-  host.innerHTML='<div class="theme-search-hint">Type a theme name to search. Matching themes will appear here.</div>';
- }else{
-  const list=sidebarThemes.filter(x=>normalizeSearchText(x).includes(q));
-  host.innerHTML=list.length?list.map(x=>`<button type="button" class="theme-chip ${captureSelectedThemes.includes(x)?'on':''}" data-theme="${esc(x)}" onclick="toggleCaptureTheme(this)">${esc(x)}</button>`).join(''):'<div class="theme-search-hint">No matching themes found.</div>';
- }
- document.getElementById('captureThemeSelected').textContent=captureSelectedThemes.length?`Selected: ${captureSelectedThemes.join(', ')}`:'No themes selected';
+ const list=[...new Set(sidebarThemes)].filter(x=>!captureSelectedThemes.includes(x)&&(!q||normalizeSearchText(x).includes(q)));
+ host.replaceChildren();
+ if(!list.length){host.textContent='No matching unselected themes found.';}
+ list.forEach(theme=>{
+  const btn=document.createElement('button');btn.type='button';btn.className='theme-chip';btn.dataset.theme=theme;btn.textContent=theme;
+  btn.addEventListener('click',()=>toggleCaptureTheme(btn));host.appendChild(btn);
+ });
+ renderCaptureSelectedThemes();
 }
 function toggleCaptureTheme(btn){
  const theme=btn.dataset.theme;
- if(captureSelectedThemes.includes(theme))captureSelectedThemes=captureSelectedThemes.filter(x=>x!==theme);
- else captureSelectedThemes.push(theme);
- btn.classList.toggle('on',captureSelectedThemes.includes(theme));
- document.getElementById('captureThemeSelected').textContent=captureSelectedThemes.length?`Selected: ${captureSelectedThemes.join(', ')}`:'No themes selected';
+ if(!captureSelectedThemes.includes(theme))captureSelectedThemes.push(theme);
+ const search=document.getElementById('captureThemeSearch');
+ search.value='';filterCaptureThemes();search.focus();
 }
 function openTag(){
  const ctx=getActiveCaptureContext();
