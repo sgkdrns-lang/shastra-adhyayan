@@ -381,7 +381,17 @@
   saveQuote.addEventListener('pointerdown', event => event.preventDefault());
   selectionTools?.append(saveQuote);
 
-  if (!modern) return;
+  if (!modern) {
+    sidebar.id = 'classicLibrarySidebar';
+    const libraryButton = button('Scripture Library', () => {
+      const open = shell.classList.toggle('studio-classic-library-open');
+      libraryButton.setAttribute('aria-expanded', String(open));
+    }, 'soft studio-classic-library-button');
+    libraryButton.setAttribute('aria-controls', sidebar.id);
+    libraryButton.setAttribute('aria-expanded', 'false');
+    sidebar.before(libraryButton);
+    return;
+  }
 
   const organization = document.createElement('details');
   organization.className = 'studio-organization studio-sidebar-section';

@@ -27,8 +27,14 @@ export default {
       if (!page.ok) return page;
       if (classic) {
         return new HTMLRewriter()
+          .on('html', { element(element) {
+            element.setAttribute('data-studio-classic', '');
+          } })
+          .on('#saWelcome .sa-welcome-heading', { element(element) {
+            element.append('<p class="sa-welcome-prompt">Expand Śrīla Prabhupāda → Books in the library, then choose a book to see its contents here.</p>', { html:true });
+          } })
           .on('head', { element(element) {
-            element.prepend('<base href="/"><link rel="stylesheet" href="/studio-next.css?v=21"><script defer src="/studio-next.js?v=21"></script>', { html:true });
+            element.prepend('<base href="/"><link rel="stylesheet" href="/studio-next.css?v=22"><script defer src="/studio-next.js?v=22"></script>', { html:true });
           } })
           .on('.topright', { element(element) {
             element.append('<a class="soft sa-layout-switch" href="/studio-preview/" aria-label="Switch to Modern view">Modern view</a>', { html:true });
@@ -36,7 +42,7 @@ export default {
           .transform(page);
       }
       const assets = preview
-        ? '<link rel="stylesheet" href="/studio-next.css?v=21"><script defer src="/studio-next.js?v=21"></script>'
+        ? '<link rel="stylesheet" href="/studio-next.css?v=22"><script defer src="/studio-next.js?v=22"></script>'
         : '<link rel="stylesheet" href="/studio-preview.css?v=4"><script defer src="/studio-preview.js?v=4"></script>';
       return new HTMLRewriter()
         .on('html', { element(element) {

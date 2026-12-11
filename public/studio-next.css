@@ -645,3 +645,54 @@ html[data-studio] .shell[data-studio-section="bhajans"] > .main { grid-column: 1
 .studio-prayer-references { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 8px; }
 .studio-prayer-verse { border-block-start: 1px solid var(--studio-line); padding: 10px 0; }
 .studio-prayer-verse p { white-space: pre-line; }
+
+html[data-studio-classic] #saWelcome.is-active {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 18px;
+  padding-block: clamp(22px, 5vw, 58px);
+}
+html[data-studio-classic] #saWelcome > :not(.sa-welcome-heading, .sa-welcome-reading-quote),
+html[data-studio-classic] body.sa-home-active .shell > .right,
+html[data-studio-classic] #booksTree .book-cover-image,
+.studio-classic-library-button {
+  display: none !important;
+}
+html[data-studio-classic] #booksTree .book-toggle {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-height: 36px;
+  padding: 6px 8px;
+  text-align: start;
+}
+html[data-studio-classic] #booksTree .book-title {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 760px) {
+  html[data-studio-classic] .shell {
+    display: block !important;
+    overflow-y: auto !important;
+  }
+  html[data-studio-classic] .studio-classic-library-button {
+    display: inline-flex !important;
+    margin-block: 8px;
+  }
+  html[data-studio-classic] .shell > .left {
+    display: none !important;
+  }
+  html[data-studio-classic] .shell.studio-classic-library-open > .left {
+    display: block !important;
+    height: auto !important;
+    max-height: 42dvh !important;
+    margin-block-end: 8px;
+    overflow-y: auto !important;
+  }
+}
+@media (min-width: 761px) {
+  html[data-studio-classic] body.sa-home-active .shell > .main {
+    grid-column: 2 / -1 !important;
+  }
+}
