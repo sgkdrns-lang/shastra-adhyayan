@@ -320,3 +320,45 @@ html:not([data-studio]) .studio-index {
   .studio-links { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
   .studio-sidebar-section > summary { padding: 6px 8px; font-size: .82rem; }
 }
+
+html[data-studio] {
+  --studio-canvas: #f5efe4;
+  --studio-paper: #fffbf4;
+  --studio-ink: #33262a;
+  --studio-muted: #6e5a57;
+  --studio-deep: #452635;
+  --studio-gold: #9c6f38;
+  --studio-line: #e3d5c5;
+  --studio-active: #f0e4da;
+}
+html[data-studio] .shell,
+html[data-studio] .shell:is(.sa-unified-scripture-workspace,.theme-fullscreen) {
+  grid-template-columns: 174px minmax(0, 1fr) !important;
+  gap: 16px !important;
+}
+html[data-studio] .shell > .left > :is(.studio-context, .studio-contents, .studio-organization) { display: block !important; }
+html[data-studio] .shell > .right,
+html[data-studio] .studio-book-context > .left > .studio-links,
+html[data-studio] .shell > .left > .studio-organization:not(:has(.sa-cc-section,[data-sa-cc-add-section])),
+html[data-studio] .shell.studio-at-home > .left { display: none !important; }
+html[data-studio] .shell.studio-at-home { grid-template-columns: minmax(0, 1fr) !important; }
+.studio-at-home > .studio-landing { grid-column: 1; width: 100%; max-width: 1100px; }
+.studio-landing-heading { background: linear-gradient(125deg, #452635, #68433e); }
+.studio-landing .studio-entry-grid, .studio-landing .studio-themes-entry {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+}
+html[data-studio] .studio-links { grid-template-columns: minmax(0, 1fr); }
+.studio-context { margin-bottom: 8px; }
+.studio-context .studio-sidebar-child { background: var(--studio-paper); border: 1px solid var(--studio-line); }
+html[data-studio] .left .studio-contents { padding: 6px; margin: 0 0 8px; }
+html[data-studio] .left .studio-contents-items { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
+html[data-studio] .left .studio-contents-item { width: 100%; padding: 5px 6px; }
+html[data-studio] .left .studio-chapter > summary { padding: 6px 18px 6px 6px; }
+html[data-studio] .left .studio-chapter > summary strong, html[data-studio] .left .studio-contents-item strong { font-size: .76rem; }
+html[data-studio] .left .studio-chapter-verses { padding: 0 4px 5px; }
+html[data-studio] .left .studio-chapter-verses .studio-contents-item { width: auto; }
+html[data-studio] .left .studio-read-chapter { margin: 0 3px 4px; padding: 4px; font-size: .72rem; }
+.studio-organization > .chapter-contents-panel { padding: 5px !important; border: 0; box-shadow: none; }
+@media(max-width:760px) {
+  html[data-studio] .shell > .left { max-height: 230px !important; overflow-y: auto !important; }
+}

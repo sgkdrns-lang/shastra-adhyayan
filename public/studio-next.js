@@ -31,9 +31,10 @@
   let selected = '';
   const select = (id) => {
     selected = id;
-    const section = ['home', 'spiritual', 'themes', 'presentations', 'sloka-mala', 'quotes', 'favorites'].includes(id) ? id : 'prabhupada';
+    const section = ['home', 'spiritual', 'themes', 'presentations', 'sloka-mala', 'quotes', 'favorites', 'authors'].includes(id) ? id : 'prabhupada';
     shell.dataset.studioSection = section;
     for (const item of links.querySelectorAll('[data-studio-section]')) {
+      if (modern) item.parentElement.hidden = item.dataset.studioSection !== section;
       if (item.dataset.studioSection === section) item.setAttribute('aria-current', 'page');
       else item.removeAttribute('aria-current');
     }
@@ -217,7 +218,10 @@
   }
 
   if (modern) {
-    addSection('prabhupada', 'Śrīla Prabhupāda', list => sectionLink(list, 'Browse library', 'prabhupada', () => showBooks()));
+    addSection('prabhupada', 'Śrīla Prabhupāda', list => {
+      sectionLink(list, 'Browse library', 'prabhupada', () => showBooks());
+      for (const book of books()) sectionLink(list, book.title, 'prabhupada', () => activateBook(book.id));
+    });
     addSection('spiritual', 'Spiritual Master', list => sectionLink(list, 'Browse teachings', 'spiritual', showSpiritual));
   }
   addSection('themes', 'Themes', list => {
@@ -238,14 +242,13 @@
     for (const [name, open] of malaChoices) sectionLink(list, name, 'sloka-mala', open);
   });
   addSection('quotes', 'Quotes', list => sectionLink(list, 'Saved quotes', 'quotes', () => showQuotes()));
-  addSection('presentations', 'Presentations', list => {
-    sectionLink(list, 'My presentations', 'presentations', () => {
-      const view = showIndex('studio-presentations', 'Presentations');
-      const info = document.createElement('p');
-      info.textContent = 'No presentations yet.';
-      view.append(info);
-    });
-  });
+  function showPresentations() {
+    const view = showIndex('studio-presentations', 'My Presentations');
+    const info = document.createElement('p');
+    info.textContent = 'No presentations yet.';
+    view.append(info);
+  }
+  addSection('presentations', 'Presentations', list => sectionLink(list, 'My presentations', 'presentations', showPresentations));
   addSection('favorites', 'Favorites', list => sectionLink(list, 'Favorite quotes', 'favorites', () => showQuotes(true)));
 
   const quoteKey = 'saStudioQuotesV1';
@@ -372,6 +375,21 @@
 
   if (!modern) return;
 
+  const navigation = document.createElement('div');
+  navigation.className = 'studio-context';
+  navigation.append(button('← Dashboard', () => saShowWelcome(), 'studio-sidebar-child'));
+  sidebar.prepend(navigation);
+  const organization = document.createElement('details');
+  organization.className = 'studio-organization studio-sidebar-section';
+  const organizationHeading = document.createElement('summary');
+  organizationHeading.className = 'studio-link';
+  organizationHeading.textContent = 'Sections';
+  const chapterPanel = document.querySelector('.chapter-contents-panel');
+  if (chapterPanel) {
+    organization.append(organizationHeading, chapterPanel);
+    sidebar.append(organization);
+  }
+
   const landing = document.createElement('main');
   landing.className = 'studio-landing';
   landing.innerHTML = `
@@ -398,10 +416,19 @@
   landing.querySelector('.studio-entry-grid').append(
     entry('Śrīla Prabhupāda', 'Books, lectures, letters, and transcripts', 'prabhupada', () => showBooks()),
     entry('Spiritual Master', 'Browse teachings by year or upload your own files', 'spiritual', showSpiritual),
+    entry('Other Authors', 'Browse additional author collections', 'authors', () => {
+      const view = showIndex('studio-authors', 'Other Authors');
+      const message = document.createElement('p');
+      message.textContent = 'No additional authors have been added yet.';
+      view.append(message);
+    }),
   );
   landing.querySelector('.studio-themes-entry').append(
     entry('Śloka Mala', 'Browse verse collections by book and canto', 'sloka-mala', showMala),
-    entry('Quotes', 'Read and copy the passages you’ve saved', 'quotes', showQuotes),
+    entry('Themes', 'Study saved passages and notes by topic', 'themes', showThemes),
+    entry('My Presentations', 'Open your presentations workspace', 'presentations', showPresentations),
+    entry('Quotes', 'Read and copy the passages you’ve saved', 'quotes', () => showQuotes()),
+    entry('Favorites', 'Return to your favorite quotes', 'favorites', () => showQuotes(true)),
   );
   landing.querySelector('.studio-landing-heading').append(button('Open a random verse', () => {
     const verse = bgData[Math.floor(Math.random() * bgData.length)];
@@ -490,6 +517,8 @@
     const id = activeBookId;
     if (id === 'letters' || id === 'transcripts' || id === 'spiritual') select(id);
     const panel = id && document.getElementById('book-' + id);
+    shell.classList.toggle('studio-book-context', Boolean(panel) && !welcome);
+    if (renderedBook !== id) organization.open = false;
     if (!panel || welcome || document.querySelector('.shell.theme-fullscreen')) {
       contents.remove();
       renderedBook = null;
@@ -498,12 +527,12 @@
     if (renderedBook !== id) {
       renderedBook = id;
       if (selected !== 'sloka-mala') select('books');
-      contents.open = !workspace.querySelector(':is(#bgView,#noiView):not([hidden]) .versecard');
+      contents.open = true;
     }
     for (const restored of workspace.querySelectorAll('.studio-contents')) {
       if (restored !== contents) restored.remove();
     }
-    if (!contents.isConnected) workspace.prepend(contents);
+    if (!contents.isConnected) sidebar.insertBefore(contents, organization.isConnected ? organization : null);
     body.classList.toggle('studio-chapter-index', id === 'bg');
     body.replaceChildren(...contentsRows(panel));
   }
