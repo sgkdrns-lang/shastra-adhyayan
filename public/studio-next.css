@@ -336,7 +336,7 @@ html[data-studio] .shell:is(.sa-unified-scripture-workspace,.theme-fullscreen) {
   grid-template-columns: 174px minmax(0, 1fr) !important;
   gap: 16px !important;
 }
-html[data-studio] .shell > .left > :is(.studio-context, .studio-contents, .studio-organization) { display: block !important; }
+html[data-studio] .shell > .left > :is(.studio-contents, .studio-organization) { display: block !important; }
 html[data-studio] .shell > .right,
 html[data-studio] .studio-book-context > .left > .studio-links,
 html[data-studio] .shell > .left > .studio-organization:not(:has(.sa-cc-section,[data-sa-cc-add-section])),
@@ -348,8 +348,6 @@ html[data-studio] .shell.studio-at-home { grid-template-columns: minmax(0, 1fr) 
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
 }
 html[data-studio] .studio-links { grid-template-columns: minmax(0, 1fr); }
-.studio-context { margin-bottom: 8px; }
-.studio-context .studio-sidebar-child { background: var(--studio-paper); border: 1px solid var(--studio-line); }
 html[data-studio] .left .studio-contents { padding: 6px; margin: 0 0 8px; }
 html[data-studio] .left .studio-contents-items { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
 html[data-studio] .left .studio-contents-item { width: 100%; padding: 5px 6px; }
@@ -463,3 +461,69 @@ html[data-studio] .shell.studio-at-home {
   overflow-x: hidden;
   scrollbar-gutter: stable;
 }
+
+.studio-landing .studio-entry-grid, .studio-landing .studio-themes-entry {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 11px;
+}
+.studio-landing .studio-entry-card {
+  display: grid;
+  align-content: start;
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+  border-color: #dfd8c9;
+  border-radius: 12px;
+  background: #fffdf7;
+  box-shadow: 0 2px 8px #3c342007;
+}
+.studio-landing .studio-entry-card:hover { border-color: #99aa98; background: #f7f9f3; }
+.studio-landing .studio-entry-card:focus-visible { outline: 2px solid #4e735a; outline-offset: 3px; }
+.studio-landing .studio-entry-card::after { top: auto; bottom: 12px; right: 12px; color: #5e7764; font-weight: 400; }
+.studio-card-photo { width: 100%; height: clamp(84px, 10vw, 122px); object-fit: cover; display: block; }
+.studio-entry-card[data-collection="prabhupada"] .studio-card-photo { object-position: center 32%; }
+.studio-entry-card .studio-card-text { padding: 10px 35px 11px 12px; margin: 0; }
+.studio-card-text strong { display: block; color: #283e32; font-size: 1rem; }
+.studio-card-text > span { margin-top: 3px; font-size: .76rem; line-height: 1.4; }
+.studio-landing .studio-themes-entry .studio-entry-card {
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  background: #fbfcf6;
+}
+.studio-entry-card .studio-card-mark {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  margin: 10px 0 0 10px;
+  border-radius: 8px;
+  background: #e6ede2;
+  color: #375744;
+  font-size: 1rem;
+}
+.studio-entry-card:is([data-collection="favorites"],[data-collection="quotes"]) .studio-card-mark { background: #f0e7da; color: #705638; }
+@media(max-width:790px) {
+  .studio-landing .studio-entry-grid, .studio-landing .studio-themes-entry { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@media(max-width:480px) {
+  .studio-landing .studio-entry-grid, .studio-landing .studio-themes-entry { grid-template-columns: minmax(0,1fr); }
+}
+
+.studio-landing .studio-entry-card::after, .studio-author-card::after { content: none; }
+.studio-landing .studio-entry-card .studio-card-text { padding-inline-end: 12px; }
+html[data-studio] .shell[data-studio-section="prabhupada"] { grid-template-columns: minmax(0, 1fr) !important; }
+html[data-studio] .shell[data-studio-section="prabhupada"] > .left { display: none !important; }
+html[data-studio] :is(.imported-source-link, [data-collection-back], [data-archive-back]) { display: none !important; }
+.studio-author-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%,180px),1fr)); gap: 12px; }
+.studio-author-card { display: grid; gap: 8px; min-height: 105px; color: #283e32; }
+.studio-author-card .studio-card-mark { margin: 0; }
+.studio-book-grid .studio-book-card {
+  padding: 0; overflow: hidden; border-radius: 7px; background: var(--studio-paper);
+  aspect-ratio: 320 / 508;
+}
+.studio-book-grid .studio-book-card img {
+  width: 100%; height: 100%; aspect-ratio: 320 / 508; object-fit: cover;
+  padding: 0; border-radius: 0; background: none;
+}
+.studio-organization:not(:has(.sa-cc-section,[data-sa-cc-add-section])) { display: none; }
+html[data-studio] .sb-load-status > a[href^="https://prabhupadabooks.com/"] { display: none; }
