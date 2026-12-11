@@ -448,9 +448,14 @@
     entry('Spiritual Master', 'Browse teachings by year or upload your own files', 'spiritual', showSpiritual),
     entry('Bhajans and Prayers', 'Devotional songs and prayers', 'bhajans', () => {
       const view = showIndex('studio-bhajans', 'Bhajans and Prayers');
-      const message = document.createElement('p');
-      message.textContent = 'No bhajans or prayers have been added yet.';
-      view.append(message);
+      view.classList.add('studio-bhajans');
+      const reader = document.createElement('iframe');
+      reader.className = 'studio-bhajans-reader';
+      reader.title = 'VS Nectar · Vaishnava Songs';
+      reader.src = 'https://vsnectar.web.app/home';
+      reader.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms');
+      reader.setAttribute('allow', 'autoplay; encrypted-media; fullscreen');
+      view.append(reader);
     }),
     entry('Others', 'Browse additional author collections', 'authors', () => {
       const view = showIndex('studio-authors', 'Others');
