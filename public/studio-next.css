@@ -697,16 +697,24 @@ html[data-studio-classic] #booksTree .book-title {
   }
 }
 
+html[data-studio][data-studio-locked] .top {
+  grid-template-columns: minmax(0, 1fr) auto !important;
+}
 html[data-studio][data-studio-locked] .top .brand {
   grid-column: 1 !important;
   justify-self: start !important;
+  min-width: 0;
 }
-.studio-login-open {
-  position: absolute;
-  top: 16px;
-  right: 18px;
-  z-index: 1;
-  padding: 8px 18px;
+.top .studio-login-open { display: none; }
+html[data-studio][data-studio-locked] .top .studio-login-open {
+  display: inline-flex;
+  grid-column: 2;
+  grid-row: 1;
+  justify-self: end;
+  align-self: center;
+  white-space: nowrap;
+  padding: 8px clamp(10px, 2vw, 18px);
+  border: 1px solid #d5bb97;
   background: #fff6e5;
   color: #352619;
 }
@@ -714,12 +722,20 @@ html[data-studio][data-studio-locked] .top .brand {
   width: min(420px, calc(100% - 32px));
   max-height: 85dvh;
   padding: 0;
-  border: 0;
+  border: 1px solid #fff3db85;
   border-radius: 14px;
-  background: #392c24;
+  background: rgb(35 25 18 / 62%);
+  backdrop-filter: blur(3px);
+  box-shadow: 0 14px 50px #21150940;
 }
-.studio-login-dialog::backdrop { background: #20171088; }
-.studio-login-dialog .studio-login-form { width: 100%; padding: 16px 20px 20px; gap: 8px; }
+.studio-login-dialog::backdrop { background: rgb(32 23 16 / 13%); }
+.studio-login-dialog .studio-login-form {
+  width: 100%;
+  padding: 16px 20px 20px;
+  gap: 8px;
+  background: transparent;
+  border: 0;
+}
 .studio-login-form .studio-login-close { justify-self: end; padding: 2px 10px; }
 .studio-login-intro { margin-top: 44px; }
 .studio-landing .studio-entry-card[data-collection="prabhupada"] .studio-card-photo {

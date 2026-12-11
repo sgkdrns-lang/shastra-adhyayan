@@ -945,8 +945,7 @@
       <h1 id="studio-login-title">Śāstra Adhyayan</h1>
       <p class="studio-login-tagline">A sacred space for studying scriptures.</p>
     </header>
-      <button type="button" class="studio-login-open">Log in</button>
-      <dialog class="studio-login-dialog" aria-label="Log in">
+      <dialog id="studio-login-dialog" class="studio-login-dialog" aria-label="Log in">
       <form class="studio-login-form">
         <button type="button" class="studio-login-close" aria-label="Close login">×</button>
         <label for="studio-login-email">Email address</label>
@@ -964,14 +963,17 @@
   const form = login.querySelector('form');
   const loginDialog = login.querySelector('dialog');
   const openLogin = () => { if (!loginDialog.open) loginDialog.showModal(); };
-  login.querySelector('.studio-login-open').addEventListener('click', openLogin);
+  const loginButton = button('Log in', openLogin, 'studio-login-open');
+  loginButton.setAttribute('aria-haspopup', 'dialog');
+  loginButton.setAttribute('aria-controls', loginDialog.id);
+  document.querySelector('.top').append(loginButton);
   login.querySelector('.studio-login-close').addEventListener('click', () => loginDialog.close());
   const email = login.querySelector('input[type="email"]');
   const password = login.querySelector('input[type="password"]');
   const submit = login.querySelector('[type="submit"]');
   const status = login.querySelector('[role="status"]');
   const forgot = login.querySelector('.studio-forgot-password');
-  login.querySelector('.studio-login-open').addEventListener('click', () => email.focus());
+  loginButton.addEventListener('click', () => email.focus());
   const root = document.documentElement;
   const siteMenu = document.getElementById('siteMenu');
   const accountAction = siteMenu?.querySelector(`button[onclick="openInfoPanel('login')"]`);
@@ -988,7 +990,7 @@
       if (siteMenu && !siteMenu.hidden) toggleSiteMenu();
       saShowWelcome();
       form.reset();
-      login.querySelector('.studio-login-open').focus({preventScroll:true});
+      loginButton.focus({preventScroll:true});
     }
     if (recovering) openLogin();
     if (signedIn) {
