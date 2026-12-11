@@ -953,3 +953,45 @@ html[data-studio] .sa-sb-overview:not(.scripture-book-overview):has(> .studio-ov
   display: none !important;
 }
 html[data-studio] .catalog-book-nav-end { display: none; }
+
+html[data-studio] .studio-chapter-translations .studio-verse-index { display: block; }
+html[data-studio] .studio-verse-summary {
+  margin: 0;
+  padding: .65rem 0;
+  border-bottom: 1px solid var(--studio-line);
+  line-height: 1.55;
+}
+html[data-studio] .studio-verse-summary button {
+  display: inline;
+  color: var(--green);
+  padding: 0;
+  margin-inline-end: .55rem;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-weight: 650;
+  text-decoration: underline;
+  cursor: pointer;
+}
+html[data-studio] .studio-overview-notes {
+  background: none;
+  border: 0;
+  border-block-end: 1px solid var(--studio-line);
+  border-radius: 0;
+  padding-inline: 0;
+}
+@media (min-width: 1051px) {
+  html[data-studio] .shell.studio-classic-sections[data-studio-section="prabhupada"] {
+    grid-template-columns: minmax(0, 1fr) minmax(245px, 24%) !important;
+  }
+  html[data-studio] .shell.studio-classic-sections[data-studio-section="prabhupada"] > .main {
+    grid-column: 1 !important;
+  }
+  html[data-studio] .shell.studio-classic-sections[data-studio-section="prabhupada"] > .right {
+    display: block !important;
+    grid-column: 2;
+    grid-row: 1;
+    overflow: auto;
+  }
+  html[data-studio] .shell.studio-classic-sections > .right > :not(.studio-organization) { display: none !important; }
+}

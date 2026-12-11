@@ -1329,6 +1329,9 @@
     }
   }
 
+  const desktopSections = matchMedia('(min-width: 1051px)');
+  const rightColumn = shell.querySelector(':scope > .right');
+
   function refreshContents() {
     const welcome = document.body.classList.contains('sa-home-active');
     shell.classList.toggle('studio-at-home', welcome);
@@ -1341,6 +1344,7 @@
     shell.classList.toggle('studio-book-context', Boolean(panel) && !welcome);
     if (renderedBook !== id) organization.open = false;
     if (!panel || welcome || document.querySelector('.shell.theme-fullscreen')) {
+      shell.classList.remove('studio-classic-sections');
       contents.remove();
       if (chapterPanel && organization.parentElement !== sidebar) sidebar.append(organization);
       renderedBook = null;
@@ -1379,9 +1383,19 @@
     } else {
       contents.remove();
     }
-    const reading = host?.querySelector('.versecard:not(.bg-frontmatter-content):not(.source-chapter-verse), .source-chapter-verse[data-source-reference]');
-    if (authorView && chapterPanel && reading && !bookLanding) {
-      if (organization.parentElement !== reading.parentElement) reading.before(organization);
+    const chapter = host?.querySelector('.studio-overview-notes, .versecard:not(.bg-frontmatter-content)');
+    const knownSections = window.saCurrentChapterOrganisation?.().ctx;
+    const showSections = authorView && chapterPanel && chapter && !bookLanding &&
+      knownSections?.chapter && knownSections.refs.length > 0;
+    const useRightColumn = Boolean(showSections && rightColumn && desktopSections.matches);
+    shell.classList.toggle('studio-classic-sections', useRightColumn);
+    if (useRightColumn) {
+      if (organization.parentElement !== rightColumn) {
+        organization.open = true;
+        rightColumn.prepend(organization);
+      }
+    } else if (showSections) {
+      if (organization.parentElement !== chapter.parentElement) chapter.before(organization);
     } else if (chapterPanel && organization.parentElement !== sidebar) {
       organization.open = false;
       sidebar.append(organization);
@@ -1390,6 +1404,7 @@
     body.replaceChildren(...contentsRows(panel));
   }
 
+  desktopSections.addEventListener('change', refreshContents);
   const observer = new MutationObserver(records => {
     if (records.some(record => !contents.contains(record.target))) refreshContents();
   });

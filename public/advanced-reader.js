@@ -236,11 +236,26 @@
     else overview.prepend(notes);
     overview.append(index);
     try {
-      const verses = await chapter.records(new Set());
+      const verses = await chapter.records(new Set(['translation']));
       if (!index.isConnected) return;
       const rows = element('div', 'studio-verse-index');
-      rows.append(...verses.map(verse => control(verse.reference || verse.verseLabel, verse.open)));
+      const summaries = verses.map(verse => {
+        const row = element('p', 'studio-verse-summary');
+        const reference = control(verse.reference || verse.verseLabel, verse.open);
+        const translation = element('span', '', textFor(verse, 'translation'));
+        row.append(reference, translation);
+        return {row, translation};
+      });
+      rows.append(...summaries.map(item => item.row));
       status.replaceWith(rows);
+      for (let start = 0; start < verses.length && index.isConnected; start += 5) {
+        await Promise.all(verses.slice(start, start + 5).map(async (verse, offset) => {
+          const label = summaries[start + offset].translation;
+          if (label.textContent || !verse.load) return;
+          try { label.textContent = textFor(await verse.load() || verse, 'translation'); }
+          catch { /* A verse remains selectable when its summary is unavailable. */ }
+        }));
+      }
     } catch {
       if (index.isConnected) status.replaceWith(control('Retry loading ślokas', () => {
         index.remove();
