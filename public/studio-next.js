@@ -168,7 +168,8 @@
     switcher.className = 'soft sa-layout-switch';
     switcher.setAttribute('aria-label', 'Switch to Classic view');
     switcher.textContent = 'Classic view';
-    document.querySelector('.topright')?.append(switcher);
+    const homeButton = document.getElementById('saHeaderHomeButton');
+    homeButton?.parentElement.append(switcher, homeButton);
   }
   const malaChoices = [
     ['Ratnamala · Cantos 1–6', () => showRatnamala(1, 6)],
@@ -293,6 +294,7 @@
     const ref = quote.source.match(/^(BG|NOI|SB) (\d+(?:\.\d+){0,2}(?:-\d+)?)$/);
     if (quote.documentId || ref) {
       card.append(button('Open source', async () => {
+        if (openDevotionalSource(quote)) return;
         if (quote.documentId) {
           select('spiritual');
           void saOpenSpiritualDocument(quote.documentId);
@@ -358,7 +360,7 @@
     try {
       const quotes = savedQuotes();
       if (!quotes.some(item => item.quote === quote && item.source === source && item.title === title)) {
-        localStorage.setItem(quoteKey, JSON.stringify([{ id: crypto.randomUUID(), title, quote, source, documentId: context.documentId }, ...quotes]));
+        localStorage.setItem(quoteKey, JSON.stringify([{ id: crypto.randomUUID(), title, quote, source, documentId: context.documentId, sourceType: context.sourceType }, ...quotes]));
       }
       selectionTools.classList.remove('show');
       window.getSelection()?.removeAllRanges();
@@ -458,7 +460,7 @@
     return prayerReferences;
   }
 
-  function showDevotionalLibrary(tab = 'home', prayer) {
+  function showDevotionalLibrary(tab = 'home', selection) {
     select('bhajans');
     const view = showIndex('studio-bhajans', 'Bhajans and Prayers');
     view.classList.add('studio-bhajans');
@@ -472,18 +474,180 @@
     }
     view.append(navigation);
     if (tab === 'prayers') {
-      if (prayer) void renderPrayer(view, prayer);
+      if (selection) void renderPrayer(view, selection);
       else void renderPrayerList(view);
       return;
     }
-    const reader = document.createElement('iframe');
-    reader.className = 'studio-bhajans-reader';
-    reader.title = 'VS Nectar · ' + devotionalTabs.find(([id]) => id === tab)[1];
-    reader.src = 'https://vsnectar.web.app/' + tab;
-    reader.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms');
-    reader.setAttribute('allow', 'autoplay; encrypted-media; fullscreen');
-    view.append(reader);
+    void renderSongCollection(view, tab, selection);
   }
+
+  const songCatalogs = new Map();
+  function readSongs(tab) {
+    if (!songCatalogs.has(tab)) {
+      songCatalogs.set(tab, fetch('/studio-bhajans/' + tab + '.json').then(response => {
+        if (!response.ok) throw new Error('Songs could not be loaded.');
+        return response.json();
+      }).catch(error => {
+        songCatalogs.delete(tab);
+        throw error;
+      }));
+    }
+    return songCatalogs.get(tab);
+  }
+
+  function devotionalStudyBody(article, kind, id, title, reference = title) {
+    const heading = document.createElement('div');
+    heading.className = 'spiritual-document-heading';
+    const label = document.createElement('h3');
+    label.textContent = title;
+    heading.append(label);
+    const body = document.createElement('div');
+    body.className = 'studio-devotional-text';
+    body.dataset.studioStudyId = id;
+    body.dataset.studioStudyKind = kind;
+    article.append(heading, body);
+    return { body, prepare: () => saPrepareReadingBody(body, kind, id, title, heading, reference) };
+  }
+
+  function readSong(view, tab, song) {
+    view.append(button('Browse ' + devotionalTabs.find(([id]) => tab === id)[1], () => showDevotionalLibrary(tab), 'soft'));
+    const article = document.createElement('article');
+    article.className = 'studio-prayer-verse';
+    const { body, prepare } = devotionalStudyBody(article, 'bhajan', tab + ':' + song.id, song.title);
+    if (song.author) {
+      const author = document.createElement('p');
+      author.className = 'sub';
+      author.textContent = song.author;
+      body.append(author);
+    }
+    for (const paragraph of song.body.split(/\n[ \t]*\n/)) {
+      const passage = document.createElement('p');
+      passage.textContent = paragraph;
+      body.append(passage);
+    }
+    prepare();
+    if (song.audio.length) {
+      const audio = document.createElement('audio');
+      audio.controls = true;
+      audio.preload = 'none';
+      audio.src = song.audio[0][1];
+      if (song.audio.length > 1) {
+        const recording = document.createElement('select');
+        recording.setAttribute('aria-label', 'Recording');
+        for (const [label, url] of song.audio) recording.append(new Option(label, url));
+        recording.addEventListener('change', () => { audio.src = recording.value; });
+        article.append(recording);
+      }
+      article.append(audio);
+    }
+    view.append(article);
+  }
+
+  async function renderSongCollection(view, tab, selectedId) {
+    const status = document.createElement('p');
+    status.setAttribute('role', 'status');
+    status.textContent = 'Loading songs…';
+    view.append(status);
+    try {
+      const catalog = await readSongs(tab);
+      if (!view.isConnected) return;
+      const allSongs = tab === 'books' ? catalog.flatMap(book => book.chapters.flatMap(chapter => chapter.songs)) : catalog;
+      if (selectedId) {
+        const song = allSongs.find(entry => entry.id === selectedId);
+        if (!song) throw new Error('This song is unavailable.');
+        status.remove();
+        readSong(view, tab, song);
+        return;
+      }
+      const search = document.createElement('input');
+      search.type = 'search';
+      search.className = 'studio-song-search';
+      search.placeholder = 'Search by title or author';
+      search.setAttribute('aria-label', search.placeholder);
+      const results = document.createElement('div');
+      status.replaceWith(search, results);
+      const matches = (song, query) => normalizeSongSearch(song.title + ' ' + song.author).includes(query);
+      const list = songs => {
+        const items = document.createElement('div');
+        items.className = 'studio-song-list';
+        for (const song of songs) items.append(button(song.title, () => showDevotionalLibrary(tab, song.id), 'soft'));
+        return items;
+      };
+      const group = (title, contents, open) => {
+        const details = document.createElement('details');
+        details.className = 'studio-prayer-group';
+        details.open = open;
+        const summary = document.createElement('summary');
+        summary.textContent = title;
+        details.append(summary, ...contents);
+        return details;
+      };
+      const update = () => {
+        const query = normalizeSongSearch(search.value.trim());
+        results.replaceChildren();
+        if (tab === 'books') {
+          for (const book of catalog) {
+            const chapters = [];
+            const bookMatches = normalizeSongSearch(book.title).includes(query);
+            for (const chapter of book.chapters) {
+              const songs = bookMatches || normalizeSongSearch(chapter.title).includes(query) ? chapter.songs : chapter.songs.filter(song => matches(song, query));
+              if (songs.length) chapters.push(chapter.title ? group(chapter.title, [list(songs)], Boolean(query)) : list(songs));
+            }
+            if (chapters.length) results.append(group(book.title, chapters, Boolean(query)));
+          }
+        } else {
+          const songs = allSongs.filter(song => matches(song, query));
+          if (songs.length) results.append(list(songs));
+        }
+        if (!results.childElementCount) results.textContent = 'No matching songs.';
+      };
+      search.addEventListener('input', update);
+      update();
+    } catch (error) {
+      if (status.isConnected) sbLoadError(status, error, () => showDevotionalLibrary(tab, selectedId));
+    }
+  }
+
+  function normalizeSongSearch(text) {
+    return text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+  }
+
+  function openDevotionalSource(item) {
+    if (item.sourceType === 'bhajan') {
+      const [tab, id] = (item.documentId || '').split(':');
+      if (['home', 'books', 'sp'].includes(tab) && id) showDevotionalLibrary(tab, id);
+      return true;
+    }
+    if (item.sourceType === 'prayer') {
+      const [book, range] = (item.documentId || '').split(':');
+      if (['bg', 'sb'].includes(book) && range) showDevotionalLibrary('prayers', [book, [range]]);
+      return true;
+    }
+    return false;
+  }
+
+  const baseCaptureContext = window.getActiveCaptureContext;
+  window.getActiveCaptureContext = function() {
+    if (activeBookId === 'studio-bhajans') {
+      const range = selectedPassageRange;
+      const studyBody = node => (node?.nodeType === 1 ? node : node?.parentElement)?.closest('[data-studio-study-id]');
+      const body = studyBody(range?.startContainer);
+      if (!body || !workspace.contains(body) || body !== studyBody(range.endContainer)) return null;
+      return {
+        reference: body.dataset.captureReference,
+        verse: {},
+        passageOnly: true,
+        sourceType: body.dataset.studioStudyKind,
+        documentId: body.dataset.studioStudyId,
+      };
+    }
+    return baseCaptureContext();
+  };
+  const baseViewCapture = window.saViewCaptureInReader;
+  window.saViewCaptureInReader = async function(index) {
+    const item = saLoadWorkspaceCaptures()[index];
+    if (!item || !openDevotionalSource(item)) return baseViewCapture(index);
+  };
 
   function prayerLabel([book, ranges]) {
     return book.toUpperCase() + ' ' + ranges.join(' & ');
@@ -548,22 +712,23 @@
         const verses = await Promise.all(entries.slice(i, i + 5).map(async ([path, reference]) => {
           const verse = vedabaseVerse(await vedabasePage(book, path));
           if (!verse.transliteration && !verse.devanagari && !verse.translation) throw new Error('A verse could not be read.');
-          return { ...verse, reference };
+          return { ...verse, reference, path };
         }));
         if (!view.isConnected) return;
         for (const verse of verses) {
           const article = document.createElement('article');
           article.className = 'studio-prayer-verse';
-          const title = document.createElement('h3');
-          title.textContent = verse.reference;
-          article.append(title);
-          for (const [field, className] of [['devanagari','bg-scripture'], ['transliteration','bg-scripture'], ['translation','']]) {
-            if (!verse[field]) continue;
-            const passage = document.createElement('p');
-            passage.className = 'bg-content ' + className;
-            passage.textContent = verse[field];
-            article.append(passage);
+          const id = book + ':' + verse.path.replaceAll('/', '.');
+          const { body, prepare } = devotionalStudyBody(article, 'prayer', id, verse.reference);
+          for (const [field, className] of [['devanagari','bg-scripture'], ['transliteration','bg-scripture'], ['synonyms',''], ['translation',''], ['purport','']]) {
+            for (const text of [verse[field]].flat().filter(Boolean)) {
+              const passage = document.createElement('p');
+              passage.className = 'bg-content ' + className;
+              passage.textContent = text;
+              body.append(passage);
+            }
           }
+          prepare();
           status.before(article);
         }
       }

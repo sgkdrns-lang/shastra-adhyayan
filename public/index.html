@@ -3684,7 +3684,7 @@ window.saveCapture=function(){
  if(Object.prototype.hasOwnProperty.call(captureParts,'purport'))capturedVerse.purport=captureParts.purport;
  const themes=[...new Set([...(captureSelectedThemes||[]),...(currentWorkspace?[currentWorkspace]:[])])];
  const item={id:'cap-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8),reference:ctx.reference,mode:captureMode,heading:document.getElementById('captureHeading')?.value||'',subtheme:document.getElementById('captureSubtheme')?.value||'',themes,selectedText,captureParts,verse:capturedVerse};
- if(ctx.sourceType==='spiritual-master'){item.sourceType=ctx.sourceType;item.documentId=ctx.documentId;}
+ if(ctx.sourceType&&ctx.documentId){item.sourceType=ctx.sourceType;item.documentId=ctx.documentId;}
  const saved=saLoadWorkspaceCaptures();saved.push(item);localStorage.setItem('noiCaptures',JSON.stringify(saved));
  closeModal('tagModal');captureDialogContext=null;selectedPassageText='';
  if(currentWorkspace)window.saOpenThemeWorkspace(window.saCurrentWorkspaceNodeId||currentWorkspace);

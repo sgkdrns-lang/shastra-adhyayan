@@ -556,24 +556,35 @@ html[data-studio] .shell[data-studio-section="prabhupada"] > .main {
   grid-row: 1 !important;
   width: 100% !important;
 }
+
 .studio-index:has(> .studio-author-grid) { max-width: none; }
-.studio-author-grid { grid-template-columns: repeat(6,minmax(0,1fr)); }
+.studio-author-grid {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: clamp(12px, 1.4vw, 22px);
+}
 .studio-author-grid .studio-author-card {
-  grid-column: span 2;
-  display: grid; grid-template-rows: minmax(0,1fr) auto;
-  align-content: stretch; gap: 0;
-  min-width: 0; min-height: 0; padding: 0;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: 0;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
   overflow: hidden;
+  box-shadow: 0 8px 20px #25302b0d;
 }
-.studio-author-grid .studio-author-card:nth-child(-n+2) { grid-column: span 3; }
-.studio-author-grid .studio-card-photo { height: clamp(86px, 11vw, 170px); }
-.studio-author-grid strong { padding: 9px 13px; }
-@media(max-width:650px) {
-  .studio-author-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
-  .studio-author-grid .studio-author-card:nth-child(n) { grid-column: auto; }
+.studio-author-grid .studio-card-photo {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
 }
-@media(max-width:420px) {
-  .studio-author-grid { grid-template-columns: minmax(0,1fr); }
+.studio-author-grid strong { padding: 12px 15px; align-self: center; }
+@media (max-width: 1100px) {
+  .studio-author-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 650px) {
+  .studio-author-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 .studio-landing { padding-block: 4px 12px; }
@@ -608,18 +619,22 @@ html[data-studio] .shell[data-studio-section="bhajans"] > .main { grid-column: 1
 
 .studio-bhajans { max-width: none; padding-block: 0; }
 .studio-bhajans h1 { font-size: clamp(22px, 3vw, 36px); margin-bottom: 8px; }
-.studio-bhajans-reader {
+.studio-song-search {
   display: block;
-  width: 100%;
-  height: max(450px, calc(100dvh - 174px));
-  border: 1px solid var(--studio-line);
-  border-radius: 10px;
-  background: var(--studio-paper);
+  width: min(100%, 28rem);
+  margin-block: .75rem;
 }
-
+.studio-song-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+  gap: .5rem;
+  margin-block: .5rem;
+}
+.studio-song-list button { text-align: start; line-height: 1.3; }
+.studio-devotional-text { white-space: pre-line; }
+.studio-prayer-verse audio { display: block; max-width: 100%; margin-top: .75rem; }
 .studio-prayer-group { padding: 9px 10px; border-block-end: 1px solid var(--studio-line); }
 .studio-prayer-group summary { color: var(--studio-ink); cursor: pointer; }
 .studio-prayer-references { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 8px; }
 .studio-prayer-verse { border-block-start: 1px solid var(--studio-line); padding: 10px 0; }
 .studio-prayer-verse p { white-space: pre-line; }
-.studio-bhajans-reader { height: max(430px, calc(100dvh - 220px)); }
