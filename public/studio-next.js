@@ -404,7 +404,7 @@
     </section>`;
   const cardImages = {
     prabhupada: 'prabhupada-portrait.webp',
-    spiritual: 'radhanath-swami.webp',
+    spiritual: 'radhanath-swami-teaching.webp',
     authors: 'author-books.webp',
   };
   function collectionImage(file) {
@@ -466,13 +466,14 @@
   const credits = document.createElement('details');
   credits.className = 'studio-photo-credits';
   credits.innerHTML = `<summary>Photo credits</summary><ul>
-    <li><a href="https://commons.wikimedia.org/wiki/File:Radhanath_Swami.jpg">Radhanath Swami</a> by Rakesh, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>, resized.</li>
     <li><a href="https://commons.wikimedia.org/wiki/File:Prabhupada_with_danda_(Germany_1974).jpg">Śrīla Prabhupāda in Germany, 1974</a> by Christian Jansen, <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>, resized.</li>
     <li><a href="https://commons.wikimedia.org/wiki/File:SP_in_a_lecture_in_front_of_Rupa_Goswami_samadhi.jpg">Lecture photograph</a> via Vrindavan Chandrodaya Mandir, <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>, resized.</li>
     <li><a href="https://commons.wikimedia.org/wiki/File:Prabhupadai-handwrite.jpg">Handwriting</a> uploaded by Wikidas, <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>.</li>
     <li><a href="https://commons.wikimedia.org/wiki/File:Prabupada_books.jpg">Book photograph</a> by Aavindraa, CC0, resized.</li>
   </ul>`;
-  landing.append(credits);
+  document.querySelector(`#siteMenu button[onclick="openInfoPanel('about')"]`)?.addEventListener('click', () => {
+    document.getElementById('siteInfoBody')?.append(credits);
+  });
   shell.prepend(landing);
 
   const login = document.createElement('main');

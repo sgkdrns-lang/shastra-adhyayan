@@ -537,14 +537,13 @@ html[data-studio] .shell.studio-at-home::-webkit-scrollbar { width: 11px; }
 html[data-studio] .shell.studio-at-home::-webkit-scrollbar-track { background: #eee6da; }
 html[data-studio] .shell.studio-at-home::-webkit-scrollbar-thumb { background: #968779; border: 2px solid #eee6da; border-radius: 8px; }
 .studio-landing .studio-entry-grid .studio-entry-card {
-  aspect-ratio: 1;
-  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-rows: auto 1fr;
   align-content: stretch;
   min-width: 0;
 }
-.studio-landing .studio-entry-grid .studio-card-photo { height: 100%; min-height: 0; }
-.studio-landing .studio-entry-card[data-collection="prabhupada"] .studio-card-photo { object-position: center 21%; }
-.studio-landing .studio-entry-card[data-collection="spiritual"] .studio-card-photo { object-position: 34% 40%; }
+.studio-landing .studio-entry-grid .studio-card-photo { height: clamp(104px, 20vh, 182px); }
+.studio-landing .studio-entry-card[data-collection="prabhupada"] .studio-card-photo { object-position: center 18%; }
+.studio-landing .studio-entry-card[data-collection="spiritual"] .studio-card-photo { object-position: 45% 31%; }
 .studio-photo-credits { margin-top: 14px; font-size: .72rem; color: var(--studio-muted); }
 
 html[data-studio] .shell[data-studio-section="prabhupada"] > .main {
@@ -570,4 +569,13 @@ html[data-studio] .shell[data-studio-section="prabhupada"] > .main {
 }
 @media(max-width:420px) {
   .studio-author-grid { grid-template-columns: minmax(0,1fr); }
+}
+
+.studio-landing { padding-block: 4px 12px; }
+.studio-landing section + section { margin-top: clamp(11px, 2vh, 20px); }
+.studio-landing h2 { margin-bottom: 6px; }
+.studio-landing .studio-themes-entry h2 { margin-bottom: 0; }
+@media (min-width: 800px) and (max-height: 720px) {
+  .studio-landing .studio-themes-entry .studio-card-text { padding-block: 6px; }
+  .studio-landing .studio-themes-entry .studio-card-mark { margin-top: 6px; }
 }
