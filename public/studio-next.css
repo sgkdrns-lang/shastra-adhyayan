@@ -367,50 +367,98 @@ html[data-studio][data-studio-locked] .shell,
 html[data-studio][data-studio-locked] .topright { display: none !important; }
 .studio-login { display: none; }
 html[data-studio-locked] .studio-login {
+  position: relative;
+  isolation: isolate;
   display: grid;
-  place-items: start center;
   flex: 1;
+  grid-template-columns: minmax(0, 440px);
+  justify-content: center;
+  justify-items: center;
+  align-content: start;
+  gap: 12px;
   min-height: 0;
   overflow: auto;
-  padding: clamp(20px, 5vw, 52px) 14px;
-  background: #f4f0e6;
+  overflow-x: hidden;
+  padding: clamp(18px, 5vh, 48px) 14px 20px;
+  background: #473124;
 }
-.studio-login-card {
+.studio-login::before {
+  content: '';
+  position: absolute;
+  z-index: -3;
+  inset: 0;
+  background: linear-gradient(#291e1980, #291e1999), url('/studio-images/prabhupada-reading.webp') center / cover;
+  filter: blur(24px);
+  transform: scale(1.08);
+  pointer-events: none;
+}
+.studio-login-background {
+  position: absolute;
+  z-index: -2;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center bottom;
+}
+.studio-login::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: radial-gradient(ellipse 270px 220px at 50% 8%, #1d1713bd, transparent);
+  pointer-events: none;
+}
+.studio-login-intro { text-align: center; color: #fffaf0; text-shadow: 0 2px 7px #22160e, 0 1px 2px #22160e; }
+.studio-login-welcome { margin: 0 0 3px; font-size: .9rem; }
+.studio-login-intro h1 { margin: 0; font-size: clamp(25px, 5vw, 42px); line-height: 1.12; }
+.studio-login-tagline { margin: 5px 0 0; font-size: .93rem; }
+.studio-login-form {
+  display: grid;
+  width: min(100%, 280px);
   box-sizing: border-box;
-  width: min(100%, 470px);
-  padding: clamp(20px, 5vw, 34px);
-  border: 1px solid #e0d8c5;
-  border-radius: 19px;
-  background: #fffdf8;
-  color: #293e37;
-  box-shadow: 0 8px 30px #423d2010;
+  gap: 4px;
+  padding: 11px 13px;
+  border: 1px solid #fff3db77;
+  border-radius: 10px;
+  background: #271d1a94;
+  color: #fffaf0;
 }
-.studio-login-welcome { margin: 0 0 5px; font-size: .92rem; color: #626c61; }
-.studio-login-card h1 { margin: 0; font-size: clamp(29px, 6vw, 44px); line-height: 1.15; }
-.studio-login-tagline { margin: 8px 0 19px; font-size: .93rem; color: #58675e; }
-.studio-login-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
-.studio-login-form label { font-weight: 600; font-size: .87rem; }
+.studio-login-form label { font-weight: 600; font-size: .79rem; }
 .studio-login-form input {
   box-sizing: border-box;
   width: 100%;
-  min-height: 42px;
-  margin: 0 0 7px;
-  padding: 8px 10px;
-  border: 1px solid #d5d9cd;
-  border-radius: 7px;
-  background: #fbfcf8;
-  color: #293e37;
+  min-height: 31px;
+  margin: 0 0 4px;
+  padding: 4px 7px;
+  border: 1px solid #fff0d787;
+  border-radius: 5px;
+  background: #fffaf0d9;
+  color: #241c18;
 }
 .studio-login-form button {
-  min-height: 40px;
-  border: 1px solid #aec1b4;
-  border-radius: 7px;
-  background: #dce9df;
-  color: #243d33;
+  min-height: 31px;
+  border: 1px solid #e3ceb0;
+  border-radius: 5px;
+  background: #f0e2cc;
+  color: #30241d;
   font-weight: 700;
+  font-size: .83rem;
 }
-.studio-login-form button:hover:enabled { background: #cddfd2; }
-.studio-login-status { min-height: 1.25em; margin: 4px 0 0; font-size: .84rem; color: #62423b; }
+.studio-login-form button:hover:enabled { background: #fff4e2; }
+.studio-login-form .studio-forgot-password {
+  justify-self: end;
+  min-height: 20px;
+  padding: 0 2px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-decoration: underline;
+  font-size: .74rem;
+}
+.studio-login-status { margin: 0; font-size: .77rem; color: #fff0d5; }
+.studio-login-status:empty { display: none; }
+.studio-login-form [hidden] { display: none !important; }
 .studio-landing > section:first-child { margin-top: 0; }
 .studio-landing .studio-random-verse {
   margin: 0;
@@ -419,72 +467,3 @@ html[data-studio-locked] .studio-login {
   color: var(--studio-ink);
 }
 .studio-landing .studio-random-verse:hover { background: var(--studio-active); }
-.studio-login-form .studio-forgot-password {
-  justify-self: end;
-  min-height: 28px;
-  padding: 0 3px;
-  border: 0;
-  background: transparent;
-  text-decoration: underline;
-  font-size: .82rem;
-}
-.studio-login-form [hidden] { display: none !important; }
-
-html[data-studio-locked] .studio-login {
-  position: relative;
-  isolation: isolate;
-  grid-template-columns: minmax(0, 420px);
-  grid-template-rows: 1fr auto 1fr auto;
-  justify-content: center;
-  align-items: center;
-  gap: 10px;
-  padding: 14px 16px 12px;
-  background: #493c33;
-}
-.studio-login-background {
-  position: absolute;
-  z-index: -2;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center 48%;
-}
-.studio-login::before {
-  content: '';
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  background: linear-gradient(180deg, #22181015 35%, #22181068 100%);
-  pointer-events: none;
-}
-.studio-login-card {
-  grid-row: 2;
-  width: 100%;
-  border-color: #fff9e5a6;
-  background: #fffdf7f5;
-  box-shadow: 0 18px 50px #1b150d50;
-}
-.studio-login-card h1, .studio-login-welcome, .studio-login-tagline { text-align: center; }
-.studio-login-card h1 { font-size: clamp(25px, 5vw, 34px); }
-.studio-login-photo-credit {
-  grid-row: 4;
-  justify-self: center;
-  z-index: 0;
-  color: #fffdf5;
-  background: #27201aca;
-  border-radius: 4px;
-  padding: 2px 6px;
-  font-size: .7rem;
-}
-@media(max-width:600px) {
-  html[data-studio-locked] .studio-login { padding-block-start: 70px; }
-  .studio-login-background { object-position: 72% center; }
-}
-html[data-studio-locked] .studio-login { overflow-x: hidden; }
-@media(min-width:1000px) {
-  .studio-login-background {
-    transform: scale(1.09);
-    transform-origin: left 48%;
-  }
-}

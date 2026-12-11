@@ -28,7 +28,7 @@ export default {
       if (classic) {
         return new HTMLRewriter()
           .on('head', { element(element) {
-            element.prepend('<base href="/"><link rel="stylesheet" href="/studio-next.css?v=8"><script defer src="/studio-next.js?v=8"></script>', { html:true });
+            element.prepend('<base href="/"><link rel="stylesheet" href="/studio-next.css?v=9"><script defer src="/studio-next.js?v=9"></script>', { html:true });
           } })
           .on('.topright', { element(element) {
             element.append('<a class="soft sa-layout-switch" href="/studio-preview/" aria-label="Switch to Modern view">Modern view</a>', { html:true });
@@ -36,7 +36,7 @@ export default {
           .transform(page);
       }
       const assets = preview
-        ? '<link rel="stylesheet" href="/studio-next.css?v=8"><script defer src="/studio-next.js?v=8"></script>'
+        ? '<link rel="stylesheet" href="/studio-next.css?v=9"><script defer src="/studio-next.js?v=9"></script>'
         : '<link rel="stylesheet" href="/studio-preview.css?v=4"><script defer src="/studio-preview.js?v=4"></script>';
       return new HTMLRewriter()
         .on('html', { element(element) {

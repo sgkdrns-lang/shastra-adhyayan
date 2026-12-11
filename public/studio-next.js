@@ -443,10 +443,11 @@
   login.className = 'studio-login';
   login.setAttribute('aria-labelledby', 'studio-login-title');
   login.innerHTML = `
-    <div class="studio-login-card">
+    <header class="studio-login-intro">
       <p class="studio-login-welcome">Welcome to</p>
       <h1 id="studio-login-title">Śāstra Adhyayan</h1>
-      <p class="studio-login-tagline">A sacred sphere for studying scriptures.</p>
+      <p class="studio-login-tagline">A sacred space for studying scriptures.</p>
+    </header>
       <form class="studio-login-form">
         <label for="studio-login-email">Email address</label>
         <input id="studio-login-email" type="email" autocomplete="username" required>
@@ -456,11 +457,8 @@
         <button type="button" class="studio-forgot-password" disabled>Forgot password?</button>
         <p class="studio-login-status" role="status" aria-live="polite">Checking your session…</p>
       </form>
-    </div>
-    <img class="studio-login-background" src="/studio-images/prabhupada-bhagavatam.webp" width="1760" height="1145"
-      alt="Śrīla Prabhupāda examining an open volume of Śrīmad-Bhāgavatam">
-    <a class="studio-login-photo-credit" href="https://krishna.org/very-important-letter-from-ramesvara-prabhu-srila-prabhupadas-bbt-manager/"
-      target="_blank" rel="noopener noreferrer">Archival photograph via Krishna.org</a>`;
+    <img class="studio-login-background" src="/studio-images/prabhupada-reading.webp" width="1650" height="1415"
+      alt="Śrīla Prabhupāda reading Śrīmad-Bhāgavatam at a desk with his books">`;
   shell.before(login);
   const form = login.querySelector('form');
   const email = login.querySelector('input[type="email"]');
