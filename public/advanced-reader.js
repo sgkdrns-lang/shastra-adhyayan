@@ -110,7 +110,8 @@
 
   function show(host, chapter, toolbar) {
     const panel = element('section', 'sa-advanced-panel');
-    panel.append(element('h2', '', chapter.title));
+    const header = element('header', 'sa-advanced-header');
+    header.append(element('h2', '', chapter.title));
     const options = element('fieldset', 'sa-advanced-fields');
     options.append(element('legend', '', 'Show in each verse'));
     const available = fields.filter(([key]) => chapter.key.startsWith('cc/') ? key !== 'devanagari' : key !== 'bengali');
@@ -121,6 +122,7 @@
     const close = () => {
       revision++;
       panel.remove();
+      toolbar.hidden = false;
       host.classList.remove('sa-advanced-active');
       toolbar.setAttribute('aria-expanded', 'false');
       toolbar.focus({preventScroll:true});
@@ -190,9 +192,11 @@
       choice.append(input, ' ' + label);
       options.append(choice);
     }
-    panel.append(options, control('Return to verse view', close), list);
+    header.append(control('Return to verse view', close));
+    panel.append(header, options, list);
     toolbar.after(panel);
     host.classList.add('sa-advanced-active');
+    toolbar.hidden = true;
     toolbar.setAttribute('aria-expanded', 'true');
     panel.tabIndex = -1;
     panel.focus({preventScroll:true});
