@@ -456,7 +456,29 @@
         <button type="button" class="studio-forgot-password" disabled>Forgot password?</button>
         <p class="studio-login-status" role="status" aria-live="polite">Checking your session…</p>
       </form>
-    </div>`;
+    </div>
+    <aside class="studio-login-art" aria-label="Śrīla Prabhupāda and his books">
+      <figure class="studio-login-photo">
+        <img src="/studio-images/prabhupada-germany-1974.webp" width="960" height="634"
+          alt="Śrīla Prabhupāda playing a harmonium in a recording studio">
+        <figcaption>
+          <strong>Śrīla Prabhupāda</strong>
+          <span>Germany, June 1974</span>
+          <span><a href="https://commons.wikimedia.org/wiki/File:Prabhupada_Germany_Studio.jpg" target="_blank" rel="noopener noreferrer">Christian Jansen</a> ·
+          <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener noreferrer">CC BY 3.0</a> · Resized</span>
+        </figcaption>
+      </figure>
+      <div class="studio-login-books"></div>
+    </aside>`;
+  const covers = login.querySelector('.studio-login-books');
+  const featuredBooks = new Set(['bg', 'sb', 'cc']);
+  for (const book of books()) {
+    if (!featuredBooks.has(book.id) || !book.cover) continue;
+    const cover = document.createElement('img');
+    cover.src = book.cover;
+    cover.alt = book.title + ' cover';
+    covers.append(cover);
+  }
   shell.before(login);
   const form = login.querySelector('form');
   const email = login.querySelector('input[type="email"]');
