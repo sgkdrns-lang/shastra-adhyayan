@@ -457,7 +457,7 @@
         <button type="button" class="studio-forgot-password" disabled>Forgot password?</button>
         <p class="studio-login-status" role="status" aria-live="polite">Checking your session…</p>
       </form>
-    <img class="studio-login-background" src="/studio-images/prabhupada-reading.webp" width="1650" height="1415"
+    <img class="studio-login-background" src="/studio-images/prabhupada-reading-retouched.webp" width="1354" height="1161"
       alt="Śrīla Prabhupāda reading Śrīmad-Bhāgavatam at a desk with his books">`;
   shell.before(login);
   const form = login.querySelector('form');
