@@ -192,6 +192,13 @@
     saRefreshSpiritualCloud();
   }
   if (modern) {
+    const brand = document.querySelector('.top .brand-logo');
+    const wordmark = brand.querySelector('img');
+    wordmark.alt = 'Śāstra Adhyayan';
+    const tagline = document.createElement('span');
+    tagline.className = 'studio-brand-tagline';
+    tagline.textContent = 'The sacred place for study of scriptures.';
+    brand.append(tagline);
     const switcher = document.createElement('a');
     switcher.href = '/studio-preview/classic/';
     switcher.className = 'soft sa-layout-switch';

@@ -697,13 +697,32 @@ html[data-studio-classic] #booksTree .book-title {
   }
 }
 
-html[data-studio][data-studio-locked] .top {
+html[data-studio] .top {
   grid-template-columns: minmax(0, 1fr) auto !important;
 }
-html[data-studio][data-studio-locked] .top .brand {
+html[data-studio] .top .topright { grid-column: 2; }
+html[data-studio] .top .brand-logo {
+  position: relative;
   grid-column: 1 !important;
   justify-self: start !important;
   min-width: 0;
+  width: min(100%, 234px);
+}
+html[data-studio] .top .brand-logo img {
+  width: 100%;
+  height: auto;
+  clip-path: polygon(0 0, 100% 0, 100% 62%, 26% 62%, 26% 100%, 0 100%);
+}
+.studio-brand-tagline {
+  position: absolute;
+  inset-inline-start: 28%;
+  inset-block-start: 64%;
+  inset-inline-end: 0;
+  color: #6d4e30;
+  font: 600 clamp(6px, 1.3vw, 9px)/1.12 system-ui, sans-serif;
+}
+@media (max-width: 760px) {
+  html[data-studio] .top .brand-logo { width: min(100%, 190px); }
 }
 .top .studio-login-open { display: none; }
 html[data-studio][data-studio-locked] .top .studio-login-open {
@@ -857,3 +876,23 @@ html[data-studio] .studio-book-grid .studio-book-card img {
 @media (max-width: 500px) {
   html[data-studio] .studio-book-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+html[data-studio][data-studio-locked] .top {
+  position: absolute !important;
+  inset: 0 0 auto;
+  z-index: 2;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+html[data-studio][data-studio-locked] .top .brand-logo {
+  padding-inline: 5px;
+  border-radius: 10px;
+  background: rgb(255 250 240 / 75%);
+  backdrop-filter: blur(3px);
+}
+html[data-studio][data-studio-locked] .studio-login {
+  min-height: 100dvh;
+  padding-block-start: clamp(84px, 13vh, 145px);
+}
+html[data-studio][data-studio-locked] .studio-login-intro { margin-top: 0; }
