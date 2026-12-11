@@ -896,3 +896,33 @@ html[data-studio][data-studio-locked] .studio-login {
   padding-block-start: clamp(84px, 13vh, 145px);
 }
 html[data-studio][data-studio-locked] .studio-login-intro { margin-top: 0; }
+
+html[data-studio] .studio-overview-notes {
+  margin-block: 18px;
+  padding: 14px;
+  border: 1px solid var(--studio-line);
+  border-radius: 10px;
+}
+html[data-studio] .studio-overview-notes h2 {
+  margin-block: 0 8px;
+  font-size: 1.1rem;
+}
+html[data-studio] .studio-overview-body { overflow-wrap: anywhere; }
+html[data-studio] .studio-scripture-box > [data-source-bengali] .imported-content-heading {
+  display: none;
+}
+html[data-studio] #saChapterOrganisationDialog {
+  background: transparent;
+  pointer-events: none;
+}
+html[data-studio] #saChapterOrganisationDialog .sa-organisation-modal {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  max-height: 72dvh;
+  pointer-events: auto;
+}
+html[data-studio] #saChapterOrganisationDialog .modalhead {
+  cursor: move;
+  touch-action: none;
+}

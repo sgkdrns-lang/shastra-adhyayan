@@ -465,33 +465,44 @@
     return;
   }
 
+  function makeEditorMovable(panel, handle) {
+    panel.setAttribute('aria-modal', 'false');
+    let drag;
+    const place = (left, top) => {
+      panel.style.left = Math.max(0, Math.min(left, innerWidth - panel.offsetWidth)) + 'px';
+      panel.style.top = Math.max(0, Math.min(top, innerHeight - panel.offsetHeight)) + 'px';
+      panel.style.right = 'auto';
+      panel.style.bottom = 'auto';
+    };
+    handle.addEventListener('pointerdown', event => {
+      if (event.button !== 0 || event.target.closest('button')) return;
+      const {left, top} = panel.getBoundingClientRect();
+      drag = { id: event.pointerId, x: event.clientX - left, y: event.clientY - top };
+      handle.setPointerCapture(event.pointerId);
+    });
+    handle.addEventListener('pointermove', event => {
+      if (drag?.id === event.pointerId) place(event.clientX - drag.x, event.clientY - drag.y);
+    });
+    handle.addEventListener('lostpointercapture', () => { drag = null; });
+    window.addEventListener('resize', () => {
+      if (panel.style.left && panel.getClientRects().length) {
+        const {left, top} = panel.getBoundingClientRect();
+        place(left, top);
+      }
+    });
+  }
+
   const editorBackdrop = document.getElementById('saEditorBackdrop');
   const editorPanel = editorBackdrop.querySelector('.sa-editor');
-  const editorHandle = editorPanel.querySelector('.sa-editor-head');
   editorBackdrop.setAttribute('aria-modal', 'false');
-  let editorDrag;
-  const placeEditor = (left, top) => {
-    editorPanel.style.left = Math.max(0, Math.min(left, innerWidth - editorPanel.offsetWidth)) + 'px';
-    editorPanel.style.top = Math.max(0, Math.min(top, innerHeight - editorPanel.offsetHeight)) + 'px';
-    editorPanel.style.right = 'auto';
-    editorPanel.style.bottom = 'auto';
-  };
-  editorHandle.addEventListener('pointerdown', event => {
-    if (event.button !== 0 || event.target.closest('button')) return;
-    const {left, top} = editorPanel.getBoundingClientRect();
-    editorDrag = { id: event.pointerId, x: event.clientX - left, y: event.clientY - top };
-    editorHandle.setPointerCapture(event.pointerId);
+  makeEditorMovable(editorPanel, editorPanel.querySelector('.sa-editor-head'));
+  const sectionDialogObserver = new MutationObserver(() => {
+    const panel = document.querySelector('#saChapterOrganisationDialog .sa-organisation-modal');
+    if (!panel) return;
+    makeEditorMovable(panel, panel.querySelector('.modalhead'));
+    sectionDialogObserver.disconnect();
   });
-  editorHandle.addEventListener('pointermove', event => {
-    if (editorDrag?.id === event.pointerId) placeEditor(event.clientX - editorDrag.x, event.clientY - editorDrag.y);
-  });
-  editorHandle.addEventListener('lostpointercapture', () => { editorDrag = null; });
-  window.addEventListener('resize', () => {
-    if (editorPanel.style.left && editorBackdrop.classList.contains('show')) {
-      const {left, top} = editorPanel.getBoundingClientRect();
-      placeEditor(left, top);
-    }
-  });
+  sectionDialogObserver.observe(document.body, {childList: true});
 
   const organization = document.createElement('details');
   organization.className = 'studio-organization studio-sidebar-section';
@@ -1221,10 +1232,42 @@
     }
   };
 
+  const openGitaChapter = window.goBgChapter;
+  window.goBgChapter = number => {
+    if (activeBookId === 'bg') return saBgShowChapterOverview(number);
+    return openGitaChapter(number);
+  };
+  const gitaTitle = number => 'Chapter ' + number + ' — ' + bgChapterTitles[number];
+  function appendCurrentChapter(trail, title, open) {
+    if (trail.querySelector('[data-studio-chapter-crumb]')) return;
+    const current = open ? button(title, open, 'studio-crumb-button') : document.createElement('span');
+    current.textContent = title;
+    current.dataset.studioChapterCrumb = '';
+    if (!open) current.setAttribute('aria-current', 'page');
+    trail.append(' / ', current);
+  }
+
   function updateReaderLocation() {
     const host = document.getElementById('bgView');
     if (!host) return;
     const chapter = host.querySelector('.sa-bg-overview[data-bg-chapter]');
+    const bgTrail = activeBookId === 'bg' && !bgFrontKey && host.querySelector(':scope > .bg-breadcrumb');
+    if (bgTrail && host.querySelector('.bg-verse-nav')) {
+      const number = bgChapter;
+      appendCurrentChapter(bgTrail, gitaTitle(number), () => saBgShowChapterOverview(number));
+    }
+    const cc = activeBookId === 'cc' && sourceReadingContext && host.querySelector('.source-chapter-verse');
+    if (cc) {
+      const ctx = sourceReadingContext;
+      const trail = host.querySelector(':scope > .bg-breadcrumb');
+      const page = ctx.pages[0];
+      if (trail && page) {
+        const path = ctx.key.replace('.', '/');
+        const open = ctx.selected >= 0 ? () => showLocalCcChapter(path, ctx.title, ctx.pages) : null;
+        const heading = cc.querySelector('.bg-chapter-heading h2, h2');
+        appendCurrentChapter(trail, heading?.textContent || ctx.title, open);
+      }
+    }
     const sbReading = activeBookId === 'sb' && importedChapterKey && host.querySelector('.sb-verse-reader');
     if (sbReading) {
       const trail = host.querySelector(':scope > .breadcrumb:not(.studio-author-crumb)');
@@ -1234,6 +1277,11 @@
           ['Śrīla Prabhupāda', showAuthor], ['Books', showBooks], ['Śrīmad-Bhāgavatam', saSbShowBook],
         ]);
         parents.lastElementChild.replaceWith(button('Canto ' + canto, () => saSbShowCanto(canto), 'studio-crumb-button'));
+        const key = importedChapterKey;
+        const number = Number(key.split('.')[1]);
+        const title = importedScriptureCache.sb?.cantos.find(item => Number(item.number) === canto)
+          ?.chapters.find(item => Number(item.number) === number)?.title;
+        appendCurrentChapter(parents, 'Chapter ' + number + (title ? ' — ' + title : ''), () => saSbShowChapter(key));
         trail.replaceWith(parents);
       }
     }
@@ -1262,6 +1310,7 @@
         const newTrail = chapter.querySelector('.studio-author-crumb');
         newTrail.lastElementChild.replaceWith(button('Bhagavad-gītā As It Is', saBgShowBookOverview, 'studio-crumb-button'));
         const number = Number(chapter.dataset.bgChapter);
+        appendCurrentChapter(newTrail, gitaTitle(number));
         saReadingArrows(chapter.querySelector('.sa-sb-section-head'),
           number > 1 ? () => saBgShowChapterOverview(number - 1) : null,
           number < 18 ? () => saBgShowChapterOverview(number + 1) : null);
@@ -1272,6 +1321,15 @@
       parents.lastElementChild.replaceWith(button('Śrīmad-Bhāgavatam', saSbShowBook, 'studio-crumb-button'));
       const cantoLink = sbOverview.querySelector('button[onclick*="saSbShowCanto"]');
       if (cantoLink) parents.append(' / ', cantoLink);
+      const heading = sbOverview.parentElement.querySelector('.sa-sb-section-head h1');
+      if (heading) appendCurrentChapter(parents, heading.textContent);
+      if (importedChapterKey && heading) {
+        const [canto, number] = importedChapterKey.split('.').map(Number);
+        const chapters = importedScriptureCache.sb?.cantos.find(item => Number(item.number) === canto)?.chapters || [];
+        const position = chapters.findIndex(item => Number(item.number) === number);
+        const open = offset => chapters[position + offset] ? () => saSbShowChapter(canto + '.' + chapters[position + offset].number) : null;
+        saReadingArrows(heading.closest('.sa-sb-section-head'), open(-1), open(1));
+      }
       sbOverview.replaceWith(parents);
     }
     if (spiritual && !spiritual.classList.contains('studio-author-crumb')) {

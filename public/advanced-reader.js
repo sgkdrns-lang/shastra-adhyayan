@@ -33,7 +33,7 @@
 
   function context(host) {
     const book = activeBookId;
-    if (book === 'noi' && host.id === 'noiView') {
+    if (book === 'noi' && (host.id === 'noiView' || host.querySelector('.scripture-book-overview'))) {
       return { key: 'noi', title: 'The Nectar of Instruction', records: async () => noiData.map((verse, index) => ({
         ...verse, open: () => goVerse(index),
       })) };
@@ -88,7 +88,7 @@
         });
       } };
     }
-    if (book === 'iso' && host.querySelector('[data-source-reference] .bg-translation, [data-source-reference] #importedTranslation')) {
+    if (book === 'iso' && host.querySelector('.scripture-book-overview, [data-source-reference] #importedTranslation, [data-source-reference] .bg-translation, .versecard #importedTranslation')) {
       return { key: 'iso', title: 'Śrī Īśopaniṣad · Mantras', records: async () => {
         const { iso } = await readVedabaseCatalog();
         return iso.filter(page => /^(invocation|\d+)$/.test(page.slug)).map(page => ({
@@ -125,7 +125,8 @@
       toolbar.hidden = false;
       host.classList.remove('sa-advanced-active');
       toolbar.setAttribute('aria-expanded', 'false');
-      toolbar.focus({preventScroll:true});
+      const trigger = host.querySelector('.sa-unified-menu-trigger[aria-label="Shloka actions"]');
+      (trigger || toolbar).focus({preventScroll:true});
     };
 
     async function render() {
@@ -205,7 +206,8 @@
 
   async function renderChapterIndex(host) {
     if (!document.documentElement.hasAttribute('data-studio')) return;
-    const overview = host.querySelector('.sa-bg-overview[data-bg-chapter]') ||
+    const standalone = ['noi', 'iso'].includes(activeBookId) && host.querySelector('.scripture-book-overview');
+    const overview = standalone || host.querySelector('.sa-bg-overview[data-bg-chapter]') ||
       (activeBookId === 'sb' && importedChapterKey ? host.querySelector('.sa-sb-overview') : null) ||
       (activeBookId === 'cc' && sourceReadingContext?.selected === -1 ? host.querySelector('.source-chapter-verse') : null);
     if (!overview || overview.querySelector('.studio-chapter-translations')) return;
@@ -214,6 +216,16 @@
     const index = element('section', 'studio-chapter-translations');
     const status = element('p', '', 'Loading verse translations…');
     index.append(element('h2', '', 'Verses and translations'), status);
+    const title = standalone ? (activeBookId === 'noi' ? 'Texts Overview' : 'Mantra Overview') : 'Chapter Overview';
+    const notes = element('section', 'studio-overview-notes');
+    const body = element('div', 'studio-overview-body');
+    const key = 'saStudyOverviewV1_' + chapter.key;
+    body.innerHTML = localStorage.getItem(key) || '';
+    const edit = control('Edit overview text', () => saOpenEditor(title, key, body));
+    notes.append(element('h2', '', title), edit, body);
+    const heading = overview.querySelector(':scope > .sa-sb-section-head, :scope > h2');
+    if (heading) heading.after(notes);
+    else overview.prepend(notes);
     overview.append(index);
     try {
       const verses = await chapter.records(new Set(['translation']));
@@ -240,6 +252,7 @@
     } catch {
       if (index.isConnected) status.replaceWith(control('Retry loading translations', () => {
         index.remove();
+        notes.remove();
         void renderChapterIndex(host);
       }));
     }

@@ -811,7 +811,7 @@ body.sa-home-active .shell>.main{overflow-y:auto}
 </style>
 
 <link rel="stylesheet" href="/advanced-reader.css?v=2">
-<script defer src="/advanced-reader.js?v=3"></script>
+<script defer src="/advanced-reader.js?v=4"></script>
 </head>
 <body class="sa-home-active">
 <header class="top">
@@ -2468,7 +2468,7 @@ function sourceChapterSummary(doc,book,path){
  return vedabaseProse(copy);
 }
 const ccChapterData=new Map();
-let sourceReadingContext=null;
+let sourceReadingContext=null, isoReadingContext=null;
 function loadLocalCcChapter(chapter){
  if(!ccChapterData.has(chapter)){
   const request=fetch('./cc-text/'+chapter+'.json').then(response=>{
@@ -2494,6 +2494,7 @@ function showLocalCcChapter(chapter,title,pages){
   if(first)openVedabaseReading('cc',first.slug,first.title,pages);
  });
  setCcChapterContext(chapter,pages,-1);
+ if(document.documentElement.hasAttribute('data-studio'))void saAddCcChapterArrows(host.querySelector('.source-chapter-verse'),chapter);
 }
 async function enrichLocalCcVerse(path,card,key){
  try{
@@ -2538,7 +2539,10 @@ async function saAddCcChapterArrows(card,chapter){
      if(!first)throw new Error('No texts were found in this chapter.');
      const [division,number]=next.path.split('/');
      const lila={adi:'Ādi',madhya:'Madhya',antya:'Antya'}[division];
-     await openVedabaseReading('cc',next.path+'/'+first,'CC '+lila+' '+number+'.'+first);
+     if(document.documentElement.hasAttribute('data-studio')){
+      const pages=Object.keys(verses).sort(importedCompareNumeric).map(slug=>({slug:next.path+'/'+slug,title:'CC '+lila+' '+number+'.'+slug}));
+      showLocalCcChapter(next.path,next.title,pages);
+     }else await openVedabaseReading('cc',next.path+'/'+first,'CC '+lila+' '+number+'.'+first);
     }catch(error){
      if(status.isConnected)sbLoadError(status,error,()=>openVedabaseReading('cc',next.path,next.title));
     }
@@ -2607,13 +2611,16 @@ async function openVedabaseReading(book,path,title,pages=[]){
   if(activeBookId!==book||!status.isConnected)return;
   if(book==='iso'){
    const index=pages.findIndex(page=>page.slug===path);
+   const mantras=pages.filter(page=>/^(?:invocation|\d+)$/.test(page.slug));
+   isoReadingContext={pages:mantras,selected:mantras.findIndex(page=>page.slug===path)};
    if(index>=0)for(const adjacent of [pages[index+1],pages[index-1]])if(adjacent)vedabasePage(book,adjacent.slug).catch(()=>{});
   }
   const key='saEdit_'+book+'_'+title+'_';
   const saved=(id,original)=>localStorage.getItem(key+id)??original;
   const heading=label=>'<div class="imported-content-heading"><h3 class="bg-section-label">'+label+'</h3></div>';
   const block=(label,value,style='',id='')=>value?heading(label)+`<p class="bg-content ${style}"${id?' id="'+id+'"':''}>${id?saved(id,esc(value)):esc(value)}</p>`:'';
-  const blocks=block('SANSKRIT',verse.devanagari,'bg-scripture')+
+  const modern=document.documentElement.hasAttribute('data-studio');
+  const blocks=(modern&&verse.devanagari?'<p class="bg-content bg-scripture" data-source-devanagari>'+esc(verse.devanagari)+'</p>':block('SANSKRIT',verse.devanagari,'bg-scripture'))+
    (ccMatch?'<div data-source-bengali hidden>'+heading('BENGALI')+'<p class="bg-content bg-scripture"></p></div>':block('BENGALI',verse.bengali,'bg-scripture'))+
    block('ROMAN TRANSLITERATION',verse.transliteration,'bg-scripture','importedTranslit')+
    (ccMatch?'<div data-source-synonyms hidden>'+heading('SYNONYMS')+'<p class="bg-content"></p></div>':block('SYNONYMS',verse.synonyms))+
@@ -2638,6 +2645,7 @@ async function openVedabaseReading(book,path,title,pages=[]){
    host.querySelector('[data-catalog-nav="parent"]').addEventListener('click',()=>saShowVedabaseContents(book,pages));
   }
   if(!proseBook&&prose)saPrepareReadingBody(host.querySelector('.sa-reading-body'),book,path,title);
+  if(book==='iso')window.saRenderChapterContents?.();
   if(ccMatch){
    void saAddCcChapterArrows(host.querySelector('.source-chapter-verse'),ccMatch[1]);
    setCcChapterContext(ccMatch[1],pages,index);
@@ -4673,6 +4681,10 @@ setInterval(refreshWelcomeDay,60000);
    const ctx=sourceReadingContext;
    return {...ctx,refs:ctx.pages.map((page,index)=>({ref:page.title,label:page.title,index})),chapter:true};
   }
+  if(id==='iso'&&document.documentElement.hasAttribute('data-studio')&&isoReadingContext?.selected>=0){
+   const {pages,selected}=isoReadingContext;
+   return {book:id,key:'mantras',title:'Mantras',refs:pages.map((page,index)=>({ref:page.title,label:page.title,index})),pages,selected,chapter:true};
+  }
   if(id==='iso'&&importedScriptureCache?.iso){const refs=sortedImported(importedScriptureCache.iso.verses||[]).map((v,i)=>({ref:v.reference||v.verseLabel||('Mantra '+(i+1)),label:v.verseLabel||v.reference||('Mantra '+(i+1)),index:i}));return {book:id,key:'mantras',title:'Mantras',subtitle:'Śrī Īśopaniṣad',refs,selected:Number(importedVerseIndex)||0,chapter:true};}
   return {book:id,key:'unavailable',title:'',subtitle:'',refs:[],selected:-1,chapter:false};
  }
@@ -4707,7 +4719,7 @@ setInterval(refreshWelcomeDay,60000);
   p.querySelectorAll('[data-sa-cc-delete]').forEach(b=>b.addEventListener('click',()=>{if(!confirm('Delete this section and its subsections?'))return;const a=getSections(ctx);a.splice(Number(b.dataset.saCcDelete),1);saveSections(ctx,a);}));
   p.querySelectorAll('[data-sa-cc-move]').forEach(b=>b.addEventListener('click',()=>{const [i,d]=b.dataset.saCcMove.split(':').map(Number),a=getSections(ctx),to=i+d;if(to<0||to>=a.length)return;[a[i],a[to]]=[a[to],a[i]];saveSections(ctx,a);}));
  }
- function navigate(index){const ctx=context();if(index<0||index>=ctx.refs.length)return;if(ctx.book==='noi'&&typeof window.goVerse==='function')goVerse(index);else if(ctx.book==='bg'&&typeof changeBgVerse==='function'){bgIndex=index;renderBgSidebar();renderBgReader();}else if(ctx.book==='cc'){const item=ctx.pages[index];openVedabaseReading('cc',item.slug,item.title,ctx.pages);}else if((ctx.book==='sb'||ctx.book==='iso')&&typeof window.showImportedVerse==='function')showImportedVerse(index);}
+ function navigate(index){const ctx=context();if(index<0||index>=ctx.refs.length)return;if(ctx.book==='noi'&&typeof window.goVerse==='function')goVerse(index);else if(ctx.book==='bg'&&typeof changeBgVerse==='function'){bgIndex=index;renderBgSidebar();renderBgReader();}else if(ctx.pages&&['cc','iso'].includes(ctx.book)){const item=ctx.pages[index];openVedabaseReading(ctx.book,item.slug,item.title,ctx.pages);}else if((ctx.book==='sb'||ctx.book==='iso')&&typeof window.showImportedVerse==='function')showImportedVerse(index);}
  function ensureDialog(){
   let d=document.getElementById('saChapterOrganisationDialog');if(d)return d;
   d=document.createElement('div');d.id='saChapterOrganisationDialog';d.className='modalback';d.innerHTML=`<div class="modal sa-organisation-modal" role="dialog" aria-modal="true" aria-labelledby="saOrgTitle"><div class="modalhead"><div><div class="eyebrow">CHAPTER ORGANISATION</div><h2 id="saOrgTitle">Sections &amp; Subsections</h2></div><button type="button" data-sa-org-close aria-label="Close">✕</button></div><div class="notice">Create your own study sections and subsections. These labels organise your study without changing the original scripture.</div><label for="saOrgSectionTitle">Section title</label><input id="saOrgSectionTitle" type="text" placeholder="e.g. Qualities of a sādhaka"><label>Text range</label><div class="sa-org-range"><input id="saOrgFrom" type="number" min="1" aria-label="Starting text number"><span>to</span><input id="saOrgTo" type="number" min="1" aria-label="Ending text number"></div><div class="sa-org-subhead"><strong>Subsections</strong><button type="button" class="toolbtn soft" id="saOrgAddSub">＋ Add another subsection</button></div><div id="saOrgSubs"></div><div class="modal-actions"><button type="button" class="toolbtn" data-sa-org-close>Cancel</button><button type="button" class="toolbtn primary" id="saOrgSave">Save section</button></div></div>`;
@@ -5592,7 +5604,7 @@ window.saSbOverviewReady=true;
      box=document.createElement('div');box.className='studio-scripture-box';
      const original=card.querySelector('#noiDevanagari,.noi-devanagari,[data-source-devanagari],[data-source-bengali]');
      const label=shloka.previousElementSibling;
-     if(label?.matches('.content-heading-row,.bg-copy-row')&&(!label.textContent.trim()||/transliteration/i.test(label.textContent)))label.hidden=true;
+     if(label?.matches('.content-heading-row,.bg-copy-row,.imported-content-heading')&&(!label.textContent.trim()||/transliteration/i.test(label.textContent)))label.hidden=true;
      (original||shloka).before(box);
      if(original)box.append(original);
      box.append(shloka);
