@@ -11,7 +11,7 @@
   links.className = 'studio-links';
   links.setAttribute('aria-label', 'Scripture library');
   if (modern) sidebar.prepend(links);
-  else themes.after(links);
+  else library.after(links);
 
   const books = () => [...library.querySelectorAll('.book-entry')].map(row => ({
     id: row.querySelector('.book-children').id.slice(5),
@@ -31,20 +31,31 @@
   let selected = '';
   const select = (id) => {
     selected = id;
-    const section = ['home', 'spiritual', 'themes', 'presentations', 'sloka-mala', 'quotes'].includes(id) ? id : 'prabhupada';
+    const section = ['home', 'spiritual', 'themes', 'presentations', 'sloka-mala', 'quotes', 'favorites'].includes(id) ? id : 'prabhupada';
     shell.dataset.studioSection = section;
-    for (const item of links.querySelectorAll('button')) {
+    for (const item of links.querySelectorAll('[data-studio-section]')) {
       if (item.dataset.studioSection === section) item.setAttribute('aria-current', 'page');
       else item.removeAttribute('aria-current');
     }
   };
 
-  const addLink = (id, title, open) => {
-    const control = button(title, () => { select(id); open(); }, 'studio-link');
-    control.dataset.studioSection = id;
-    links.append(control);
-    return control;
-  };
+  function addSection(id, title, populate) {
+    const group = document.createElement('details');
+    group.className = 'studio-sidebar-section';
+    const heading = document.createElement('summary');
+    heading.className = 'studio-link';
+    heading.dataset.studioSection = id;
+    heading.textContent = title;
+    const list = document.createElement('div');
+    list.className = 'studio-sidebar-children';
+    group.append(heading, list);
+    links.append(group);
+    populate(list);
+  }
+
+  function sectionLink(list, label, id, open) {
+    list.append(button(label, () => { select(id); open(); }, 'studio-sidebar-child'));
+  }
 
   function showIndex(id, title) {
     saRestoreWorkspaceReader();
@@ -141,16 +152,6 @@
     saRefreshSpiritualCloud();
   }
   if (modern) {
-    addLink('prabhupada', 'Śrīla Prabhupāda', () => showBooks());
-    addLink('spiritual', 'Spiritual Master', showSpiritual);
-    addLink('themes', 'Themes', showThemes);
-    addLink('presentations', 'Presentations', () => {
-      const view = showIndex('studio-presentations', 'Presentations');
-      const info = document.createElement('p');
-      info.textContent = 'No presentations yet.';
-      view.append(info);
-    });
-
     const switcher = document.createElement('a');
     switcher.href = '/studio-preview/classic/';
     switcher.className = 'soft sa-layout-switch';
@@ -215,15 +216,37 @@
     view.append(message, button('Back to Śloka Mala', showMala, 'soft'));
   }
 
-  function studySection(id, title, open) {
-    const item = addLink(id, title, open);
-    const heading = document.createElement('h2');
-    heading.className = 'studio-study-heading';
-    item.replaceWith(heading);
-    heading.append(item);
+  if (modern) {
+    addSection('prabhupada', 'Śrīla Prabhupāda', list => sectionLink(list, 'Browse library', 'prabhupada', () => showBooks()));
+    addSection('spiritual', 'Spiritual Master', list => sectionLink(list, 'Browse teachings', 'spiritual', showSpiritual));
   }
-  studySection('sloka-mala', 'Śloka Mala', showMala);
-  studySection('quotes', 'Quotes', showQuotes);
+  addSection('themes', 'Themes', list => {
+    if (!modern) {
+      list.append(themes);
+      return;
+    }
+    function renderThemes() {
+      list.replaceChildren();
+      sectionLink(list, 'Browse themes', 'themes', showThemes);
+      for (const theme of saThemeHierarchy) sectionLink(list, theme.name, 'themes', () => saOpenThemeWorkspace(theme.id));
+    }
+    renderThemes();
+    new MutationObserver(renderThemes).observe(themes, {childList:true, subtree:true});
+  });
+  addSection('sloka-mala', 'Śloka Mala', list => {
+    sectionLink(list, 'All collections', 'sloka-mala', showMala);
+    for (const [name, open] of malaChoices) sectionLink(list, name, 'sloka-mala', open);
+  });
+  addSection('quotes', 'Quotes', list => sectionLink(list, 'Saved quotes', 'quotes', () => showQuotes()));
+  addSection('presentations', 'Presentations', list => {
+    sectionLink(list, 'My presentations', 'presentations', () => {
+      const view = showIndex('studio-presentations', 'Presentations');
+      const info = document.createElement('p');
+      info.textContent = 'No presentations yet.';
+      view.append(info);
+    });
+  });
+  addSection('favorites', 'Favorites', list => sectionLink(list, 'Favorite quotes', 'favorites', () => showQuotes(true)));
 
   const quoteKey = 'saStudioQuotesV1';
   function savedQuotes() {
@@ -285,24 +308,28 @@
     return card;
   }
 
-  function showQuotes() {
-    select('quotes');
-    const view = showIndex('studio-quotes', 'Quotes');
-    view.append(button('Back to Themes', showThemes, 'soft'));
-    const quotes = savedQuotes();
+  function showQuotes(favorites = false) {
+    select(favorites ? 'favorites' : 'quotes');
+    const view = showIndex('studio-quotes', favorites ? 'Favorites' : 'Quotes');
+    const quotes = savedQuotes().filter(quote => !favorites || quote.favorite);
     if (!quotes.length) {
       const note = document.createElement('p');
-      note.textContent = 'Select a passage in the reader and choose Save quote to add your first quote.';
+      note.textContent = favorites ? 'Mark a saved quote as a favorite to see it here.' : 'Select a passage in the reader and choose Save quote to add your first quote.';
       view.append(note);
     }
     const cards = document.createElement('div');
     cards.className = 'studio-quote-grid';
     for (const quote of quotes) {
       const card = quoteCard(quote);
+      card.append(button(quote.favorite ? 'Remove from favorites' : 'Add to favorites', () => {
+        const updated = savedQuotes().map(item => item.id === quote.id ? {...item, favorite: !item.favorite} : item);
+        localStorage.setItem(quoteKey, JSON.stringify(updated));
+        showQuotes(favorites);
+      }, 'soft'));
       card.append(button('Remove quote', () => {
         if (!confirm('Remove this saved quote?')) return;
         localStorage.setItem(quoteKey, JSON.stringify(savedQuotes().filter(item => item.id !== quote.id)));
-        showQuotes();
+        showQuotes(favorites);
       }, 'soft'));
       cards.append(card);
     }
@@ -326,7 +353,7 @@
       }
       selectionTools.classList.remove('show');
       window.getSelection()?.removeAllRanges();
-      quoteNotice.textContent = 'Quote saved to Themes → Quotes.';
+      quoteNotice.textContent = 'Quote saved to Quotes.';
       quoteNotice.hidden = false;
       clearTimeout(quoteNoticeTimer);
       quoteNoticeTimer = setTimeout(() => { quoteNotice.hidden = true; }, 3500);
