@@ -446,7 +446,7 @@
     <div class="studio-login-card">
       <p class="studio-login-welcome">Welcome to</p>
       <h1 id="studio-login-title">Śāstra Adhyayan</h1>
-      <p class="studio-login-tagline">A sacred space for studying scriptures.</p>
+      <p class="studio-login-tagline">A sacred sphere for studying scriptures.</p>
       <form class="studio-login-form">
         <label for="studio-login-email">Email address</label>
         <input id="studio-login-email" type="email" autocomplete="username" required>
@@ -457,28 +457,10 @@
         <p class="studio-login-status" role="status" aria-live="polite">Checking your session…</p>
       </form>
     </div>
-    <aside class="studio-login-art" aria-label="Śrīla Prabhupāda and his books">
-      <figure class="studio-login-photo">
-        <img src="/studio-images/prabhupada-germany-1974.webp" width="960" height="634"
-          alt="Śrīla Prabhupāda playing a harmonium in a recording studio">
-        <figcaption>
-          <strong>Śrīla Prabhupāda</strong>
-          <span>Germany, June 1974</span>
-          <span><a href="https://commons.wikimedia.org/wiki/File:Prabhupada_Germany_Studio.jpg" target="_blank" rel="noopener noreferrer">Christian Jansen</a> ·
-          <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener noreferrer">CC BY 3.0</a> · Resized</span>
-        </figcaption>
-      </figure>
-      <div class="studio-login-books"></div>
-    </aside>`;
-  const covers = login.querySelector('.studio-login-books');
-  const featuredBooks = new Set(['bg', 'sb', 'cc']);
-  for (const book of books()) {
-    if (!featuredBooks.has(book.id) || !book.cover) continue;
-    const cover = document.createElement('img');
-    cover.src = book.cover;
-    cover.alt = book.title + ' cover';
-    covers.append(cover);
-  }
+    <img class="studio-login-background" src="/studio-images/prabhupada-bhagavatam.webp" width="1760" height="1145"
+      alt="Śrīla Prabhupāda examining an open volume of Śrīmad-Bhāgavatam">
+    <a class="studio-login-photo-credit" href="https://krishna.org/very-important-letter-from-ramesvara-prabhu-srila-prabhupadas-bbt-manager/"
+      target="_blank" rel="noopener noreferrer">Archival photograph via Krishna.org</a>`;
   shell.before(login);
   const form = login.querySelector('form');
   const email = login.querySelector('input[type="email"]');
