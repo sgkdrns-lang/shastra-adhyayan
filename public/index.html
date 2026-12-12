@@ -813,8 +813,8 @@ body.sa-home-active .shell>.main{overflow-y:auto}
 #noiCurrentSection[hidden]{display:none!important}
 </style>
 
-<link rel="stylesheet" href="/advanced-reader.css?v=4">
-<script defer src="/advanced-reader.js?v=11"></script>
+<link rel="stylesheet" href="/advanced-reader.css?v=5">
+<script defer src="/advanced-reader.js?v=12"></script>
 </head>
 <body class="sa-home-active">
 <header class="top">
@@ -5036,7 +5036,7 @@ function sbPlaceholder(text){return `<div class="sa-sb-empty-copy">${escText(tex
 function sbHost(){return document.getElementById('bgView');}
 function sbExpandCanto(n){const panel=document.getElementById('book-sb');const content=panel?.querySelector(`[data-canto-content="${n}"]`),button=panel?.querySelector(`[data-toggle-canto="${n}"]`);if(content)content.hidden=false;if(button){button.setAttribute('aria-expanded','true');const caret=button.querySelector('.imported-caret');if(caret)caret.textContent='−';}}
 function sbExpandChapter(key){const [n]=String(key).split('.');sbExpandCanto(n);const panel=document.getElementById('book-sb'),content=panel?.querySelector(`[data-chapter-content="${key}"]`),button=panel?.querySelector(`[data-toggle-chapter="${key}"]`);if(content)content.hidden=false;if(button){button.setAttribute('aria-expanded','true');const caret=button.querySelector('.imported-caret');if(caret)caret.textContent='−';}}
-function sbHeader(kicker,title,subtitle,crumbs,edit){return `${sbBreadcrumb(crumbs)}<div class="sa-sb-section-head"><div><div class="sa-sb-kicker">${escText(kicker)}</div><h1>${escText(title)}</h1>${subtitle?`<p>${escText(subtitle)}</p>`:''}</div>${edit?`<button class="sa-sb-edit" type="button" onclick="saSbToggleEditor('${edit}')">✎ Edit overview</button>`:''}</div>`;}
+function sbHeader(kicker,title,subtitle,crumbs,edit){return `${sbBreadcrumb(crumbs)}<div class="sa-sb-section-head sa-overview-nav-only"><div>${kicker?`<div class="sa-sb-kicker">${escText(kicker)}</div>`:''}<h1>${escText(title)}</h1>${subtitle?`<p>${escText(subtitle)}</p>`:''}</div>${edit?`<button class="sa-sb-edit" type="button" onclick="saSbToggleEditor('${edit}')">✎ Edit overview</button>`:''}</div>`;}
 window.saSbShowBook=function(){
  const data=sbData();if(!data)return;editMode=null;importedChapterKey=null;
  window.saSbPrepareNavigation().catch(()=>{});
@@ -5058,7 +5058,7 @@ window.saSbShowCanto=function(n){
   ...cantoFrontItems.map(([key,item])=>`<li><button type="button" onclick="showImportedFrontMatter('${escText(key)}')">${escText(item.title||key)}</button></li>`),
   ...(c.chapters||[]).map(ch=>`<li><button type="button" onclick="saSbShowChapter('${n}.${Number(ch.number)}')">Chapter ${Number(ch.number)}: ${escText(ch.title||'Chapter title unavailable')}</button></li>`)
  ].join('');
- host.innerHTML=`<div class="sa-sb-overview sa-sb-canto-overview" data-sb-canto="${n}">${sbHeader('CANTO OVERVIEW',`Canto ${n}: ${c.title||''}`,'Explore the broad structure and chapter sequence',[{label:'Śrīmad-Bhāgavatam'} ,{label:`Canto ${n}`}],'canto:'+n)}
+ host.innerHTML=`<div class="sa-sb-overview sa-sb-canto-overview" data-sb-canto="${n}">${sbHeader('',`Canto ${n}: ${c.title||''}`,'',[{label:'Śrīmad-Bhāgavatam'},{label:`Canto ${n}: ${c.title||''}`}],'canto:'+n)}
  <div class="sa-sb-hero"><div class="sa-sb-hero-copy"><div class="sa-sb-kicker">Introduction</div><h2>${escText(c.title||'Canto '+n)}</h2>${intro?`<p>${escText(intro).replace(/\n/g,'<br>')}</p>`:sbPlaceholder('Canto introduction to be added from an authentic source.')}</div>${sbImage(meta.image,`Canto ${n} devotional artwork`)}</div>
  <div class="sa-sb-overview-panels"><section class="sa-sb-note"><h3>Central Theme</h3>${theme?`<p>${escText(theme).replace(/\n/g,'<br>')}</p>`:sbPlaceholder('Central theme to be added.')}</section><section class="sa-sb-note"><h3>Major Personalities & Narratives</h3>${personalities?`<p>${escText(personalities).replace(/\n/g,'<br>')}</p>`:sbPlaceholder('Major personalities and narratives to be added from an authentic source.')}</section></div>
  <section class="sa-sb-section"><div class="sa-sb-section-head"><div><div class="sa-sb-kicker">Narrative structure</div><h2>Canto at a Glance</h2><p>Broad story divisions · Not a replacement for the detailed Scripture Library navigation</p></div></div><div class="sa-sb-storymap">${nodes.map((node,i)=>`<div class="sa-sb-map-node"><strong>${escText(node.title||'Untitled division')}</strong>${node.range?`<small>${escText(node.range)}</small>`:''}${node.detail?`<em>${escText(node.detail)}</em>`:''}</div>`).join('')||'<div class="sa-sb-map-empty">Narrative map content to be added.</div>'}</div></section>
@@ -5089,7 +5089,7 @@ window.saSbShowChapter=async function(key){
  const summaryHtml=sourceSummary.length
    ? `<section class="sa-sb-source-summary"><div class="sa-sb-kicker">ORIGINAL CHAPTER SUMMARY</div>${sourceSummary.map(p=>`<p>${escText(p).replace(/\n/g,'<br>')}</p>`).join('')}</section>`
    : `<section class="sa-sb-source-summary sa-sb-summary-unavailable"><div class="sa-sb-kicker">CHAPTER SUMMARY</div>${sbPlaceholder('No separate chapter summary is present in the imported source for this chapter. The original scripture text is available below.')}</section>`;
- host.innerHTML=`<div class="sa-sb-overview">${sbHeader('CHAPTER OVERVIEW',`Chapter ${chapterNo}: ${ch.title||''}`,`Canto ${cantoNo}: ${c?.title||''}`,[{label:'Śrīmad-Bhāgavatam'},{label:`Canto ${cantoNo}`,action:`saSbShowCanto(${cantoNo})`},{label:`Chapter ${chapterNo}`}],'chapter:'+key)}
+ host.innerHTML=`<div class="sa-sb-overview">${sbHeader('',`Chapter ${chapterNo}: ${ch.title||''}`,'',[{label:'Śrīmad-Bhāgavatam'},{label:`Canto ${cantoNo}`,action:`saSbShowCanto(${cantoNo})`},{label:`Chapter ${chapterNo}: ${ch.title||''}`}],'chapter:'+key)}
  <div class="sa-sb-hero"><div class="sa-sb-hero-copy"><div class="sa-sb-kicker">Chapter introduction</div><h2>${escText(ch.title||'Chapter '+chapterNo)}</h2>${meta.introduction?`<p>${escText(meta.introduction).replace(/\n/g,'<br>')}</p>`:sbPlaceholder('An additional chapter introduction may be added here from an authentic source.')}</div>${sbImage(meta.image,`Chapter ${chapterNo} devotional artwork`)}</div>
  ${sourceSummary.length?summaryHtml:''}
  <div class="sa-sb-overview-panels"><section class="sa-sb-note"><h3>Central Theme</h3>${meta.theme?`<p>${escText(meta.theme).replace(/\n/g,'<br>')}</p>`:sbPlaceholder('Central theme to be added from an authentic source.')}</section><section class="sa-sb-note"><h3>Important Topics</h3>${topics?`<p>${escText(topics).replace(/\n/g,'<br>')}</p>`:sbPlaceholder('Important topics to be added from an authentic source.')}</section></div>
@@ -5308,7 +5308,7 @@ window.saSbOverviewReady=true;
  const title=n=>bgChapterTitles[String(n)]||'Chapter '+n;
  const records=n=>bgData.filter(v=>Number(v.chapter)===Number(n)).sort((a,b)=>Number(String(a.verseLabel||a.reference||'').split('.').pop())-Number(String(b.verseLabel||b.reference||'').split('.').pop()));
  const placeholder=t=>`<div class="sa-bg-placeholder">${escTextBG(t)}</div>`;
- const header=(k,t,sub,edit)=>`<div class="breadcrumb"><button type="button" onclick="saBgShowBookOverview()">Scripture Library</button> / <strong>Bhagavad-gītā As It Is</strong>${k==='chapter'?` / Chapter ${t}`:''}</div><div class="sa-sb-section-head"><div><div class="sa-sb-kicker">${k==='book'?'BOOK OVERVIEW':'CHAPTER OVERVIEW'}</div><h1>${k==='book'?'Bhagavad-gītā As It Is':`Chapter ${t}: ${escTextBG(title(t))}`}</h1>${sub?`<p>${escTextBG(sub)}</p>`:''}</div><button class="sa-sb-edit" type="button" onclick="saBgEditOverview('${k==='book'?'book':'chapter:'+t}')">✎ Edit overview</button></div>`;
+ const header=(k,t,sub,edit)=>`<div class="breadcrumb"><button type="button" onclick="saBgShowBookOverview()">Scripture Library</button> / <button type="button" onclick="saBgShowBookOverview()">Bhagavad-gītā As It Is</button>${k==='chapter'?` / <strong>Chapter ${t} — ${escTextBG(title(t))}</strong>`:''}</div><div class="sa-sb-section-head${k==='chapter'?' sa-overview-nav-only':''}">${k==='chapter'?`<nav class="sa-reading-arrows" aria-label="Entry navigation"><button type="button" aria-label="Previous entry" ${t>1?`onclick="saBgShowChapterOverview(${t-1})"`:'disabled'}>‹ Previous</button><button type="button" aria-label="Next entry" ${t<18?`onclick="saBgShowChapterOverview(${t+1})"`:'disabled'}>Next ›</button></nav>`:`<div><h1>Bhagavad-gītā As It Is</h1>${sub?`<p>${escTextBG(sub)}</p>`:''}</div>`}<button class="sa-sb-edit" type="button" onclick="saBgEditOverview('${k==='book'?'book':'chapter:'+t}')">✎ Edit overview</button></div>`;
  window.saBgShowBookOverview=function(){
   const h=host();if(!h)return;
   renderScriptureBookOverview('bg',meta('book'));
@@ -7517,16 +7517,31 @@ saRenderSpiritualLibrary();
 :is(#bgView,#noiView,#noiPrefaceView) .sa-editable-reading{overflow-wrap:anywhere}
 .sa-custom-verse-title,.noi-custom-heading,.sa-builtin-verse-title{color:var(--green);font-style:italic!important;font-weight:400}
 #noiCurrentSection{display:none!important}
-:is(#bgView,#noiView) :is(.bg-chapter-heading,.noi-chapter-heading,.catalog-book-nav,.sa-reading-arrows) button:is([aria-label^="Previous"],[aria-label^="Next"]),
+:is(#bgView,#noiView) :is(.bg-chapter-heading:not(.sa-overview-nav-only),.noi-chapter-heading,.catalog-book-nav,.sa-reading-arrows):not(.sa-overview-nav-only > *) button:is([aria-label^="Previous"],[aria-label^="Next"]),
 .spiritual-document .sa-reading-arrows button{
  display:inline-grid!important;place-items:center;
  background:transparent!important;border:0!important;border-radius:8px!important;color:var(--green)!important;
  width:40px!important;height:40px!important;padding:0!important;font-size:25px!important;line-height:1!important;
 }
-:is(#bgView,#noiView) :is(.bg-chapter-heading,.noi-chapter-heading,.catalog-book-nav,.sa-reading-arrows) button:is([aria-label^="Previous"],[aria-label^="Next"]):not(:disabled):is(:hover,:focus-visible){
+:is(#bgView,#noiView) :is(.bg-chapter-heading:not(.sa-overview-nav-only),.noi-chapter-heading,.catalog-book-nav,.sa-reading-arrows):not(.sa-overview-nav-only > *) button:is([aria-label^="Previous"],[aria-label^="Next"]):not(:disabled):is(:hover,:focus-visible){
  background:var(--green2)!important;
 }
-:is(#bgView,#noiView) :is(.bg-chapter-heading,.noi-chapter-heading,.catalog-book-nav,.sa-reading-arrows) button:is([aria-label^="Previous"],[aria-label^="Next"]):disabled{opacity:.3;cursor:default}
+:is(#bgView,#noiView) :is(.bg-chapter-heading:not(.sa-overview-nav-only),.noi-chapter-heading,.catalog-book-nav,.sa-reading-arrows):not(.sa-overview-nav-only > *) button:is([aria-label^="Previous"],[aria-label^="Next"]):disabled{opacity:.3;cursor:default}
+.sa-overview-nav-only > :is(.sa-reading-arrows,.catalog-book-nav),
+.sa-overview-nav-only.bg-chapter-heading{
+ display:flex!important;align-items:center;justify-content:space-between;width:100%;gap:12px;
+}
+.sa-overview-nav-only :is(.sa-reading-arrows,.catalog-book-nav) button,
+.sa-overview-nav-only.bg-chapter-heading > button{
+ display:inline-flex!important;align-items:center;width:auto!important;min-width:0!important;height:auto!important;
+ padding:4px 4px!important;border:0!important;border-radius:6px!important;background:transparent!important;
+ color:#5c5249!important;font:500 13px/1.25 Inter,system-ui,sans-serif!important;white-space:nowrap!important;
+}
+.sa-overview-nav-only :is(.sa-reading-arrows,.catalog-book-nav) button:hover:not(:disabled),
+.sa-overview-nav-only.bg-chapter-heading > button:hover:not(:disabled){
+ color:#1f1a16!important;text-decoration:underline;
+}
+.sa-overview-nav-only button:disabled{opacity:.32!important;cursor:default}
 @media(max-width:600px){
  .spiritual-document-heading:has(> :is(.sa-reading-arrows,.catalog-book-nav)){grid-template-columns:40px minmax(0,1fr) 40px 32px;gap:4px}
 }

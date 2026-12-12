@@ -111,7 +111,6 @@
   function show(host, chapter, toolbar) {
     const panel = element('section', 'sa-advanced-panel');
     const header = element('header', 'sa-advanced-header');
-    header.append(element('h2', '', chapter.title));
     const options = element('fieldset', 'sa-advanced-fields');
     options.append(element('legend', '', 'Show in each verse'));
     const available = fields.filter(([key]) => chapter.key.startsWith('cc/') ? key !== 'devanagari' : key !== 'bengali');
@@ -126,9 +125,18 @@
         btn.setAttribute('aria-pressed', String(active));
       });
     };
+    let parkedCrumb = null;
+    let parkedParent = null;
+    let parkedNext = null;
     const close = () => {
       revision++;
       panel.remove();
+      if (parkedCrumb && parkedParent?.isConnected) {
+        parkedParent.insertBefore(parkedCrumb, parkedNext?.isConnected ? parkedNext : null);
+      }
+      parkedCrumb = null;
+      parkedParent = null;
+      parkedNext = null;
       host.classList.remove('sa-advanced-active');
       toolbar.setAttribute('aria-expanded', 'false');
       setViewActive('default');
@@ -203,9 +211,20 @@
     }
     header.append(control('Default View', close));
     panel.append(header, options, list);
-    const breadcrumb = host.querySelector(':scope > .breadcrumb, :scope > .studio-author-crumb');
-    if (breadcrumb && breadcrumb.parentElement === host) breadcrumb.after(panel);
-    else toolbar.after(panel);
+    const directBreadcrumb = host.querySelector(':scope > :is(.breadcrumb, .bg-breadcrumb, .studio-author-crumb)');
+    if (directBreadcrumb) {
+      directBreadcrumb.after(panel);
+    } else {
+      const nestedBreadcrumb = host.querySelector(':is(.sa-bg-overview, .sa-sb-overview) > :is(.breadcrumb, .bg-breadcrumb, .studio-author-crumb)');
+      if (nestedBreadcrumb) {
+        parkedCrumb = nestedBreadcrumb;
+        parkedParent = nestedBreadcrumb.parentElement;
+        parkedNext = nestedBreadcrumb.nextSibling;
+        toolbar.after(nestedBreadcrumb, panel);
+      } else {
+        toolbar.after(panel);
+      }
+    }
     host.classList.add('sa-advanced-active');
     toolbar.setAttribute('aria-expanded', 'true');
     setViewActive('advanced');

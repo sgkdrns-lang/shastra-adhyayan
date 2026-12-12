@@ -1256,27 +1256,33 @@
       const chapCrumb = bgTrail.querySelector('[data-bg-chapter-crumb]');
       if (chapCrumb) chapCrumb.className = 'studio-crumb-button';
     }
-    const chapterWords = ['', 'ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN', 'EIGHT', 'NINE', 'TEN', 'ELEVEN', 'TWELVE', 'THIRTEEN', 'FOURTEEN', 'FIFTEEN', 'SIXTEEN', 'SEVENTEEN', 'EIGHTEEN'];
-    const ensureHeaderKicker = (head, kickerText) => {
+    function keepSingleBreadcrumb(container, activeCrumb) {
+      if (!container) return;
+      for (const crumb of container.querySelectorAll(':scope > :is(.breadcrumb, .bg-breadcrumb, .sa-sb-crumb, .studio-author-crumb):not(.sa-current-section-headings)')) {
+        if (crumb !== activeCrumb) crumb.remove();
+      }
+    }
+    function formatCompactArrows(nav) {
+      if (!nav) return;
+      const prevBtn = nav.querySelector('button[aria-label="Previous entry"], button[aria-label="Previous section"], button[data-catalog-nav="previous"], button:first-child');
+      const nextBtn = nav.querySelector('button[aria-label="Next entry"], button[aria-label="Next section"], button[data-catalog-nav="next"], button:last-child');
+      if (prevBtn && prevBtn.textContent.trim() !== '‹ Previous') prevBtn.textContent = '‹ Previous';
+      if (nextBtn && nextBtn !== prevBtn && nextBtn.textContent.trim() !== 'Next ›') nextBtn.textContent = 'Next ›';
+    }
+    function simplifyOverviewHead(head) {
       if (!head) return;
-      let copy = head.querySelector(':scope > div');
-      if (!copy) {
-        copy = document.createElement('div');
-        copy.className = 'sa-vedabase-head-copy';
-        const headingEl = head.querySelector('h1, h2');
-        if (headingEl) {
-          headingEl.before(copy);
-          copy.append(headingEl);
-        }
+      for (const child of [...head.children]) {
+        if (!child.matches('.sa-reading-arrows, .catalog-book-nav')) child.remove();
       }
-      let kicker = copy.querySelector(':scope > .sa-sb-kicker');
-      if (!kicker) {
-        kicker = document.createElement('div');
-        kicker.className = 'sa-sb-kicker';
-        copy.prepend(kicker);
-      }
-      if (kicker.textContent !== kickerText) kicker.textContent = kickerText;
-    };
+      if (!head.classList.contains('sa-overview-nav-only')) head.classList.add('sa-overview-nav-only');
+      formatCompactArrows(head.querySelector(':scope > .sa-reading-arrows, :scope > .catalog-book-nav'));
+    }
+    function simplifyCompactHeadingRow(row) {
+      if (!row) return;
+      for (const h of row.querySelectorAll('h2, h1')) h.remove();
+      if (!row.classList.contains('sa-overview-nav-only')) row.classList.add('sa-overview-nav-only');
+      formatCompactArrows(row);
+    }
     const ccDiv = activeBookId === 'cc' && host.querySelector('.sa-cc-division-view');
     if (ccDiv) {
       const divSlug = ccDiv.dataset.ccDivision;
@@ -1288,14 +1294,15 @@
         parents.lastElementChild.replaceWith(button('Śrī Caitanya-caritāmṛta', () => activateBook('cc'), 'studio-crumb-button'));
         appendCurrentChapter(parents, divisions[divIndex][1]);
         trail.replaceWith(parents);
+        keepSingleBreadcrumb(ccDiv, parents);
       }
       const head = ccDiv.querySelector('.sa-sb-section-head');
-      ensureHeaderKicker(head, 'Śrī Caitanya-caritāmṛta');
       if (head && !head.querySelector('.sa-reading-arrows') && divIndex >= 0) {
         saReadingArrows(head,
           divIndex > 0 ? () => saCcShowDivision(divisions[divIndex - 1][0]) : null,
           divIndex + 1 < divisions.length ? () => saCcShowDivision(divisions[divIndex + 1][0]) : null);
       }
+      simplifyOverviewHead(head);
     }
     const cc = activeBookId === 'cc' && sourceReadingContext && host.querySelector('.source-chapter-verse');
     if (cc) {
@@ -1314,9 +1321,15 @@
         }
         const open = ctx.selected >= 0 ? () => showLocalCcChapter(path, ctx.title, ctx.pages) : null;
         const heading = cc.querySelector('.sa-sb-section-head h1, h2');
-        const chapSub = ctx.title.replace(/^Chapter\s+\d+\s*[:—-]?\s*/i, '').trim();
-        const crumbText = ctx.selected >= 0 ? ('Chapter ' + path.split('/')[1] + (chapSub ? ' — ' + chapSub : '')) : (heading?.textContent || ctx.title);
+        const rawTitle = (heading?.textContent && !/^Chapter\s+\d+$/i.test(heading.textContent.trim())) ? heading.textContent : ctx.title;
+        const chapSub = rawTitle.replace(/^(?:Chapter\s+(?:\d+|[A-Za-z-]+)(?:\s*[:—-]\s*|\s*$))+/i, '').trim();
+        const crumbText = 'Chapter ' + path.split('/')[1] + (chapSub ? ' — ' + chapSub : '');
         appendCurrentChapter(trail, crumbText, open);
+        keepSingleBreadcrumb(host, trail);
+      }
+      if (ctx.selected === -1 && !cc.querySelector('.bg-verse-nav')) {
+        const head = cc.querySelector('.sa-sb-section-head');
+        if (head && head.querySelector('.sa-reading-arrows')) simplifyOverviewHead(head);
       }
     }
     const sbFront = activeBookId === 'sb' && host.querySelector('[data-sb-frontmatter]');
@@ -1330,7 +1343,9 @@
         const heading = host.querySelector('.bg-chapter-heading h2');
         if (heading) appendCurrentChapter(parents, heading.textContent);
         trail.replaceWith(parents);
+        keepSingleBreadcrumb(host, parents);
       }
+      simplifyCompactHeadingRow(host.querySelector(':scope > .bg-chapter-heading'));
     }
     const sbReading = activeBookId === 'sb' && importedChapterKey && host.querySelector('.sb-verse-reader');
     if (sbReading) {
@@ -1347,6 +1362,10 @@
           ?.chapters.find(item => Number(item.number) === number)?.title;
         appendCurrentChapter(parents, 'Chapter ' + number + (title ? ' — ' + title : ''), () => saSbShowChapter(key));
         trail.replaceWith(parents);
+        keepSingleBreadcrumb(host, parents);
+      } else {
+        const currentCrumb = host.querySelector(':scope > .studio-author-crumb');
+        if (currentCrumb) keepSingleBreadcrumb(host, currentCrumb);
       }
     }
     const sbOverview = host.querySelector('.sa-sb-overview > .sa-sb-crumb');
@@ -1362,35 +1381,54 @@
           const parent = path.replace(/[^/]+\/$/, '');
           if (parent) parents.push([prose.dataset.catalogParentTitle || 'Contents', () => saOpenCatalogBookPage(book.id, parent)]);
         }
-        const proseHeading = host.querySelector('.catalog-book-view > .spiritual-document-heading');
-        ensureHeaderKicker(proseHeading, path ? (prose.dataset.catalogParentTitle || book.title) : 'Śrīla Prabhupāda');
-        prose.replaceWith(studioBreadcrumb(path ? host.querySelector('.catalog-book-view h1').textContent : book.title, parents));
+        const proseView = prose.parentElement;
+        const proseHeading = proseView?.querySelector(':scope > .spiritual-document-heading');
+        const headingText = path ? (proseHeading?.querySelector('h1')?.textContent || book.title) : book.title;
+        const crumb = studioBreadcrumb(headingText, parents);
+        prose.replaceWith(crumb);
+        keepSingleBreadcrumb(proseView, crumb);
+        if (path && proseHeading) simplifyOverviewHead(proseHeading);
+        else if (proseHeading) proseHeading.querySelectorAll('.sa-sb-kicker').forEach(k => k.remove());
       }
     }
     const spiritual = host.querySelector('.spiritual-document > .breadcrumb, .spiritual-year-workspace > .breadcrumb');
+    if (activeBookId === 'bg' && bgFrontKey && host.querySelector('.bg-frontmatter-content')) {
+      const trail = host.querySelector(':scope > .bg-breadcrumb:not(.studio-author-crumb)');
+      if (trail) {
+        const parents = studioBreadcrumb('Bhagavad-gītā As It Is', [['Śrīla Prabhupāda', showAuthor], ['Books', showBooks]]);
+        parents.lastElementChild.replaceWith(button('Bhagavad-gītā As It Is', saBgShowBookOverview, 'studio-crumb-button'));
+        appendCurrentChapter(parents, String(bgFrontKey));
+        trail.replaceWith(parents);
+        keepSingleBreadcrumb(host, parents);
+      }
+      simplifyCompactHeadingRow(host.querySelector(':scope > .bg-chapter-heading'));
+      host.querySelector(':scope > .bg-chapter-subtitle')?.remove();
+    }
     if (chapter) {
       const trail = chapter.querySelector(':scope > .breadcrumb');
+      const number = Number(chapter.dataset.bgChapter);
       if (trail && !trail.classList.contains('studio-author-crumb')) {
-        trail.replaceWith(studioBreadcrumb('Bhagavad-gītā As It Is', [
+        const newTrail = studioBreadcrumb('Bhagavad-gītā As It Is', [
           ['Śrīla Prabhupāda', showAuthor], ['Books', showBooks],
-        ]));
-        const newTrail = chapter.querySelector('.studio-author-crumb');
+        ]);
         newTrail.lastElementChild.replaceWith(button('Bhagavad-gītā As It Is', saBgShowBookOverview, 'studio-crumb-button'));
-        const number = Number(chapter.dataset.bgChapter);
         appendCurrentChapter(newTrail, gitaTitle(number));
-        const head = chapter.querySelector('.sa-sb-section-head');
-        ensureHeaderKicker(head, 'Chapter ' + (chapterWords[number] || number));
-        const bgTitle = head?.querySelector('h1');
-        if (bgTitle && bgChapterTitles[number] && bgTitle.textContent !== bgChapterTitles[number]) bgTitle.textContent = bgChapterTitles[number];
+        trail.replaceWith(newTrail);
+        keepSingleBreadcrumb(chapter, newTrail);
+      }
+      const head = chapter.querySelector('.sa-sb-section-head');
+      if (head && !head.querySelector('.sa-reading-arrows')) {
         saReadingArrows(head,
           number > 1 ? () => saBgShowChapterOverview(number - 1) : null,
           number < 18 ? () => saBgShowChapterOverview(number + 1) : null);
       }
+      simplifyOverviewHead(head);
     }
     if (sbOverview) {
-      const cantoNum = Number(sbOverview.parentElement.dataset.sbCanto);
-      if (cantoNum && !sbOverview.parentElement.querySelector('.studio-overview-notes')) {
-        const head = sbOverview.parentElement.querySelector('.sa-sb-section-head');
+      const sbContainer = sbOverview.parentElement;
+      const cantoNum = Number(sbContainer.dataset.sbCanto);
+      const head = sbContainer.querySelector('.sa-sb-section-head');
+      if (cantoNum && !sbContainer.querySelector('.studio-overview-notes')) {
         const flow = document.createElement('details');
         flow.className = 'studio-overview-notes studio-flow';
         const sum = document.createElement('summary');
@@ -1411,27 +1449,22 @@
       parents.lastElementChild.replaceWith(button('Śrīmad-Bhāgavatam', saSbShowBook, 'studio-crumb-button'));
       const cantoLink = sbOverview.querySelector('button[onclick*="saSbShowCanto"]');
       if (cantoLink) parents.append(' / ', cantoLink);
-      const heading = sbOverview.parentElement.querySelector('.sa-sb-section-head h1');
+      const heading = sbContainer.querySelector('.sa-sb-section-head h1');
       if (heading) appendCurrentChapter(parents, heading.textContent);
-      const sbHead = heading?.closest('.sa-sb-section-head');
-      if (cantoNum && heading) {
-        const cantoData = importedScriptureCache.sb?.cantos.find(item => Number(item.number) === cantoNum);
-        ensureHeaderKicker(sbHead, 'Śrīmad-Bhāgavatam · Canto ' + cantoNum);
-        if (cantoData?.title && heading.textContent !== cantoData.title) heading.textContent = cantoData.title;
-        saReadingArrows(sbHead,
+      if (cantoNum && head) {
+        saReadingArrows(head,
           cantoNum > 1 ? () => saSbShowCanto(cantoNum - 1) : null,
           cantoNum < 12 ? () => saSbShowCanto(cantoNum + 1) : null);
-      } else if (importedChapterKey && heading) {
+      } else if (importedChapterKey && head) {
         const [canto, number] = importedChapterKey.split('.').map(Number);
         const chapters = importedScriptureCache.sb?.cantos.find(item => Number(item.number) === canto)?.chapters || [];
         const position = chapters.findIndex(item => Number(item.number) === number);
-        const chObj = chapters[position];
-        ensureHeaderKicker(sbHead, 'Canto ' + canto + ' · Chapter ' + number);
-        if (chObj?.title && heading.textContent !== chObj.title) heading.textContent = chObj.title;
         const open = offset => chapters[position + offset] ? () => saSbShowChapter(canto + '.' + chapters[position + offset].number) : null;
-        saReadingArrows(sbHead, open(-1), open(1));
+        saReadingArrows(head, open(-1), open(1));
       }
+      simplifyOverviewHead(head);
       sbOverview.replaceWith(parents);
+      keepSingleBreadcrumb(sbContainer, parents);
     }
     if (spiritual && !spiritual.classList.contains('studio-author-crumb')) {
       const year = spiritual.querySelector('[data-spiritual-back]')?.textContent ||
@@ -1506,19 +1539,7 @@
     }
     const bookHeading = bookLanding?.querySelector('.sa-sb-section-head');
     if (bookHeading) {
-      let copy = bookHeading.querySelector(':scope > div');
-      if (!copy) {
-        copy = document.createElement('div');
-        copy.className = 'sa-vedabase-head-copy';
-        const h = bookHeading.querySelector('h1');
-        if (h) { h.before(copy); copy.append(h); }
-      }
-      if (!copy.querySelector(':scope > .sa-sb-kicker')) {
-        const kicker = document.createElement('div');
-        kicker.className = 'sa-sb-kicker';
-        kicker.textContent = 'Śrīla Prabhupāda';
-        copy.prepend(kicker);
-      }
+      bookHeading.querySelectorAll('.sa-sb-kicker').forEach(kicker => kicker.remove());
     }
     const unifiedStandalone = Boolean(bookLanding && ['noi', 'iso'].includes(id));
     const proseHeading = host?.querySelector('.catalog-book-view[data-studio-book-index] > .spiritual-document-heading');

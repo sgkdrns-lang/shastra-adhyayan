@@ -1122,100 +1122,80 @@ html[data-studio] .shell.studio-book-context > .main .bg-breadcrumb button:hover
   color: #8f251f;
 }
 
-html[data-studio] :is(
-  .scripture-book-overview > .sa-sb-section-head,
-  .sa-bg-overview > .sa-sb-section-head,
-  .sa-sb-overview > .sa-sb-section-head,
-  .sa-cc-division-view > .sa-sb-section-head,
-  .source-chapter-verse > .sa-sb-section-head,
-  .catalog-book-view > .spiritual-document-heading
-) {
-  display: grid;
-  grid-template-columns: 36px minmax(0, 1fr) 36px;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 0 16px;
-  margin: 0 0 14px;
+html[data-studio] .scripture-book-overview > .sa-sb-section-head,
+html[data-studio] .catalog-book-view[data-studio-book-index] > .spiritual-document-heading {
+  display: block;
+  padding: 2px 0 10px;
+  margin: 0 0 8px;
   border-bottom: 1px solid #e4ded3;
+  text-align: center;
 }
-html[data-studio] :is(
-  .scripture-book-overview > .sa-sb-section-head,
-  .sa-bg-overview > .sa-sb-section-head,
-  .sa-sb-overview > .sa-sb-section-head,
-  .sa-cc-division-view > .sa-sb-section-head,
-  .source-chapter-verse > .sa-sb-section-head,
-  .catalog-book-view > .spiritual-document-heading
-) > :is(div, .sa-vedabase-head-copy) {
-  grid-column: 2;
-  grid-row: 1;
+html[data-studio] .scripture-book-overview > .sa-sb-section-head .sa-sb-kicker,
+html[data-studio] .catalog-book-view[data-studio-book-index] > .spiritual-document-heading .sa-sb-kicker {
+  display: none !important;
+}
+html[data-studio] .scripture-book-overview > .sa-sb-section-head > :is(div, .sa-vedabase-head-copy),
+html[data-studio] .catalog-book-view[data-studio-book-index] > .spiritual-document-heading > :is(div, .sa-vedabase-head-copy) {
   text-align: center;
   min-width: 0;
 }
-html[data-studio] .sa-sb-section-head > .sa-reading-arrows,
-html[data-studio] .spiritual-document-heading > .catalog-book-nav {
-  display: contents;
-}
-html[data-studio] .sa-sb-section-head > .sa-reading-arrows > button:first-child,
-html[data-studio] .spiritual-document-heading > .catalog-book-nav > button:first-child {
-  grid-column: 1;
-  grid-row: 1;
-  justify-self: start;
-}
-html[data-studio] .sa-sb-section-head > .sa-reading-arrows > button:last-child,
-html[data-studio] .spiritual-document-heading > .catalog-book-nav > button:last-child {
-  grid-column: 3;
-  grid-row: 1;
-  justify-self: end;
-}
-html[data-studio] .spiritual-document-heading > .catalog-book-nav > [data-catalog-nav="parent"],
-html[data-studio] .spiritual-document-heading > .sa-reading-actions {
-  display: none;
-}
-html[data-studio] .sa-sb-section-head > .sa-reading-arrows button,
-html[data-studio] .spiritual-document-heading > .catalog-book-nav > button {
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  border: 1px solid #e0d9ce;
-  border-radius: 999px;
-  background: #f8f5ef;
-  color: #5c5249;
-  font-size: 1.15rem;
-  line-height: 1;
-}
-html[data-studio] .sa-sb-section-head > .sa-reading-arrows button:disabled,
-html[data-studio] .spiritual-document-heading > .catalog-book-nav > button:disabled {
-  opacity: .32;
-}
-html[data-studio] .sa-sb-kicker,
-html[data-studio] .sa-sb-overview .sa-sb-kicker {
-  display: block;
-  margin: 0 0 6px;
-  text-align: center;
-  font-family: system-ui, -apple-system, sans-serif;
-  font-size: 11px;
-  letter-spacing: .16em;
-  text-transform: uppercase;
-  color: #8f251f;
-  font-weight: 700;
-}
 html[data-studio] :is(
   .scripture-book-overview > .sa-sb-section-head,
-  .sa-bg-overview > .sa-sb-section-head,
-  .sa-sb-overview > .sa-sb-section-head,
-  .sa-cc-division-view > .sa-sb-section-head,
-  .source-chapter-verse > .sa-sb-section-head,
-  .catalog-book-view > .spiritual-document-heading
-) h1,
-html[data-studio] #bgView > .bg-chapter-heading > h2,
-html[data-studio] .noi-chapter-heading > h2 {
+  .catalog-book-view[data-studio-book-index] > .spiritual-document-heading
+) h1 {
   margin: 0;
   font-family: Georgia, "Noto Serif", serif !important;
   font-weight: 400 !important;
-  font-size: clamp(25px, 3.1vw, 38px) !important;
+  font-size: clamp(22px, 2.5vw, 31px) !important;
   line-height: 1.2 !important;
   color: #1f1a16 !important;
   text-align: center;
+}
+html[data-studio] :is(.sa-sb-section-head, .spiritual-document-heading, .bg-chapter-heading).sa-overview-nav-only,
+html[data-studio-classic] :is(.sa-sb-section-head, .spiritual-document-heading, .bg-chapter-heading).sa-overview-nav-only {
+  display: flex !important;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 0 8px !important;
+  margin: 0 0 8px !important;
+  min-height: 0 !important;
+  border-bottom: 1px solid #e4ded3;
+}
+html[data-studio] .sa-overview-nav-only > :is(.sa-reading-arrows, .catalog-book-nav),
+html[data-studio-classic] .sa-overview-nav-only > :is(.sa-reading-arrows, .catalog-book-nav) {
+  display: flex !important;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  gap: 12px;
+}
+html[data-studio] .sa-overview-nav-only > :is(.sa-reading-arrows, .catalog-book-nav) button,
+html[data-studio] .bg-chapter-heading.sa-overview-nav-only > button,
+html[data-studio-classic] .sa-overview-nav-only > :is(.sa-reading-arrows, .catalog-book-nav) button,
+html[data-studio-classic] .bg-chapter-heading.sa-overview-nav-only > button {
+  width: auto !important;
+  min-width: 0 !important;
+  height: auto !important;
+  padding: 4px 4px !important;
+  border: 0 !important;
+  border-radius: 6px !important;
+  background: transparent !important;
+  color: #5c5249 !important;
+  font-family: Inter, system-ui, sans-serif !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  line-height: 1.25 !important;
+  white-space: nowrap;
+}
+html[data-studio] .sa-overview-nav-only button:hover:not(:disabled),
+html[data-studio-classic] .sa-overview-nav-only button:hover:not(:disabled) {
+  color: #1f1a16 !important;
+  text-decoration: underline;
+}
+html[data-studio] .sa-overview-nav-only button:disabled,
+html[data-studio-classic] .sa-overview-nav-only button:disabled {
+  opacity: .32 !important;
 }
 html[data-studio] .sa-sb-section-head p {
   display: none;
@@ -1243,10 +1223,20 @@ html[data-studio] .sa-cc-chapter-actions [data-cc-summary] {
 html[data-studio] .studio-flow {
   border-block-end-color: #e4ded3;
   color: #5a5047;
+  padding: 2px 0 8px;
+  margin: 0 0 8px;
 }
 html[data-studio] .studio-flow > summary {
   font-size: .9rem;
   color: #5a5047;
+}
+html[data-studio] .main > .studio-book-flow,
+html[data-studio] .scripture-book-overview > .studio-book-flow,
+html[data-studio] .catalog-book-view > .studio-book-flow {
+  margin: 0 0 8px;
+}
+html[data-studio] .sa-sb-overview {
+  padding-block: 4px 28px !important;
 }
 html[data-studio] :not(.scripture-book-overview) > .studio-chapter-translations > h2 {
   display: none;

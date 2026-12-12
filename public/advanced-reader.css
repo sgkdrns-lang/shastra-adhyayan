@@ -18,9 +18,9 @@
   border-color: #8f251f;
   color: #fff;
 }
-.sa-advanced-active > :not(.breadcrumb, .sa-advanced-panel, .sa-advanced-toggle) { display: none !important; }
-.sa-advanced-active > .breadcrumb { margin-block: 0 7px; }
-.sa-advanced-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; margin-block: 0 8px; }
+.sa-advanced-active > :not(.breadcrumb, .bg-breadcrumb, .studio-author-crumb, .sa-advanced-panel, .sa-advanced-toggle) { display: none !important; }
+.sa-advanced-active > :is(.breadcrumb, .bg-breadcrumb, .studio-author-crumb) { margin-block: 0 7px; }
+.sa-advanced-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 12px; margin-block: 0 6px; }
 .sa-advanced-header h2 { margin: 0; font-size: 1.15rem; line-height: 1.25; }
 .sa-advanced-header .soft, .sa-advanced-toggle.soft { min-height: 0; padding: 4px 9px; font-size: .84rem; line-height: 1.35; }
 .sa-advanced-panel .sa-advanced-fields {
