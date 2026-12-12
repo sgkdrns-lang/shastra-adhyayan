@@ -295,8 +295,9 @@ button,input,textarea,select{font:inherit}button{cursor:pointer;border:1px solid
 
 
 /* Theme detail pages expand into the otherwise unused chapter-contents column. */
-.shell.theme-fullscreen{grid-template-columns:230px minmax(0,1fr)}
-.shell.theme-fullscreen>.main{grid-column:2;min-width:0;width:100%;max-width:none}
+.shell.theme-fullscreen{grid-template-columns:minmax(0,1fr)}
+.shell.theme-fullscreen>.left{display:none!important}
+.shell.theme-fullscreen>.main{grid-column:1;min-width:0;width:100%;max-width:none}
 .shell.theme-fullscreen>.right{display:none!important}
 .shell.theme-fullscreen .theme-view-header{align-items:flex-start}
 .shell.theme-fullscreen .theme-passage,.shell.theme-fullscreen .theme-empty{max-width:none;width:100%}
@@ -3239,8 +3240,15 @@ filterSidebarThemes();
 
 <div id="saEditorBackdrop" class="sa-editor-backdrop" role="dialog" aria-modal="true" aria-labelledby="saEditorTitle">
  <div class="sa-editor">
+  <div class="sa-editor-resize sa-editor-resize-n" data-resize="n"></div>
+  <div class="sa-editor-resize sa-editor-resize-s" data-resize="s"></div>
+  <div class="sa-editor-resize sa-editor-resize-e" data-resize="e"></div>
+  <div class="sa-editor-resize sa-editor-resize-w" data-resize="w"></div>
+  <div class="sa-editor-resize sa-editor-resize-nw" data-resize="nw"></div>
+  <div class="sa-editor-resize sa-editor-resize-ne" data-resize="ne"></div>
+  <div class="sa-editor-resize sa-editor-resize-sw" data-resize="sw"></div>
+  <div class="sa-editor-resize sa-editor-resize-se" data-resize="se"></div>
   <div class="sa-editor-head"><h2 id="saEditorTitle">Edit scripture content</h2><button type="button" onclick="saEditorCloseX()">✕</button></div>
-  <label id="saEditorHeadingField" hidden>Title <input id="saEditorHeadingInput" type="text"></label>
   <div class="sa-editor-toolbar">
    <button onclick="saExec('bold')" title="Bold"><b>B</b></button><button onclick="saExec('italic')" title="Italic"><i>I</i></button><button onclick="saExec('underline')" title="Underline"><u>U</u></button>
    <select onchange="saExec('fontName',this.value);this.value=''"><option value="">Font family</option><option>Georgia</option><option>Arial</option><option>Times New Roman</option><option>Verdana</option></select>
@@ -3256,6 +3264,16 @@ filterSidebarThemes();
   <div id="saEditorContent" class="sa-editor-content" aria-label="Reading text" contenteditable="true" spellcheck="true"></div>
   <div class="sa-editor-foot"><button onclick="saEditorCancel()">Cancel</button><button class="primary" onclick="saEditorSave()">Save changes</button></div>
  </div>
+</div>
+
+<div id="saSlokaTitleModal" class="sa-sloka-title-backdrop" hidden>
+ <form id="saSlokaTitleForm" class="sa-sloka-title-dialog" role="dialog" aria-modal="true" aria-label="Śloka title">
+  <input id="saSlokaTitleInput" type="text" placeholder="Enter Śloka title" aria-label="Enter Śloka title">
+  <div class="sa-sloka-title-actions">
+   <button type="button" id="saSlokaTitleCancel">Cancel</button>
+   <button type="submit" class="primary">Save</button>
+  </div>
+ </form>
 </div>
 
 
@@ -3441,17 +3459,68 @@ document.addEventListener('selectionchange',()=>{
  }
 });
 function saInsertTable(){const rows=prompt('Number of rows:', '2'),cols=prompt('Number of columns:','2');if(!rows||!cols)return;let h='<table style="border-collapse:collapse;width:100%" border="1">';for(let r=0;r<Math.min(20,Math.max(1,+rows));r++){h+='<tr>';for(let c=0;c<Math.min(10,Math.max(1,+cols));c++)h+='<td style="padding:6px">&nbsp;</td>';h+='</tr>';}h+='</table><p></p>';saExec('insertHTML',h);}
+function saInstallEditorResize(){
+ const box=document.querySelector('#saEditorBackdrop > .sa-editor');
+ if(!box||box.dataset.saResizeInstalled)return;
+ box.dataset.saResizeInstalled='1';
+ box.querySelectorAll('.sa-editor-resize').forEach(handle=>{
+  handle.addEventListener('pointerdown',e=>{
+   if(e.button!==0)return;
+   e.preventDefault();e.stopPropagation();
+   const dir=handle.dataset.resize||'';
+   const rect=box.getBoundingClientRect();
+   const startX=e.clientX,startY=e.clientY;
+   const startLeft=rect.left,startTop=rect.top,startRight=rect.right,startBottom=rect.bottom,startW=rect.width,startH=rect.height;
+   box.style.position='fixed';
+   box.style.left=startLeft+'px';
+   box.style.top=startTop+'px';
+   box.style.right='auto';
+   box.style.bottom='auto';
+   box.style.margin='0';
+   box.style.width=startW+'px';
+   box.style.height=startH+'px';
+   try{handle.setPointerCapture(e.pointerId);}catch(_){}
+   const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
+   const minW=300,minH=240;
+   const onMove=ev=>{
+    const dx=ev.clientX-startX,dy=ev.clientY-startY;
+    if(dir.includes('e')){
+     box.style.width=clamp(startW+dx,minW,innerWidth-startLeft-8)+'px';
+    }
+    if(dir.includes('s')){
+     box.style.height=clamp(startH+dy,minH,innerHeight-startTop-8)+'px';
+    }
+    if(dir.includes('w')){
+     const left=clamp(startLeft+dx,8,startRight-minW);
+     box.style.left=left+'px';
+     box.style.width=(startRight-left)+'px';
+    }
+    if(dir.includes('n')){
+     const top=clamp(startTop+dy,8,startBottom-minH);
+     box.style.top=top+'px';
+     box.style.height=(startBottom-top)+'px';
+    }
+   };
+   const onUp=()=>{
+    handle.removeEventListener('pointermove',onMove);
+    handle.removeEventListener('pointerup',onUp);
+    handle.removeEventListener('pointercancel',onUp);
+   };
+   handle.addEventListener('pointermove',onMove);
+   handle.addEventListener('pointerup',onUp);
+   handle.addEventListener('pointercancel',onUp);
+  });
+ });
+}
 function saOpenEditor(title,key,element,options={}){
+ saInstallEditorResize();
  saEditorState={key,element,onSave:options.onSave};
  document.getElementById('saEditorTitle').textContent=options.heading||'Edit '+title;
- document.getElementById('saEditorHeadingField').hidden=options.contentTitle===undefined;
- document.getElementById('saEditorHeadingInput').value=options.contentTitle??'';
  const saved=key?localStorage.getItem(key):null;
  const editor=document.getElementById('saEditorContent');
  editor.classList.toggle('source-quoted-verse',!!element?.matches('.sanskrit,.noi-translit,.bg-scripture,.source-quoted-verse'));
  editor.innerHTML=options.html??element?.innerHTML??saved??'';
  window.__saEditorOpeningHTML=editor.innerHTML;
- window.__saEditorOpeningTitle=options.contentTitle??'';
  document.getElementById('saEditorBackdrop').classList.add('show');
 }
 function saCloseEditor(){document.getElementById('saEditorBackdrop').classList.remove('show');saEditorState=null;}
@@ -3916,14 +3985,21 @@ window.saOpenThemeWorkspace=function(themeOrId){
  const scriptureMatches=matches.filter(({item})=>item.sourceType!=='spiritual-master');
  const spiritualMatches=matches.filter(({item})=>item.sourceType==='spiritual-master');
  const personal=(()=>{try{return JSON.parse(localStorage.getItem(saThemePersonalKey(theme))||'[]')}catch(e){return []}})();
- const crumbs=path.length?path.map((part,i)=>i===path.length-1?`<span class="current">${esc(part.name)}</span>`:`<button type="button" onclick="saOpenThemeById('${part.id}')">${esc(part.name)}</button>`).join('<span>›</span>'):`<span class="current">${esc(theme)}</span>`;
+ const crumbs=path.length?path.map((part,i)=>i===path.length-1?`<span class="current">${esc(part.name)}</span>`:`<button type="button" onclick="saOpenThemeById('${part.id}')">${esc(part.name)}</button>`).join(' / '):`<span class="current">${esc(theme)}</span>`;
+ const modernStudio=document.documentElement.hasAttribute('data-studio');
+ const breadcrumbHtml=modernStudio
+  ? `<nav class="breadcrumb studio-author-crumb" aria-label="Collection breadcrumb"><button type="button" class="studio-crumb-button" onclick="saShowWelcome()">Home</button> / <button type="button" class="studio-crumb-button" onclick="window.saShowStudyHome?.()">Study</button> / <button type="button" class="studio-crumb-button" onclick="window.saShowThemesIndex?.()">Themes</button> / ${crumbs}</nav>`
+  : `<div class="sa-workspace-crumbs"><button type="button" onclick="returnToReader()">Scripture Library / Themes</button><span>›</span>${crumbs}</div>`;
+ const subThemesHtml=(node?.children||[]).length?`<div class="sa-workspace-subthemes">${node.children.map(child=>`<button type="button" class="soft" onclick="saOpenThemeById('${child.id}')">${esc(child.name)}</button>`).join('')}</div>`:'';
+ const nodeActionsHtml=node?`<details class="sa-theme-menu studio-theme-node-menu"><summary aria-label="Manage ${esc(theme)}" title="Manage theme">⋮</summary><div class="sa-theme-menu-pop"><button type="button" onclick="this.closest('details').open=false;saThemeAdd('${node.id}');saOpenThemeWorkspace('${node.id}')">Add Sub-theme</button><button type="button" onclick="this.closest('details').open=false;saRenameCategory('${node.id}');saOpenThemeWorkspace('${node.id}')">Edit Name</button><button type="button" class="sa-theme-delete-action" onclick="this.closest('details').open=false;saDeleteCategory('${node.id}');if(window.saShowThemesIndex){window.saShowThemesIndex();}else{returnToReader();}">Delete</button></div></details>`:'';
  main.innerHTML=`
-  <div class="sa-workspace-crumbs"><button type="button" onclick="returnToReader()">Scripture Library / Themes</button><span>›</span>${crumbs}</div>
+  ${breadcrumbHtml}
   <div class="sa-workspace-heading">
-   <div><div class="eyebrow">PERSONAL THEME LIBRARY</div><h1>${esc(theme)}</h1><div class="sub">${matches.length} tagged scripture content item${matches.length===1?'':'s'}</div></div>
+   <div><div class="eyebrow">PERSONAL THEME LIBRARY</div><h1>${esc(theme)}</h1><div class="sub">${matches.length} tagged scripture content item${matches.length===1?'':'s'}</div>${subThemesHtml}</div>
    <div class="sa-workspace-header-actions">
     <button type="button" class="primary" onclick="saWorkspaceOpenTagDialog()">＋ Add Content</button>
     <button type="button" onclick="saToggleExportMenu()">Export</button>
+    ${nodeActionsHtml}
     <div class="sa-export-menu" id="saExportMenu" hidden>
      <button type="button" onclick="saChooseExportScope('all')">Export All Content</button>
      <button type="button" onclick="saChooseExportScope('selected')">Export Selected Content</button>
@@ -4002,7 +4078,7 @@ window.saBuildExportHTML=function(items){
 
 <style id="sa-unified-editor-refinement">
 /* One compact, horizontally scrollable toolbar shared by all rich-text editors. */
-.sa-editor{width:min(1120px,96vw)!important;height:min(88vh,900px)!important}
+.sa-editor{width:min(1120px,96vw);height:min(88vh,900px);min-width:300px;min-height:240px}
 .sa-editor-toolbar{
  display:flex!important;flex-wrap:nowrap!important;align-items:center!important;
  gap:4px!important;padding:7px 10px!important;overflow-x:auto!important;overflow-y:hidden!important;
@@ -4086,13 +4162,12 @@ window.saEditCapture=function(index){
  const item=saLoadWorkspaceCaptures()[index];if(!item)return;
  saOpenEditor('',null,null,{
   heading:'Edit tagged scripture content',
-  contentTitle:item.heading||'',
   html:window.saCaptureContentHtml(item),
   onSave(html){
    const all=saLoadWorkspaceCaptures();
    const current=item.id?all.find(entry=>entry.id===item.id):all[index];
    if(!current)return;
-   current.heading=document.getElementById('saEditorHeadingInput').value.trim();
+   current.heading=item.heading||'';
    current.editedHtml=html;
    localStorage.setItem('noiCaptures',JSON.stringify(all));
    window.saOpenThemeWorkspace(window.saCurrentWorkspaceNodeId||window.saCurrentWorkspaceName);
@@ -5729,15 +5804,26 @@ window.saSbOverviewReady=true;
   const ctx=currentContext(),titles=readTitles(ctx);let current=titles[ctx.ref]||'';
   if(ctx.book==='bg'&&typeof bgHeadings!=='undefined'&&bgHeadings[ctx.ref])current=bgHeadings[ctx.ref];
   if(ctx.book==='noi'&&typeof noiHeadings!=='undefined'&&noiHeadings[(typeof noiIndex!=='undefined'?noiIndex:0)+1])current=noiHeadings[(typeof noiIndex!=='undefined'?noiIndex:0)+1];
-  if(document.documentElement.hasAttribute('data-studio')){
-   saOpenEditor('',null,null,{heading:'Śloka title · '+ctx.ref,html:esc(current),onSave(html){
-    const value=new DOMParser().parseFromString(html,'text/html').body.textContent;
-    saveVerseTitle(ctx,titles,value);
-   }});
+  const backdrop=document.getElementById('saSlokaTitleModal');
+  const form=document.getElementById('saSlokaTitleForm');
+  const input=document.getElementById('saSlokaTitleInput');
+  const cancelBtn=document.getElementById('saSlokaTitleCancel');
+  if(!backdrop||!form||!input||!cancelBtn){
+   const value=prompt('Enter Śloka title',current);if(value!==null)saveVerseTitle(ctx,titles,value);
    return;
   }
-  const value=prompt('Custom title for '+ctx.ref,current);if(value===null)return;
-  saveVerseTitle(ctx,titles,value);
+  const close=()=>{backdrop.hidden=true;};
+  input.value=current;
+  backdrop.hidden=false;
+  requestAnimationFrame(()=>{input.focus();input.select();});
+  form.onsubmit=e=>{
+   e.preventDefault();
+   saveVerseTitle(ctx,titles,input.value);
+   close();
+  };
+  cancelBtn.onclick=close;
+  backdrop.onclick=e=>{if(e.target===backdrop)close();};
+  input.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();close();}};
  }
  function saveVerseTitle(ctx,titles,value){
   if(value.trim())titles[ctx.ref]=value.trim();else delete titles[ctx.ref];localStorage.setItem(titleKey(ctx),JSON.stringify(titles));
@@ -5862,7 +5948,7 @@ window.saSbOverviewReady=true;
 
 <style id="sa-unified-editor-refinement">
 /* One compact, horizontally scrollable toolbar shared by all rich-text editors. */
-.sa-editor{width:min(1120px,96vw)!important;height:min(88vh,900px)!important}
+.sa-editor{width:min(1120px,96vw);height:min(88vh,900px);min-width:300px;min-height:240px}
 .sa-editor-toolbar{
  display:flex!important;flex-wrap:nowrap!important;align-items:center!important;
  gap:4px!important;padding:7px 10px!important;overflow-x:auto!important;overflow-y:hidden!important;
@@ -6064,12 +6150,12 @@ function renderSaved(card,c){card.querySelectorAll('.sa-saved-verse-note').forEa
  });
 }
 function open(c,index=null){
+ const existingTitle=index===null?'':readAll(c)[index]?.title||'';
  saOpenEditor('',null,null,{
   heading:(index===null?'Add note · ':'Edit note · ')+c.ref,
-  contentTitle:index===null?'':readAll(c)[index]?.title||'',
   html:index===null?'':readAll(c)[index]?.html||'',
   onSave(html){
-   const all=readAll(c),value=html.trim(),note={html:value,title:document.getElementById('saEditorHeadingInput').value.trim()};
+   const all=readAll(c),value=html.trim(),note={html:value,title:existingTitle};
    if(index===null){if(value||note.title)all.push(note);}
    else if(value||note.title)all[index]=note;
    else all.splice(index,1);
@@ -6181,7 +6267,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   };
   window.saEditorCloseX=function(){
     const el=editor();
-    if(el&&window.__saEditorOpeningHTML!==undefined&&(el.innerHTML!==window.__saEditorOpeningHTML||document.getElementById('saEditorHeadingInput').value!==window.__saEditorOpeningTitle)){
+    if(el&&window.__saEditorOpeningHTML!==undefined&&(el.innerHTML!==window.__saEditorOpeningHTML)){
       if(!window.confirm('You have unsaved changes. Close without saving?'))return;
     }
     if(el)window.__saEditorOpeningHTML=el.innerHTML;
@@ -6505,17 +6591,17 @@ body.sa-home-active .shell>.right{display:block}
 .spiritual-upload-tools p{margin:5px 0;text-align:start;overflow-wrap:anywhere}
 .spiritual-upload-tools p:empty{display:none}
 .spiritual-cloud-status{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.spiritual-year-grid{display:flex;flex-wrap:wrap;gap:10px;margin-block:1rem}
-.spiritual-year-card{display:grid;gap:4px;align-content:center;justify-items:start;text-align:left;min-width:90px;min-height:58px;padding:9px 12px;border:1px solid #0001;border-radius:12px;background:#e5f2eb;color:#24523e;cursor:pointer}
-.spiritual-year-card:nth-child(5n+2){background:#e8effb;color:#304f82}
-.spiritual-year-card:nth-child(5n+3){background:#f7ead5;color:#704a20}
-.spiritual-year-card:nth-child(5n+4){background:#f2e8f8;color:#603b76}
-.spiritual-year-card:nth-child(5n+5){background:#f8e7e5;color:#784541}
-.spiritual-year-card:is(:hover,:focus-visible){outline:2px solid currentColor;outline-offset:2px}
-.spiritual-year-card strong{font:600 21px/1.1 Georgia,serif}
-.spiritual-year-card span{font-size:13px}
+.spiritual-workspace-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:8px}
+.spiritual-workspace-top .breadcrumb{margin:0}
+.spiritual-workspace-uploads{display:flex;gap:8px;flex-wrap:wrap;margin-inline-start:auto}
+.spiritual-workspace-uploads button{min-height:0;padding:5px 11px;font-size:12px}
+.spiritual-year-workspace .spiritual-document-heading{margin:4px 0 8px}
+.spiritual-year-workspace .spiritual-document-heading h1{margin:0}
+.spiritual-year-workspace .source-archive-years{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 14px}
+.spiritual-year-workspace .source-archive-years button{min-height:0;padding:5px 11px;font-size:13px;border-radius:8px;background:var(--green2,#eaf2ec);color:var(--green,#285744);border:1px solid #d5e2d8}
+.spiritual-year-workspace .source-archive-years button[aria-pressed="true"]{background:var(--accent,#285744);color:#fff;border-color:var(--accent,#285744)}
 .spiritual-year-workspace h2{margin-bottom:.2rem;color:var(--green)}
-.spiritual-year-documents{list-style:none;margin:1rem 0;padding:0;max-width:78ch}
+.spiritual-year-documents{list-style:none;margin:8px 0 1rem;padding:0;max-width:none;width:100%}
 .spiritual-year-documents li+li{border-top:1px solid var(--line)}
 .spiritual-year-documents button{display:block;width:100%;border:0;background:transparent;text-align:start;padding:10px 12px;border-radius:6px;color:var(--ink);font:inherit;overflow-wrap:anywhere}
 .spiritual-year-documents button:is(:hover,:focus-visible){background:var(--green2);color:var(--green)}
@@ -7292,14 +7378,28 @@ function saSpiritualWorkspaceHost(){
  host.hidden=false;
  return host;
 }
+function saSpiritualDocumentMeta(doc){
+ if(!doc)return '';
+ const explicit=doc.metadata||[doc.date,doc.location].filter(Boolean).join(' – ');
+ if(explicit)return String(explicit).trim();
+ const raw=String(doc.relativePath||doc.fileName||doc.title||'').replace(/\.docx$/i,'');
+ const dateMatch=raw.match(/\b(\d{4}[-/.]\d{1,2}[-/.]\d{1,2})\b/);
+ return dateMatch?dateMatch[1]:'';
+}
 function saOpenSpiritualYear(year=''){
  const host=saSpiritualWorkspaceHost();
- host.innerHTML=`<section class="spiritual-year-workspace" data-spiritual-workspace-year="${esc(year)}">
-  <div class="breadcrumb">Scripture Library / <button type="button" data-spiritual-home>Spiritual Master</button></div>
+ host.innerHTML=`<section class="spiritual-year-workspace source-archive-view" data-spiritual-workspace-year="${esc(year)}">
+  <div class="spiritual-workspace-top">
+   <div class="breadcrumb">Scripture Library / <button type="button" data-spiritual-home>Spiritual Master</button></div>
+   <div class="spiritual-workspace-uploads">
+    <button type="button" class="soft" onclick="saChooseSpiritualUpload('spiritualFilePicker')">Upload files</button>
+    <button type="button" class="soft" onclick="saChooseSpiritualUpload('spiritualFolderPicker')">Upload folders</button>
+   </div>
+  </div>
   <div class="spiritual-document-heading"><h1>Spiritual Master Teachings</h1></div>
   <div data-spiritual-year-content></div>
  </section>`;
- host.querySelector('[data-spiritual-home]').addEventListener('click',()=>saOpenSpiritualYear());
+ host.querySelector('[data-spiritual-home]').addEventListener('click',()=>saOpenSpiritualYear(''));
  document.querySelector('.main').scrollTop=0;
  saRenderSpiritualLibrary();
 }
@@ -7307,39 +7407,48 @@ function saRenderSpiritualLibrary(){
  const workspace=activeBookId==='spiritual'?document.querySelector('#bgView:not([hidden]) [data-spiritual-workspace-year]'):null;
  if(!workspace)return;
  const groups=saSpiritualYearGroups();
- const selected=groups.find(([year])=>year===workspace.dataset.spiritualWorkspaceYear);
+ const activeYear=workspace.dataset.spiritualWorkspaceYear||'';
  const content=workspace.querySelector('[data-spiritual-year-content]');
- if(!groups.length){content.textContent='No teachings yet. Use Upload Folder to add Word files.';return;}
- if(!selected){
-  const grid=document.createElement('div');
-  grid.className='spiritual-year-grid';
-  for(const [year,docs] of groups){
-   const card=document.createElement('button');
-   card.type='button';card.className='spiritual-year-card';
-   const label=document.createElement('strong');label.textContent=year;
-   const count=document.createElement('span');count.textContent=docs.length;
-   card.setAttribute('aria-label',year+' · '+docs.length+' teachings');
-   card.append(label,count);
-   card.addEventListener('click',()=>saOpenSpiritualYear(year));
-   grid.append(card);
-  }
-  content.replaceChildren(grid);
-  return;
+ if(!groups.length){content.textContent='No teachings yet. Use Upload files or Upload folders to add Word files.';return;}
+ const selectedGroup=activeYear?groups.find(([year])=>year===activeYear):null;
+ const selectedValue=selectedGroup?selectedGroup[0]:'';
+ const yearsBar=document.createElement('div');
+ yearsBar.className='source-archive-years';
+ yearsBar.setAttribute('role','group');
+ yearsBar.setAttribute('aria-label','Filter spiritual master teachings by year');
+ const yearChoices=[['', 'All years'], ...groups.map(([y])=>[y, y])];
+ for(const [val, label] of yearChoices){
+  const btn=document.createElement('button');
+  btn.type='button';
+  btn.className='soft';
+  btn.dataset.spiritualYear=val;
+  btn.setAttribute('aria-pressed', String(val===selectedValue));
+  btn.textContent=label;
+  btn.addEventListener('click',()=>{
+   workspace.dataset.spiritualWorkspaceYear=val;
+   saRenderSpiritualLibrary();
+  });
+  yearsBar.append(btn);
  }
- const [year,docs]=selected;
- const heading=document.createElement('h2');
- heading.textContent=year;
- const count=document.createElement('p');
- count.className='mini';count.textContent=docs.length;
- count.setAttribute('aria-label',docs.length+' teachings');
+ const docs=selectedGroup
+  ? [...selectedGroup[1]].sort((a,b)=>(a.fileName||a.title).localeCompare(b.fileName||b.title))
+  : groups.flatMap(([,list])=>[...list].sort((a,b)=>(a.fileName||a.title).localeCompare(b.fileName||b.title)));
  const entries=document.createElement('ul');
- entries.className='spiritual-year-documents';
- for(const doc of docs.sort((a,b)=>(a.fileName||a.title).localeCompare(b.fileName||b.title))){
+ entries.className='spiritual-year-documents source-archive-list';
+ for(const doc of docs){
   const row=document.createElement('li');
   const button=document.createElement('button');
   button.type='button';
   const title=saSpiritualDocumentLabel(doc);
-  button.textContent=title;
+  const meta=saSpiritualDocumentMeta(doc);
+  const strong=document.createElement('strong');
+  strong.textContent=title;
+  button.append(strong);
+  if(meta){
+   const sub=document.createElement('span');
+   sub.textContent=meta;
+   button.append(sub);
+  }
   button.title=doc.relativePath?title+' · '+doc.relativePath:title;
   button.dataset.spiritualId=doc.id;
   button.addEventListener('click',()=>saOpenSpiritualDocument(doc.id));
@@ -7354,7 +7463,7 @@ function saRenderSpiritualLibrary(){
   menu.append(toggle,rename);
   row.append(button,menu);entries.append(row);
  }
- content.replaceChildren(heading,count,entries);
+ content.replaceChildren(yearsBar,entries);
 }
 async function saImportSpiritualDocuments(input){
  const files=[...input.files];
@@ -7468,7 +7577,25 @@ saRenderSpiritualLibrary();
 }
 #saEditorContent{max-inline-size:80ch;width:100%;align-self:center;overflow-wrap:anywhere}
 #saEditorBackdrop{z-index:20000}
-#saEditorHeadingField:not([hidden]){display:grid;grid-template-columns:auto 1fr;gap:10px;padding:8px 16px;align-items:center}
+.sa-editor{position:relative;min-width:300px;min-height:240px}
+.sa-editor-resize{position:absolute;z-index:25;touch-action:none}
+.sa-editor-resize-n{top:-4px;left:10px;right:10px;height:8px;cursor:ns-resize}
+.sa-editor-resize-s{bottom:-4px;left:10px;right:10px;height:8px;cursor:ns-resize}
+.sa-editor-resize-e{right:-4px;top:10px;bottom:10px;width:8px;cursor:ew-resize}
+.sa-editor-resize-w{left:-4px;top:10px;bottom:10px;width:8px;cursor:ew-resize}
+.sa-editor-resize-nw{top:-5px;left:-5px;width:12px;height:12px;cursor:nwse-resize}
+.sa-editor-resize-ne{top:-5px;right:-5px;width:12px;height:12px;cursor:nesw-resize}
+.sa-editor-resize-sw{bottom:-5px;left:-5px;width:12px;height:12px;cursor:nesw-resize}
+.sa-editor-resize-se{bottom:-5px;right:-5px;width:12px;height:12px;cursor:nwse-resize}
+.sa-sloka-title-backdrop{position:fixed;inset:0;z-index:20010;display:flex;align-items:center;justify-content:center;padding:12px;background:#17251d55}
+.sa-sloka-title-backdrop[hidden]{display:none!important}
+.sa-sloka-title-dialog{width:min(350px,calc(100vw - 24px));display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:10px;border:1px solid #e0d9ce;background:#fcfaf4;box-shadow:0 12px 32px #1e161224}
+.sa-sloka-title-dialog input{flex:1 1 auto;min-width:0;margin:0;padding:7px 10px;border:1px solid #d5cdc0;border-radius:7px;background:#fff;color:#1f1a16;font:inherit;font-size:13px}
+.sa-sloka-title-actions{display:flex;align-items:center;gap:6px;flex:0 0 auto}
+.sa-sloka-title-actions button{min-height:0;padding:6px 10px;border:0;border-radius:7px;background:transparent;color:#463e36;font:600 12px/1.2 Inter,system-ui,sans-serif;cursor:pointer}
+.sa-sloka-title-actions button.primary{background:#285744;color:#fff}
+.sa-workspace-subthemes{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.sa-workspace-subthemes button{min-height:0;padding:4px 10px;font-size:12px;border-radius:999px}
 .sa-capture-card-body{font-family:var(--reader-font-family,Georgia,"Noto Serif",serif);font-size:var(--reader-font-size,17px);line-height:var(--reader-line-height,1.65);text-align:justify}
 .sa-capture-card-body .sa-captured-shloka{text-align:center}
 .sa-reading-actions{position:relative;display:block;width:max-content;margin-inline-start:auto;flex:none;color:var(--green)}

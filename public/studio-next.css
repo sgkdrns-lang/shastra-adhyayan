@@ -17,7 +17,11 @@ html[data-studio] .shell {
   gap:20px!important;
   grid-template-columns:218px minmax(0,1fr) minmax(245px,21%)!important;
 }
-html[data-studio] .shell:is(.sa-unified-scripture-workspace,.theme-fullscreen) {grid-template-columns:218px minmax(0,1fr)!important}
+html[data-studio] .shell:is(.sa-unified-scripture-workspace) {grid-template-columns:218px minmax(0,1fr)!important}
+html[data-studio] .shell:is(.theme-fullscreen,.studio-themes-view,.studio-spiritual-view) {grid-template-columns:minmax(0,1fr)!important}
+html[data-studio] .shell:is(.theme-fullscreen,.studio-themes-view,.studio-spiritual-view) > .left {display:none!important}
+html[data-studio] .shell:is(.theme-fullscreen,.studio-themes-view,.studio-spiritual-view) > .main {grid-column:1!important;width:100%!important;max-width:none!important}
+html[data-studio] .shell:is(.studio-themes-view,.studio-spiritual-view) .source-archive-view {max-width:none!important;width:100%!important}
 html[data-studio] .shell > .left {
   padding:16px 10px!important;background:transparent!important;
   border:0!important;border-inline-end:1px solid var(--studio-line)!important;
@@ -108,8 +112,11 @@ html[data-studio] .sa-book-cover-wrap img {max-height:148px!important;width:auto
 .studio-upload {display:flex;gap:8px;flex-wrap:wrap;margin-block:8px 14px}
 html[data-studio] #saAddThemePopover {display:none!important}
 @media(max-width:1100px){
- html[data-studio] .shell,html[data-studio] .shell:is(.sa-unified-scripture-workspace,.theme-fullscreen){
+ html[data-studio] .shell,html[data-studio] .shell:is(.sa-unified-scripture-workspace){
    grid-template-columns:180px minmax(0,1fr)!important;padding-inline:14px!important;
+ }
+ html[data-studio] .shell:is(.theme-fullscreen,.studio-themes-view,.studio-spiritual-view){
+   grid-template-columns:minmax(0,1fr)!important;padding-inline:14px!important;
  }
  html[data-studio] .shell>.right {display:none!important}
 }
@@ -332,10 +339,24 @@ html[data-studio] {
   --studio-active: #f0e4da;
 }
 html[data-studio] .shell,
-html[data-studio] .shell:is(.sa-unified-scripture-workspace,.theme-fullscreen) {
+html[data-studio] .shell:is(.sa-unified-scripture-workspace) {
   grid-template-columns: 174px minmax(0, 1fr) !important;
   gap: 16px !important;
 }
+html[data-studio] .shell:is(.theme-fullscreen,.studio-themes-view,.studio-spiritual-view) {
+  grid-template-columns: minmax(0, 1fr) !important;
+  gap: 16px !important;
+}
+.studio-theme-controls { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:0 0 14px; }
+.studio-theme-search { flex:1 1 220px; max-width:340px; padding:7px 11px; border:1px solid var(--studio-line, #e3ded4); border-radius:8px; background:#fff; font:inherit; font-size:13px; }
+.studio-theme-group-head, .studio-theme-item-row { display:flex; align-items:center; justify-content:space-between; gap:4px; }
+.studio-theme-group-head > .studio-theme-title { flex:1; text-align:start; }
+.studio-theme-item-row > .studio-theme-item { flex:1; }
+.studio-theme-node-menu { position:relative; flex:0 0 auto; }
+.studio-theme-node-menu > summary { list-style:none; cursor:pointer; padding:2px 7px; border-radius:6px; color:var(--studio-muted); font-size:16px; line-height:1.2; }
+.studio-theme-node-menu > summary::-webkit-details-marker { display:none; }
+.studio-theme-node-menu > summary:hover { background:#ece4d2; }
+.studio-theme-node-menu[open] > .sa-theme-menu-pop { position:absolute; right:0; top:100%; z-index:40; }
 html[data-studio] .shell > .left > :is(.studio-contents, .studio-organization) { display: block !important; }
 html[data-studio] .shell > .right,
 html[data-studio] .studio-book-context > .left > .studio-links,
@@ -771,14 +792,17 @@ html[data-studio] #saEditorBackdrop > .sa-editor {
   position: absolute;
   right: 18px;
   bottom: 18px;
-  width: min(690px, calc(100vw - 28px)) !important;
-  height: min(620px, 74dvh) !important;
-  min-height: 0;
+  width: min(690px, calc(100vw - 28px));
+  height: min(620px, 74dvh);
+  min-width: 300px;
+  min-height: 240px;
+  max-width: calc(100vw - 16px);
+  max-height: calc(100dvh - 16px);
   border: 1px solid var(--studio-line);
 }
-html[data-studio] .sa-editor-head { cursor: move; touch-action: none; user-select: none; }
-html[data-studio] .sa-editor-toolbar { flex-wrap: wrap; max-height: 30%; overflow: auto; }
-html[data-studio] #saEditorContent { flex: 1; min-height: 0; white-space: pre-wrap; overflow: auto; }
+html[data-studio] .sa-editor-head { cursor: move; touch-action: none; user-select: none; flex: 0 0 auto; }
+html[data-studio] .sa-editor-toolbar { flex: 0 0 auto; overflow-x: auto; overflow-y: hidden; }
+html[data-studio] #saEditorContent { flex: 1 1 0; min-height: 80px; white-space: pre-wrap; overflow: auto; }
 html[data-studio] .sa-saved-note-content { white-space: pre-wrap; }
 html[data-studio] .spiritual-document-heading h1,
 html[data-studio] .sa-sb-section-head h1 { font-size: clamp(20px, 2.4vw, 34px) !important; }
@@ -790,7 +814,7 @@ html[data-studio] .sa-sb-section-head h1 { font-size: clamp(20px, 2.4vw, 34px) !
 html[data-studio] .shell:has(.studio-book-context) > .right,
 html[data-studio] .shell.studio-book-context > .right { display: none !important; }
 @media (max-width: 600px) {
-  html[data-studio] #saEditorBackdrop > .sa-editor { right: 8px; bottom: 8px; height: 66dvh !important; }
+  html[data-studio] #saEditorBackdrop > .sa-editor { right: 8px; bottom: 8px; height: 66dvh; }
 }
 html[data-studio] .catalog-book-view,
 html[data-studio] .sa-cc-division-view { max-width: none; }
