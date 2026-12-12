@@ -10,8 +10,12 @@
   const links = document.createElement('nav');
   links.className = 'studio-links';
   links.setAttribute('aria-label', 'Scripture library');
-  if (modern) sidebar.prepend(links);
-  else library.after(links);
+  if (modern) {
+    sidebar.hidden = true;
+    sidebar.setAttribute('aria-hidden', 'true');
+  } else {
+    library.after(links);
+  }
 
   const books = () => [...library.querySelectorAll('.book-entry')].map(row => ({
     id: row.querySelector('.book-children').id.slice(5),
@@ -31,7 +35,7 @@
   let randomStudyActive = false;
   const select = (id) => {
     selected = id;
-    const section = ['home', 'spiritual', 'themes', 'presentations', 'sloka-mala', 'quotes', 'favorites', 'random', 'authors', 'bhajans'].includes(id) ? id : 'prabhupada';
+    const section = ['home', 'spiritual', 'themes', 'presentations', 'sloka-mala', 'quotes', 'favorites', 'analogies', 'random', 'authors', 'bhajans'].includes(id) ? id : 'prabhupada';
     if (section !== 'random') randomStudyActive = false;
     shell.dataset.studioSection = section;
     for (const item of links.querySelectorAll('[data-studio-section]')) {
@@ -361,6 +365,7 @@
   }
   addSection('presentations', 'Presentations', list => sectionLink(list, 'My presentations', 'presentations', showPresentations));
   addSection('favorites', 'Favorites', list => sectionLink(list, 'Favorite quotes', 'favorites', () => showQuotes(true)));
+  addSection('analogies', 'Analogies', list => sectionLink(list, 'Saved analogies', 'analogies', showAnalogies));
 
   const quoteKey = 'saStudioQuotesV1';
   function savedQuotes() {
@@ -475,6 +480,74 @@
     }
     view.append(cards);
   }
+
+  const analogyKey = 'saStudioAnalogiesV1';
+  function savedAnalogies() {
+    try {
+      const records = JSON.parse(localStorage.getItem(analogyKey));
+      return Array.isArray(records) ? records : [];
+    } catch { return []; }
+  }
+
+  function showAnalogies() {
+    select('analogies');
+    const view = showIndex('studio-analogies', 'Analogies');
+    view.prepend(studioBreadcrumb('Analogies', [['Study', showStudyHome]]));
+    const items = savedAnalogies();
+    view.append(button('Add analogy', () => saOpenEditor('', null, null, {
+      heading: 'Add analogy',
+      onSave(html) {
+        const text = new DOMParser().parseFromString(html, 'text/html').body.textContent;
+        if (!text.trim()) return;
+        const item = { id: crypto.randomUUID(), text, html };
+        localStorage.setItem(analogyKey, JSON.stringify([item, ...savedAnalogies()]));
+        showAnalogies();
+      },
+    }), 'soft'));
+    if (!items.length) {
+      const note = document.createElement('p');
+      note.textContent = 'No analogies added yet. Click Add analogy to record a scriptural analogy.';
+      view.append(note);
+    }
+    const cards = document.createElement('div');
+    cards.className = 'studio-quote-grid';
+    for (const item of items) {
+      const card = document.createElement('figure');
+      card.className = 'studio-quote';
+      const passage = document.createElement('blockquote');
+      if (item.html) passage.innerHTML = item.html;
+      else passage.textContent = item.text || '';
+      const copy = button('Copy analogy', async () => {
+        const text = item.text || new DOMParser().parseFromString(item.html || '', 'text/html').body.textContent;
+        try {
+          await navigator.clipboard.writeText(text);
+          copy.textContent = 'Copied';
+        } catch {
+          window.prompt('Copy this analogy', text);
+        }
+      }, 'soft');
+      card.append(passage, copy);
+      card.append(button('Edit', () => {
+        saOpenEditor('analogy', null, passage, {
+          html: item.html ?? esc(item.text || '').replaceAll('\n', '<br>'),
+          onSave(html) {
+            const plain = new DOMParser().parseFromString(html, 'text/html').body.textContent;
+            localStorage.setItem(analogyKey, JSON.stringify(savedAnalogies().map(entry =>
+              entry.id === item.id ? { ...entry, html, text: plain } : entry)));
+            showAnalogies();
+          },
+        });
+      }, 'soft'));
+      card.append(button('Remove analogy', () => {
+        if (!confirm('Remove this analogy?')) return;
+        localStorage.setItem(analogyKey, JSON.stringify(savedAnalogies().filter(entry => entry.id !== item.id)));
+        showAnalogies();
+      }, 'soft'));
+      cards.append(card);
+    }
+    view.append(cards);
+  }
+  window.saShowAnalogies = showAnalogies;
 
   const selectionTools = document.getElementById('selectionAction');
   function saveSelectedQuote(favorite = false) {
@@ -605,7 +678,7 @@
     photo.loading = 'lazy';
     return photo;
   }
-  const studyMarks = { 'sloka-mala':'✦', themes:'≡', presentations:'▣', quotes:'“', favorites:'♡', random:'↝' };
+  const studyMarks = { 'sloka-mala':'✦', themes:'≡', presentations:'▣', quotes:'“', favorites:'♡', analogies:'≈', random:'↝' };
   function entry(title, description, section, open) {
     const card = button('', () => {
       select(section);
@@ -1002,6 +1075,7 @@
     entry('My Presentations', 'Open your presentations workspace', 'presentations', showPresentations),
     entry('Quotes', 'Read and copy the passages you’ve saved', 'quotes', () => showQuotes()),
     entry('Favorites', 'Return to your favorite quotes', 'favorites', () => showQuotes(true)),
+    entry('Analogies', 'Collect and study scriptural analogies', 'analogies', showAnalogies),
   );
   landing.querySelector('.studio-themes-entry').append(entry('Open a random verse', 'Discover a verse from the Bhagavad-gītā', 'random', () => {
     const verse = bgData[Math.floor(Math.random() * bgData.length)];
@@ -1516,7 +1590,7 @@
         const flow = document.createElement('details');
         flow.className = 'studio-overview-notes studio-flow';
         const sum = document.createElement('summary');
-        sum.textContent = 'Canto Flow';
+        sum.textContent = 'Canto at a Glance';
         const flowBody = document.createElement('div');
         flowBody.className = 'studio-flow-body';
         const noteBody = document.createElement('div');
@@ -1567,14 +1641,30 @@
   const desktopSections = matchMedia('(min-width: 1051px)');
   const rightColumn = shell.querySelector(':scope > .right');
 
-  function ensureBookFlow(heading) {
+  const glanceBooks = new Set(['bg', 'sb', 'cc', 'noi', 'iso']);
+
+  function ensureBookGlance(heading, bookId) {
+    if (!glanceBooks.has(bookId)) return null;
     if (heading.nextElementSibling?.matches('.studio-book-flow')) return heading.nextElementSibling;
     const flow = document.createElement('details');
     flow.className = 'studio-book-flow studio-flow';
     const summary = document.createElement('summary');
-    summary.textContent = 'Book Flow';
+    summary.textContent = 'Book at a Glance';
     const blank = document.createElement('div');
     blank.className = 'studio-flow-body';
+    const noteBody = document.createElement('div');
+    noteBody.className = 'studio-overview-body';
+    const key = 'saStudyOverviewV1_' + bookId + '_book';
+    const refreshOverview = () => {
+      const stored = localStorage.getItem(key);
+      try { noteBody.innerHTML = JSON.parse(stored) || ''; } catch { noteBody.innerHTML = stored || ''; }
+    };
+    refreshOverview();
+    document.addEventListener('sa-cloud-study-restored', () => {
+      if (noteBody.isConnected) refreshOverview();
+    }, { once: true });
+    const edit = button('Edit overview text', () => saOpenEditor('Book Overview', key, noteBody), 'soft');
+    blank.append(noteBody, edit);
     flow.append(summary, blank);
     heading.after(flow);
     return flow;
@@ -1633,22 +1723,24 @@
       bookHeading.querySelectorAll('.sa-sb-kicker').forEach(kicker => kicker.remove());
     }
     const unifiedStandalone = Boolean(bookLanding && ['noi', 'iso'].includes(id));
-    const proseHeading = host?.querySelector('.catalog-book-view[data-studio-book-index] > .spiritual-document-heading');
-    if (authorView && proseHeading) ensureBookFlow(proseHeading);
-    if (!authorView) {
+    host?.querySelectorAll('.catalog-book-view .studio-book-flow, .catalog-book-view .studio-overview-notes').forEach(el => el.remove());
+    if (!glanceBooks.has(id)) {
+      host?.querySelectorAll('.studio-book-flow, .studio-overview-notes').forEach(el => el.remove());
+    }
+    if (!modern && !authorView) {
       if (contents.parentElement !== sidebar) sidebar.insertBefore(contents, organization.parentElement === sidebar ? organization : null);
     } else if (bookHeading && !unifiedStandalone) {
-      const flow = ensureBookFlow(bookHeading);
-      if (flow.nextElementSibling !== contents) {
+      const anchor = ensureBookGlance(bookHeading, id) || bookHeading;
+      if (anchor.nextElementSibling !== contents) {
         contents.open = true;
-        flow.after(contents);
+        anchor.after(contents);
       }
     } else {
       contents.remove();
     }
     const chapter = host?.querySelector('.studio-overview-notes, .versecard:not(.bg-frontmatter-content)');
     const knownSections = window.saCurrentChapterOrganisation?.().ctx;
-    const showSections = authorView && chapterPanel && chapter && !bookLanding &&
+    const showSections = (authorView || modern) && chapterPanel && chapter && !bookLanding &&
       knownSections?.chapter && knownSections.refs.length > 0;
     const useRightColumn = Boolean(showSections && rightColumn && desktopSections.matches);
     shell.classList.toggle('studio-classic-sections', useRightColumn);
