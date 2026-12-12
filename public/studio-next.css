@@ -798,11 +798,11 @@ html[data-studio] .catalog-book-view .source-archive-list,
 html[data-studio] .sa-cc-division-view .source-archive-list,
 html[data-studio] .sa-sb-canto-overview .sa-sb-canto-index { max-width: none; }
 html[data-studio] .studio-scripture-box {
-  background: var(--studio-paper);
-  border: 1px solid var(--studio-line);
-  border-radius: 10px;
-  padding: 10px 14px;
-  margin-block: 10px;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  margin-block: 0 16px;
 }
 html[data-studio] .studio-scripture-box > :is(.noi-devanagari, .bg-content, .sanskrit) {
   margin-block: 4px;
@@ -1100,22 +1100,25 @@ html[data-studio] .sa-cc-division-view .sa-sb-section-head > .sa-reading-arrows 
 
 /* Unified Vedabase reading aesthetic across all 25 books */
 html[data-studio] .shell.studio-book-context > .main {
-  background: #f5e6cd !important;
-  border-color: #dcc19b !important;
-  color: #1e1612;
+  background: var(--studio-paper, #fcfaf4) !important;
+  border-color: var(--studio-line, #e3ded4) !important;
+  color: #1f1a16;
 }
 html[data-studio] .shell.studio-book-context > .main .studio-author-crumb,
-html[data-studio] .shell.studio-book-context > .main .breadcrumb {
-  color: #6b4f3d;
+html[data-studio] .shell.studio-book-context > .main .breadcrumb,
+html[data-studio] .shell.studio-book-context > .main .bg-breadcrumb {
+  color: #6b5e53;
   font-size: .84rem;
-  margin-block: 0 14px;
+  margin-block: 0 12px;
 }
-html[data-studio] .shell.studio-book-context > .main .studio-crumb-button {
-  color: #6b4f3d;
+html[data-studio] .shell.studio-book-context > .main .studio-crumb-button,
+html[data-studio] .shell.studio-book-context > .main .bg-breadcrumb button {
+  color: #6b5e53;
   text-decoration: underline;
   text-underline-offset: 2px;
 }
-html[data-studio] .shell.studio-book-context > .main .studio-crumb-button:hover {
+html[data-studio] .shell.studio-book-context > .main .studio-crumb-button:hover,
+html[data-studio] .shell.studio-book-context > .main .bg-breadcrumb button:hover {
   color: #8f251f;
 }
 
@@ -1131,9 +1134,9 @@ html[data-studio] :is(
   grid-template-columns: 36px minmax(0, 1fr) 36px;
   align-items: center;
   gap: 8px;
-  padding: 6px 0 18px;
-  margin: 0 0 16px;
-  border-bottom: 1px solid #d9be97;
+  padding: 6px 0 16px;
+  margin: 0 0 14px;
+  border-bottom: 1px solid #e4ded3;
 }
 html[data-studio] :is(
   .scripture-book-overview > .sa-sb-section-head,
@@ -1173,10 +1176,10 @@ html[data-studio] .spiritual-document-heading > .catalog-book-nav > button {
   width: 32px;
   height: 32px;
   padding: 0;
-  border: 1px solid #d9be97;
+  border: 1px solid #e0d9ce;
   border-radius: 999px;
-  background: #fbf0dd;
-  color: #5a3827;
+  background: #f8f5ef;
+  color: #5c5249;
   font-size: 1.15rem;
   line-height: 1;
 }
@@ -1193,7 +1196,7 @@ html[data-studio] .sa-sb-overview .sa-sb-kicker {
   font-size: 11px;
   letter-spacing: .16em;
   text-transform: uppercase;
-  color: #942a21;
+  color: #8f251f;
   font-weight: 700;
 }
 html[data-studio] :is(
@@ -1211,7 +1214,7 @@ html[data-studio] .noi-chapter-heading > h2 {
   font-weight: 400 !important;
   font-size: clamp(25px, 3.1vw, 38px) !important;
   line-height: 1.2 !important;
-  color: #1b1410 !important;
+  color: #1f1a16 !important;
   text-align: center;
 }
 html[data-studio] .sa-sb-section-head p {
@@ -1221,7 +1224,7 @@ html[data-studio] #bgView > .bg-chapter-heading,
 html[data-studio] .noi-chapter-heading {
   padding-bottom: 14px;
   margin-bottom: 14px;
-  border-bottom: 1px solid #d9be97;
+  border-bottom: 1px solid #e4ded3;
 }
 html[data-studio] .sa-cc-chapter-actions [data-cc-begin] {
   display: none;
@@ -1230,20 +1233,20 @@ html[data-studio] .sa-cc-chapter-actions {
   margin: 0 0 10px;
 }
 html[data-studio] .sa-cc-chapter-actions [data-cc-summary] {
-  background: #fbf1e0;
-  border-color: #d2b68f;
-  color: #5b3a29;
+  background: #f8f5ef;
+  border-color: #ddd6ca;
+  color: #4f463d;
   font-size: .82rem;
   padding: 5px 11px;
 }
 
 html[data-studio] .studio-flow {
-  border-block-end-color: #dec49e;
-  color: #4f382b;
+  border-block-end-color: #e4ded3;
+  color: #5a5047;
 }
 html[data-studio] .studio-flow > summary {
   font-size: .9rem;
-  color: #6b422d;
+  color: #5a5047;
 }
 html[data-studio] :not(.scripture-book-overview) > .studio-chapter-translations > h2 {
   display: none;
@@ -1262,10 +1265,10 @@ html[data-studio] .studio-verse-summary {
   font-family: Georgia, "Noto Serif", serif;
   font-size: 1.03rem;
   line-height: 1.65;
-  color: #1e1612;
+  color: #1f1a16;
 }
 html[data-studio] .studio-verse-summary button {
-  color: #9b2c20;
+  color: #8f251f;
   font-family: system-ui, -apple-system, sans-serif;
   font-size: .9rem;
   font-weight: 700;
@@ -1285,7 +1288,7 @@ html[data-studio] .catalog-book-view .source-archive-list li button {
   width: 100%;
   padding: .62rem .2rem;
   border: 0;
-  border-bottom: 1px solid #e4cca7;
+  border-bottom: 1px solid #e6e0d5;
   border-radius: 0;
   background: transparent;
   color: #8f251f;
@@ -1295,7 +1298,7 @@ html[data-studio] .catalog-book-view .source-archive-list li button {
   text-align: start;
 }
 html[data-studio] .scripture-book-overview .studio-contents-item strong {
-  color: #1e1612;
+  color: #1f1a16;
   font-weight: 400;
 }
 html[data-studio] :is(
@@ -1304,7 +1307,7 @@ html[data-studio] :is(
   .sa-sb-canto-overview .sa-sb-canto-index li button,
   .catalog-book-view .source-archive-list li button
 ):is(:hover, :focus-visible) {
-  background: #edd7b5;
+  background: #f2ede3;
   text-decoration: none;
 }
 
@@ -1315,16 +1318,22 @@ html[data-studio] .shell.studio-book-context > .main :is(.versecard, .source-boo
   padding-inline: 0 !important;
 }
 html[data-studio] .shell.studio-book-context > .main :is(.bg-content, .noi-purport-prose, .sa-reading-body) {
-  color: #1e1612;
+  color: #1f1a16;
   font-family: Georgia, "Noto Serif", serif;
-  font-size: 1.04rem;
-  line-height: 1.72;
+  font-size: var(--reader-font-size, 17px);
+  line-height: var(--reader-line-height, 1.68);
 }
-html[data-studio] .shell.studio-book-context > .main .bg-section-label,
 html[data-studio] .shell.studio-book-context > .main .source-book-section {
-  color: #8f251f;
-  letter-spacing: .12em;
-  text-transform: uppercase;
-  font-size: .78rem;
+  color: #1f1a16;
+  text-align: center;
+  font-family: Georgia, "Noto Serif", serif;
+  font-size: 1.1rem;
   font-weight: 700;
+}
+html[data-studio] .shell.studio-book-context > .main .sa-saved-verse-note {
+  border: 0;
+  border-inline-start: 2px solid #d5c7b2;
+  border-radius: 0;
+  background: transparent;
+  padding: 6px 0 6px 12px;
 }

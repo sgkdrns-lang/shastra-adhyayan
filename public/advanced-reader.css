@@ -2,21 +2,21 @@
 .sa-view-pills { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .sa-view-pill {
   min-height: 0;
-  padding: 6px 14px;
-  border-radius: 9px;
-  border: 1px solid #d2b68f;
-  background: #fbf1e0;
-  color: #5b3a29;
-  font-size: .84rem;
+  padding: 5px 12px;
+  border-radius: 8px;
+  border: 1px solid #dbd4c8;
+  background: #f7f4ec;
+  color: #463e36;
+  font-size: .82rem;
   font-weight: 600;
   line-height: 1.35;
   cursor: pointer;
 }
-.sa-view-pill:hover { background: #f3e0c2; }
+.sa-view-pill:hover { background: #eee9dd; }
 .sa-view-pill.is-active {
   background: #8f251f;
   border-color: #8f251f;
-  color: #fffaf2;
+  color: #fff;
 }
 .sa-advanced-active > :not(.breadcrumb, .sa-advanced-panel, .sa-advanced-toggle) { display: none !important; }
 .sa-advanced-active > .breadcrumb { margin-block: 0 7px; }

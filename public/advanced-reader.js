@@ -38,7 +38,7 @@
         ...verse, open: () => goVerse(index),
       })) };
     }
-    if (book === 'bg' && !bgFrontKey && host.querySelector('.bg-chapter-heading, .sa-bg-overview')) {
+    if (book === 'bg' && !bgFrontKey && host.querySelector('.bg-chapter-heading, .sa-bg-overview, .bg-verse-nav')) {
       const chapter = Number(host.querySelector('[data-bg-chapter]')?.dataset.bgChapter) || bgChapter;
       return { key: 'bg/' + chapter, title: 'Chapter ' + chapter + ' — ' + bgChapterTitles[chapter],
         records: async () => bgRecordsForChapter(chapter).map(verse => ({

@@ -1251,11 +1251,10 @@
     const chapter = host.querySelector('.sa-bg-overview[data-bg-chapter]');
     const bgTrail = activeBookId === 'bg' && !bgFrontKey && host.querySelector(':scope > .bg-breadcrumb');
     if (bgTrail && host.querySelector('.bg-verse-nav')) {
-      const heading = host.querySelector('.bg-chapter-heading h2');
-      if (heading && !heading.querySelector('button')) {
-        const number = bgChapter;
-        heading.replaceChildren(button(gitaTitle(number), () => saBgShowChapterOverview(number), 'studio-chapter-link'));
-      }
+      const bookCrumb = bgTrail.querySelector('button[onclick*="breadcrumbNavigate"][onclick*="book"]');
+      if (bookCrumb) bookCrumb.onclick = saBgShowBookOverview;
+      const chapCrumb = bgTrail.querySelector('[data-bg-chapter-crumb]');
+      if (chapCrumb) chapCrumb.className = 'studio-crumb-button';
     }
     const chapterWords = ['', 'ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN', 'EIGHT', 'NINE', 'TEN', 'ELEVEN', 'TWELVE', 'THIRTEEN', 'FOURTEEN', 'FIFTEEN', 'SIXTEEN', 'SEVENTEEN', 'EIGHTEEN'];
     const ensureHeaderKicker = (head, kickerText) => {
@@ -1314,8 +1313,10 @@
           bookCrumb?.after(' / ', divButton);
         }
         const open = ctx.selected >= 0 ? () => showLocalCcChapter(path, ctx.title, ctx.pages) : null;
-        const heading = cc.querySelector('.sa-sb-section-head h1, .bg-chapter-heading h2, h2');
-        appendCurrentChapter(trail, heading?.textContent || ctx.title, open);
+        const heading = cc.querySelector('.sa-sb-section-head h1, h2');
+        const chapSub = ctx.title.replace(/^Chapter\s+\d+\s*[:—-]?\s*/i, '').trim();
+        const crumbText = ctx.selected >= 0 ? ('Chapter ' + path.split('/')[1] + (chapSub ? ' — ' + chapSub : '')) : (heading?.textContent || ctx.title);
+        appendCurrentChapter(trail, crumbText, open);
       }
     }
     const sbFront = activeBookId === 'sb' && host.querySelector('[data-sb-frontmatter]');
