@@ -214,8 +214,8 @@
     const chapter = context(host);
     if (!chapter) return;
     const index = element('section', 'studio-chapter-translations');
-    const status = element('p', '', 'Loading ślokas…');
-    index.append(element('h2', '', 'Ślokas'), status);
+    const status = element('p', '', standalone ? 'Loading contents…' : 'Loading ślokas…');
+    index.append(element('h2', '', standalone ? 'Contents' : 'Ślokas'), status);
     const title = standalone ? (activeBookId === 'noi' ? 'Texts Overview' : 'Mantra Overview') : 'Chapter Overview';
     const notes = element('details', 'studio-overview-notes studio-flow');
     const body = element('div', 'studio-overview-body');
@@ -232,13 +232,22 @@
     const edit = control('Edit overview text', () => saOpenEditor(title, key, body));
     const flowBody = element('div', 'studio-flow-body');
     flowBody.append(body, edit);
-    notes.append(element('summary', '', standalone ? title : 'Chapter Flow'), flowBody);
+    notes.append(element('summary', '', standalone ? 'Book Flow' : 'Chapter Flow'), flowBody);
     const heading = overview.querySelector(':scope > .sa-sb-section-head, :scope > h2');
     if (heading) heading.after(notes);
     else overview.prepend(notes);
     overview.append(index);
     try {
-      const verses = await chapter.records(new Set(['translation']));
+      let verses = await chapter.records(new Set(['translation']));
+      if (standalone && activeBookId === 'noi') {
+        verses = [{ reference: 'Preface', translation: '', open: () => openNoiPreface() }, ...verses];
+      } else if (standalone && activeBookId === 'iso') {
+        const { iso } = await readVedabaseCatalog();
+        const intro = iso.find(page => page.slug === 'introduction');
+        if (intro) {
+          verses = [{ reference: intro.title, translation: '', open: () => openVedabaseReading('iso', intro.slug, intro.title, iso) }, ...verses];
+        }
+      }
       if (!index.isConnected) return;
       const rows = element('div', 'studio-verse-index');
       const summaries = verses.map(verse => {

@@ -1133,6 +1133,7 @@
   }
 
   function contentsRows(panel) {
+    const authorView = shell.dataset.studioSection === 'prabhupada';
     if (renderedBook === 'bg') {
       return [...panel.querySelectorAll('.bg-front-row,.bg-chapter-row')].map(source => {
         if (!source.matches('.bg-chapter-row')) return contentsItem(source);
@@ -1143,6 +1144,26 @@
         name.textContent = source.dataset.tooltip || label;
         chapter.append(name);
         return chapter;
+      });
+    }
+    if (authorView && renderedBook === 'sb') {
+      return [...panel.querySelectorAll('.imported-canto-row')].map(source => {
+        const canto = Number(source.dataset.toggleCanto);
+        const label = source.querySelector('strong')?.textContent || ('Canto ' + canto);
+        const item = button(label, () => saSbShowCanto(canto), 'studio-contents-item');
+        if (source.dataset.tooltip) {
+          const name = document.createElement('strong');
+          name.textContent = source.dataset.tooltip;
+          item.append(name);
+        }
+        return item;
+      });
+    }
+    if (authorView && renderedBook === 'cc') {
+      const slugs = ['adi', 'madhya', 'antya'];
+      return [...panel.querySelectorAll('.vedabase-book-tree > details > summary')].map((source, index) => {
+        const title = source.textContent.trim();
+        return button(title, () => saCcShowDivision(slugs[index] || 'adi'), 'studio-contents-item');
       });
     }
     return [...panel.querySelectorAll('button,summary')].filter(source => {
@@ -1236,6 +1257,25 @@
         heading.replaceChildren(button(gitaTitle(number), () => saBgShowChapterOverview(number), 'studio-chapter-link'));
       }
     }
+    const ccDiv = activeBookId === 'cc' && host.querySelector('.sa-cc-division-view');
+    if (ccDiv) {
+      const divSlug = ccDiv.dataset.ccDivision;
+      const divisions = [['adi', 'Ādi-līlā'], ['madhya', 'Madhya-līlā'], ['antya', 'Antya-līlā']];
+      const divIndex = divisions.findIndex(([slug]) => slug === divSlug);
+      const trail = ccDiv.querySelector(':scope > .bg-breadcrumb');
+      if (trail && !trail.classList.contains('studio-author-crumb') && divIndex >= 0) {
+        const parents = studioBreadcrumb('Śrī Caitanya-caritāmṛta', [['Śrīla Prabhupāda', showAuthor], ['Books', showBooks]]);
+        parents.lastElementChild.replaceWith(button('Śrī Caitanya-caritāmṛta', () => activateBook('cc'), 'studio-crumb-button'));
+        appendCurrentChapter(parents, divisions[divIndex][1]);
+        trail.replaceWith(parents);
+      }
+      const head = ccDiv.querySelector('.sa-sb-section-head');
+      if (head && !head.querySelector('.sa-reading-arrows') && divIndex >= 0) {
+        saReadingArrows(head,
+          divIndex > 0 ? () => saCcShowDivision(divisions[divIndex - 1][0]) : null,
+          divIndex + 1 < divisions.length ? () => saCcShowDivision(divisions[divIndex + 1][0]) : null);
+      }
+    }
     const cc = activeBookId === 'cc' && sourceReadingContext && host.querySelector('.source-chapter-verse');
     if (cc) {
       const ctx = sourceReadingContext;
@@ -1243,9 +1283,30 @@
       const page = ctx.pages[0];
       if (trail && page) {
         const path = ctx.key.replace('.', '/');
+        const divSlug = path.split('/')[0];
+        const divTitle = { adi: 'Ādi-līlā', madhya: 'Madhya-līlā', antya: 'Antya-līlā' }[divSlug];
+        if (divTitle && !trail.querySelector('[data-studio-cc-division]')) {
+          const bookCrumb = trail.querySelector('button[onclick*="breadcrumbNavigate"][onclick*="book"]');
+          const divButton = button(divTitle, () => saCcShowDivision(divSlug), 'studio-crumb-button');
+          divButton.dataset.studioCcDivision = '';
+          bookCrumb?.after(' / ', divButton);
+        }
         const open = ctx.selected >= 0 ? () => showLocalCcChapter(path, ctx.title, ctx.pages) : null;
         const heading = cc.querySelector('.bg-chapter-heading h2, h2');
         appendCurrentChapter(trail, heading?.textContent || ctx.title, open);
+      }
+    }
+    const sbFront = activeBookId === 'sb' && host.querySelector('[data-sb-frontmatter]');
+    if (sbFront) {
+      const trail = host.querySelector(':scope > .breadcrumb:not(.studio-author-crumb)');
+      if (trail) {
+        const parents = studioBreadcrumb('Canto 1', [
+          ['Śrīla Prabhupāda', showAuthor], ['Books', showBooks], ['Śrīmad-Bhāgavatam', saSbShowBook],
+        ]);
+        parents.lastElementChild.replaceWith(button('Canto 1', () => saSbShowCanto(1), 'studio-crumb-button'));
+        const heading = host.querySelector('.bg-chapter-heading h2');
+        if (heading) appendCurrentChapter(parents, heading.textContent);
+        trail.replaceWith(parents);
       }
     }
     const sbReading = activeBookId === 'sb' && importedChapterKey && host.querySelector('.sb-verse-reader');
@@ -1276,7 +1337,7 @@
         if (path) {
           parents.push([book.title, () => saOpenCatalogBookPage(book.id)]);
           const parent = path.replace(/[^/]+\/$/, '');
-          if (parent) parents.push(['Contents', () => saOpenCatalogBookPage(book.id, parent)]);
+          if (parent) parents.push([prose.dataset.catalogParentTitle || 'Contents', () => saOpenCatalogBookPage(book.id, parent)]);
         }
         prose.replaceWith(studioBreadcrumb(path ? host.querySelector('.catalog-book-view h1').textContent : book.title, parents));
       }
@@ -1298,13 +1359,36 @@
       }
     }
     if (sbOverview) {
+      const cantoNum = Number(sbOverview.parentElement.dataset.sbCanto);
+      if (cantoNum && !sbOverview.parentElement.querySelector('.studio-overview-notes')) {
+        const head = sbOverview.parentElement.querySelector('.sa-sb-section-head');
+        const flow = document.createElement('details');
+        flow.className = 'studio-overview-notes studio-flow';
+        const sum = document.createElement('summary');
+        sum.textContent = 'Canto Flow';
+        const flowBody = document.createElement('div');
+        flowBody.className = 'studio-flow-body';
+        const noteBody = document.createElement('div');
+        noteBody.className = 'studio-overview-body';
+        const key = 'saStudyOverviewV1_sb_canto_' + cantoNum;
+        const stored = localStorage.getItem(key);
+        try { noteBody.innerHTML = JSON.parse(stored) || ''; } catch { noteBody.innerHTML = stored || ''; }
+        const edit = button('Edit overview text', () => saOpenEditor('Canto ' + cantoNum + ' Overview', key, noteBody), 'soft');
+        flowBody.append(noteBody, edit);
+        flow.append(sum, flowBody);
+        head?.after(flow);
+      }
       const parents = studioBreadcrumb('Śrīmad-Bhāgavatam', [['Śrīla Prabhupāda', showAuthor], ['Books', showBooks]]);
       parents.lastElementChild.replaceWith(button('Śrīmad-Bhāgavatam', saSbShowBook, 'studio-crumb-button'));
       const cantoLink = sbOverview.querySelector('button[onclick*="saSbShowCanto"]');
       if (cantoLink) parents.append(' / ', cantoLink);
       const heading = sbOverview.parentElement.querySelector('.sa-sb-section-head h1');
       if (heading) appendCurrentChapter(parents, heading.textContent);
-      if (importedChapterKey && heading) {
+      if (cantoNum && heading) {
+        saReadingArrows(heading.closest('.sa-sb-section-head'),
+          cantoNum > 1 ? () => saSbShowCanto(cantoNum - 1) : null,
+          cantoNum < 12 ? () => saSbShowCanto(cantoNum + 1) : null);
+      } else if (importedChapterKey && heading) {
         const [canto, number] = importedChapterKey.split('.').map(Number);
         const chapters = importedScriptureCache.sb?.cantos.find(item => Number(item.number) === canto)?.chapters || [];
         const position = chapters.findIndex(item => Number(item.number) === number);
@@ -1379,15 +1463,18 @@
       if (previous) {
         const trail = studioBreadcrumb('Books', [['Śrīla Prabhupāda', showAuthor]]);
         trail.lastElementChild.replaceWith(button('Books', showBooks, 'studio-crumb-button'));
+        const bookTitle = books().find(item => item.id === id)?.title || scriptureOverviewTitles[id] || '';
+        if (bookTitle) appendCurrentChapter(trail, bookTitle);
         previous.replaceWith(trail);
       }
     }
     const bookHeading = bookLanding?.querySelector('.sa-sb-section-head');
+    const unifiedStandalone = Boolean(bookLanding && ['noi', 'iso'].includes(id));
     const proseHeading = host?.querySelector('.catalog-book-view[data-studio-book-index] > .spiritual-document-heading');
     if (authorView && proseHeading) ensureBookFlow(proseHeading);
     if (!authorView) {
       if (contents.parentElement !== sidebar) sidebar.insertBefore(contents, organization.parentElement === sidebar ? organization : null);
-    } else if (bookHeading) {
+    } else if (bookHeading && !unifiedStandalone) {
       const flow = ensureBookFlow(bookHeading);
       if (flow.nextElementSibling !== contents) {
         contents.open = true;

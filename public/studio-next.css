@@ -792,8 +792,11 @@ html[data-studio] .shell.studio-book-context > .right { display: none !important
 @media (max-width: 600px) {
   html[data-studio] #saEditorBackdrop > .sa-editor { right: 8px; bottom: 8px; height: 66dvh !important; }
 }
-html[data-studio] .catalog-book-view { max-width: none; }
-html[data-studio] .catalog-book-view .source-archive-list { max-width: none; }
+html[data-studio] .catalog-book-view,
+html[data-studio] .sa-cc-division-view { max-width: none; }
+html[data-studio] .catalog-book-view .source-archive-list,
+html[data-studio] .sa-cc-division-view .source-archive-list,
+html[data-studio] .sa-sb-canto-overview .sa-sb-canto-index { max-width: none; }
 html[data-studio] .studio-scripture-box {
   background: var(--studio-paper);
   border: 1px solid var(--studio-line);
@@ -1080,3 +1083,17 @@ html[data-studio] #bgView .bg-chapter-heading h2 > .studio-chapter-link {
 html[data-studio] :is(#bgView,#noiView) > .sa-advanced-toggle {
   margin-block-end: .75rem;
 }
+html[data-studio] .sa-book-classic-index { display: none; }
+html[data-studio] .sa-sb-canto-overview .sa-sb-canto-index { display: block !important; }
+html[data-studio] .sa-cc-division-view .sa-sb-section-head:has(> .sa-reading-arrows) {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) 40px;
+  align-items: center;
+  gap: 8px;
+}
+html[data-studio] .sa-cc-division-view .sa-sb-section-head:has(> .sa-reading-arrows) > div {
+  grid-column: 2;
+  grid-row: 1;
+  text-align: center;
+}
+html[data-studio] .sa-cc-division-view .sa-sb-section-head > .sa-reading-arrows { display: contents; }
