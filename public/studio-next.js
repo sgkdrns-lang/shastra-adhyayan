@@ -1257,6 +1257,27 @@
         heading.replaceChildren(button(gitaTitle(number), () => saBgShowChapterOverview(number), 'studio-chapter-link'));
       }
     }
+    const chapterWords = ['', 'ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN', 'EIGHT', 'NINE', 'TEN', 'ELEVEN', 'TWELVE', 'THIRTEEN', 'FOURTEEN', 'FIFTEEN', 'SIXTEEN', 'SEVENTEEN', 'EIGHTEEN'];
+    const ensureHeaderKicker = (head, kickerText) => {
+      if (!head) return;
+      let copy = head.querySelector(':scope > div');
+      if (!copy) {
+        copy = document.createElement('div');
+        copy.className = 'sa-vedabase-head-copy';
+        const headingEl = head.querySelector('h1, h2');
+        if (headingEl) {
+          headingEl.before(copy);
+          copy.append(headingEl);
+        }
+      }
+      let kicker = copy.querySelector(':scope > .sa-sb-kicker');
+      if (!kicker) {
+        kicker = document.createElement('div');
+        kicker.className = 'sa-sb-kicker';
+        copy.prepend(kicker);
+      }
+      if (kicker.textContent !== kickerText) kicker.textContent = kickerText;
+    };
     const ccDiv = activeBookId === 'cc' && host.querySelector('.sa-cc-division-view');
     if (ccDiv) {
       const divSlug = ccDiv.dataset.ccDivision;
@@ -1270,6 +1291,7 @@
         trail.replaceWith(parents);
       }
       const head = ccDiv.querySelector('.sa-sb-section-head');
+      ensureHeaderKicker(head, 'Śrī Caitanya-caritāmṛta');
       if (head && !head.querySelector('.sa-reading-arrows') && divIndex >= 0) {
         saReadingArrows(head,
           divIndex > 0 ? () => saCcShowDivision(divisions[divIndex - 1][0]) : null,
@@ -1292,7 +1314,7 @@
           bookCrumb?.after(' / ', divButton);
         }
         const open = ctx.selected >= 0 ? () => showLocalCcChapter(path, ctx.title, ctx.pages) : null;
-        const heading = cc.querySelector('.bg-chapter-heading h2, h2');
+        const heading = cc.querySelector('.sa-sb-section-head h1, .bg-chapter-heading h2, h2');
         appendCurrentChapter(trail, heading?.textContent || ctx.title, open);
       }
     }
@@ -1339,6 +1361,8 @@
           const parent = path.replace(/[^/]+\/$/, '');
           if (parent) parents.push([prose.dataset.catalogParentTitle || 'Contents', () => saOpenCatalogBookPage(book.id, parent)]);
         }
+        const proseHeading = host.querySelector('.catalog-book-view > .spiritual-document-heading');
+        ensureHeaderKicker(proseHeading, path ? (prose.dataset.catalogParentTitle || book.title) : 'Śrīla Prabhupāda');
         prose.replaceWith(studioBreadcrumb(path ? host.querySelector('.catalog-book-view h1').textContent : book.title, parents));
       }
     }
@@ -1353,7 +1377,11 @@
         newTrail.lastElementChild.replaceWith(button('Bhagavad-gītā As It Is', saBgShowBookOverview, 'studio-crumb-button'));
         const number = Number(chapter.dataset.bgChapter);
         appendCurrentChapter(newTrail, gitaTitle(number));
-        saReadingArrows(chapter.querySelector('.sa-sb-section-head'),
+        const head = chapter.querySelector('.sa-sb-section-head');
+        ensureHeaderKicker(head, 'Chapter ' + (chapterWords[number] || number));
+        const bgTitle = head?.querySelector('h1');
+        if (bgTitle && bgChapterTitles[number] && bgTitle.textContent !== bgChapterTitles[number]) bgTitle.textContent = bgChapterTitles[number];
+        saReadingArrows(head,
           number > 1 ? () => saBgShowChapterOverview(number - 1) : null,
           number < 18 ? () => saBgShowChapterOverview(number + 1) : null);
       }
@@ -1384,16 +1412,23 @@
       if (cantoLink) parents.append(' / ', cantoLink);
       const heading = sbOverview.parentElement.querySelector('.sa-sb-section-head h1');
       if (heading) appendCurrentChapter(parents, heading.textContent);
+      const sbHead = heading?.closest('.sa-sb-section-head');
       if (cantoNum && heading) {
-        saReadingArrows(heading.closest('.sa-sb-section-head'),
+        const cantoData = importedScriptureCache.sb?.cantos.find(item => Number(item.number) === cantoNum);
+        ensureHeaderKicker(sbHead, 'Śrīmad-Bhāgavatam · Canto ' + cantoNum);
+        if (cantoData?.title && heading.textContent !== cantoData.title) heading.textContent = cantoData.title;
+        saReadingArrows(sbHead,
           cantoNum > 1 ? () => saSbShowCanto(cantoNum - 1) : null,
           cantoNum < 12 ? () => saSbShowCanto(cantoNum + 1) : null);
       } else if (importedChapterKey && heading) {
         const [canto, number] = importedChapterKey.split('.').map(Number);
         const chapters = importedScriptureCache.sb?.cantos.find(item => Number(item.number) === canto)?.chapters || [];
         const position = chapters.findIndex(item => Number(item.number) === number);
+        const chObj = chapters[position];
+        ensureHeaderKicker(sbHead, 'Canto ' + canto + ' · Chapter ' + number);
+        if (chObj?.title && heading.textContent !== chObj.title) heading.textContent = chObj.title;
         const open = offset => chapters[position + offset] ? () => saSbShowChapter(canto + '.' + chapters[position + offset].number) : null;
-        saReadingArrows(heading.closest('.sa-sb-section-head'), open(-1), open(1));
+        saReadingArrows(sbHead, open(-1), open(1));
       }
       sbOverview.replaceWith(parents);
     }
@@ -1469,6 +1504,21 @@
       }
     }
     const bookHeading = bookLanding?.querySelector('.sa-sb-section-head');
+    if (bookHeading) {
+      let copy = bookHeading.querySelector(':scope > div');
+      if (!copy) {
+        copy = document.createElement('div');
+        copy.className = 'sa-vedabase-head-copy';
+        const h = bookHeading.querySelector('h1');
+        if (h) { h.before(copy); copy.append(h); }
+      }
+      if (!copy.querySelector(':scope > .sa-sb-kicker')) {
+        const kicker = document.createElement('div');
+        kicker.className = 'sa-sb-kicker';
+        kicker.textContent = 'Śrīla Prabhupāda';
+        copy.prepend(kicker);
+      }
+    }
     const unifiedStandalone = Boolean(bookLanding && ['noi', 'iso'].includes(id));
     const proseHeading = host?.querySelector('.catalog-book-view[data-studio-book-index] > .spiritual-document-heading');
     if (authorView && proseHeading) ensureBookFlow(proseHeading);

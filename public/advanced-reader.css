@@ -1,5 +1,24 @@
-.sa-advanced-toggle { margin-block: 2px 9px; }
-.sa-advanced-active > :not(.breadcrumb, .sa-advanced-panel) { display: none !important; }
+.sa-advanced-toggle { margin-block: 2px 12px; }
+.sa-view-pills { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.sa-view-pill {
+  min-height: 0;
+  padding: 6px 14px;
+  border-radius: 9px;
+  border: 1px solid #d2b68f;
+  background: #fbf1e0;
+  color: #5b3a29;
+  font-size: .84rem;
+  font-weight: 600;
+  line-height: 1.35;
+  cursor: pointer;
+}
+.sa-view-pill:hover { background: #f3e0c2; }
+.sa-view-pill.is-active {
+  background: #8f251f;
+  border-color: #8f251f;
+  color: #fffaf2;
+}
+.sa-advanced-active > :not(.breadcrumb, .sa-advanced-panel, .sa-advanced-toggle) { display: none !important; }
 .sa-advanced-active > .breadcrumb { margin-block: 0 7px; }
 .sa-advanced-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; margin-block: 0 8px; }
 .sa-advanced-header h2 { margin: 0; font-size: 1.15rem; line-height: 1.25; }

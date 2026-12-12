@@ -813,8 +813,8 @@ body.sa-home-active .shell>.main{overflow-y:auto}
 #noiCurrentSection[hidden]{display:none!important}
 </style>
 
-<link rel="stylesheet" href="/advanced-reader.css?v=2">
-<script defer src="/advanced-reader.js?v=9"></script>
+<link rel="stylesheet" href="/advanced-reader.css?v=3">
+<script defer src="/advanced-reader.js?v=10"></script>
 </head>
 <body class="sa-home-active">
 <header class="top">
@@ -2650,7 +2650,10 @@ async function saCcShowDivision(divisionSlug){
 window.saCcShowDivision=saCcShowDivision;
 function showLocalCcChapter(chapter,title,pages){
  const host=document.getElementById('bgView');
- host.innerHTML=`${bookBreadcrumb('cc',scriptureOverviewTitles.cc)}<section class="versecard source-book-reader source-chapter-verse"><h2>${esc(title)}</h2><div style="display:flex;gap:10px;flex-wrap:wrap"><button type="button" class="soft" data-cc-begin>Begin reading</button><button type="button" class="soft" data-cc-summary>Chapter Summary</button></div></section>`;
+ const [divSlug,chapNo]=String(chapter||'').split('/');
+ const lila={adi:'Ādi-līlā',madhya:'Madhya-līlā',antya:'Antya-līlā'}[divSlug]||'';
+ const cleanTitle=String(title||'').replace(/^Chapter\s+\d+\s*[:—-]\s*/i,'')||title;
+ host.innerHTML=`${bookBreadcrumb('cc',scriptureOverviewTitles.cc)}<section class="versecard source-book-reader source-chapter-verse"><div class="sa-sb-section-head"><div><div class="sa-sb-kicker">${esc((lila?lila+' · ':'')+'Chapter '+chapNo)}</div><h1>${esc(cleanTitle)}</h1></div></div><div class="sa-cc-chapter-actions" style="display:flex;gap:10px;flex-wrap:wrap"><button type="button" class="soft" data-cc-begin>Begin reading</button><button type="button" class="soft" data-cc-summary>Chapter Summary</button></div></section>`;
  host.querySelector('[data-cc-begin]').addEventListener('click',()=>{
   const first=pages[0];
   if(first)openVedabaseReading('cc',first.slug,first.title,pages);
@@ -2680,10 +2683,39 @@ async function saAddCcChapterArrows(card,chapter){
   const catalog=await readVedabaseCatalog();
   if(!card?.isConnected||activeBookId!=='cc')return;
   const chapters=catalog.cc.flatMap(division=>division.items.filter(item=>/^\d+$/.test(item.slug)).map(item=>({
-   path:division.slug+'/'+item.slug,title:division.title+' · Chapter '+item.slug
+   path:division.slug+'/'+item.slug,title:division.title+' · Chapter '+item.slug,kicker:division.title+' · Chapter '+item.slug,heading:sourceBookTitle(item)
   })));
   const index=chapters.findIndex(item=>item.path===chapter);
   if(index<0)return;
+  const openChapter=async offset=>{
+   const next=chapters[index+offset];
+   if(!next)return;
+   const host=card.parentElement;
+   const status=sbLoading(host,'Loading '+next.title+'…');
+   try{
+    const verses=await loadLocalCcChapter(next.path);
+    if(!status.isConnected||activeBookId!=='cc')return;
+    const slugs=Object.keys(verses).sort(importedCompareNumeric);
+    if(!slugs.length)throw new Error('No texts were found in this chapter.');
+    const [division,number]=next.path.split('/');
+    const lila={adi:'Ādi',madhya:'Madhya',antya:'Antya'}[division];
+    if(document.documentElement.hasAttribute('data-studio')){
+     const pages=slugs.map(slug=>({slug:next.path+'/'+slug,title:'CC '+lila+' '+number+'.'+slug}));
+     showLocalCcChapter(next.path,next.heading||next.title,pages);
+    }else await openVedabaseReading('cc',next.path+'/'+slugs[0],'CC '+lila+' '+number+'.'+slugs[0]);
+   }catch(error){
+    if(status.isConnected)sbLoadError(status,error,()=>openVedabaseReading('cc',next.path,next.title));
+   }
+  };
+  const head=card.querySelector('.sa-sb-section-head');
+  if(head){
+   const k=head.querySelector('.sa-sb-kicker'),h=head.querySelector('h1');
+   if(k)k.textContent=chapters[index].kicker;
+   if(h&&chapters[index].heading)h.textContent=chapters[index].heading;
+   head.querySelector('.sa-reading-arrows')?.remove();
+   saReadingArrows(head,index>0?()=>void openChapter(-1):null,index+1<chapters.length?()=>void openChapter(1):null);
+   return;
+  }
   const navigation=document.createElement('div');
   navigation.className='bg-chapter-heading';
   for(const [offset,name,arrow] of [[-1,'Previous chapter','‹'],[1,'Next chapter','›']]){
@@ -2692,24 +2724,7 @@ async function saAddCcChapterArrows(card,chapter){
    }
    const next=chapters[index+offset],button=document.createElement('button');
    button.type='button';button.setAttribute('aria-label',name);button.textContent=arrow;button.disabled=!next;
-   button.addEventListener('click',async()=>{
-    const host=card.parentElement;
-    const status=sbLoading(host,'Loading '+next.title+'…');
-    try{
-     const verses=await loadLocalCcChapter(next.path);
-     if(!status.isConnected||activeBookId!=='cc')return;
-     const first=Object.keys(verses).sort(importedCompareNumeric)[0];
-     if(!first)throw new Error('No texts were found in this chapter.');
-     const [division,number]=next.path.split('/');
-     const lila={adi:'Ādi',madhya:'Madhya',antya:'Antya'}[division];
-     if(document.documentElement.hasAttribute('data-studio')){
-      const pages=Object.keys(verses).sort(importedCompareNumeric).map(slug=>({slug:next.path+'/'+slug,title:'CC '+lila+' '+number+'.'+slug}));
-      showLocalCcChapter(next.path,next.title,pages);
-     }else await openVedabaseReading('cc',next.path+'/'+first,'CC '+lila+' '+number+'.'+first);
-    }catch(error){
-     if(status.isConnected)sbLoadError(status,error,()=>openVedabaseReading('cc',next.path,next.title));
-    }
-   });
+   button.addEventListener('click',()=>void openChapter(offset));
    navigation.append(button);
   }
   card.before(navigation);

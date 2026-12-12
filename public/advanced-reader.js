@@ -119,15 +119,23 @@
     if (!chosen.size) chosen.add('translation');
     const list = element('div', 'sa-advanced-verses');
     let revision = 0;
+    const setViewActive = mode => {
+      toolbar.querySelectorAll('[data-view-mode]').forEach(btn => {
+        const active = btn.dataset.viewMode === mode;
+        btn.classList.toggle('is-active', active);
+        btn.setAttribute('aria-pressed', String(active));
+      });
+    };
     const close = () => {
       revision++;
       panel.remove();
-      toolbar.hidden = false;
       host.classList.remove('sa-advanced-active');
       toolbar.setAttribute('aria-expanded', 'false');
-      const trigger = host.querySelector('.sa-unified-menu-trigger[aria-label="Shloka actions"]');
+      setViewActive('default');
+      const trigger = toolbar.querySelector('[data-view-mode="default"]') || host.querySelector('.sa-unified-menu-trigger[aria-label="Shloka actions"]');
       (trigger || toolbar).focus({preventScroll:true});
     };
+    toolbar.__saCloseAdvanced = close;
 
     async function render() {
       const request = ++revision;
@@ -193,15 +201,27 @@
       choice.append(input, ' ' + label);
       options.append(choice);
     }
-    header.append(control('Return to verse view', close));
+    header.append(control('Default View', close));
     panel.append(header, options, list);
-    toolbar.after(panel);
+    const breadcrumb = host.querySelector(':scope > .breadcrumb, :scope > .studio-author-crumb');
+    if (breadcrumb && breadcrumb.parentElement === host) breadcrumb.after(panel);
+    else toolbar.after(panel);
     host.classList.add('sa-advanced-active');
-    toolbar.hidden = true;
     toolbar.setAttribute('aria-expanded', 'true');
+    setViewActive('advanced');
     panel.tabIndex = -1;
     panel.focus({preventScroll:true});
     void render();
+  }
+
+  function vedabaseVerseLabel(verse) {
+    if (verse.verseLabel) return 'TEXT ' + String(verse.verseLabel).split('.').pop() + ':';
+    const ref = String(verse.reference || '').trim();
+    const textMatch = ref.match(/^(?:NOI|(?:BG|SB|CC)(?:\s+[^\d.]+)?\s+\d+(?:\.\d+)*\.)\s*(\d+(?:-\d+)?)$/i);
+    if (textMatch) return 'TEXT ' + textMatch[1] + ':';
+    const isoMatch = ref.match(/^(Invocation|Mantra\s+.+)$/i);
+    if (isoMatch) return isoMatch[1].toUpperCase() + ':';
+    return ref || String(verse.verseLabel || '');
   }
 
   async function renderChapterIndex(host) {
@@ -252,7 +272,7 @@
       const rows = element('div', 'studio-verse-index');
       const summaries = verses.map(verse => {
         const row = element('p', 'studio-verse-summary');
-        const reference = control(verse.reference || verse.verseLabel, verse.open);
+        const reference = control(vedabaseVerseLabel(verse), verse.open);
         const translation = element('span', '', textFor(verse, 'translation'));
         row.append(reference, translation);
         return {row, translation};
@@ -287,13 +307,24 @@
     host.querySelector(':scope > .sa-advanced-panel')?.remove();
     host.classList.remove('sa-advanced-active');
     if (!chapter) return;
-    const toolbar = control('Advanced View', () => {
+    const toolbar = element('nav', 'sa-advanced-toggle sa-view-pills');
+    toolbar.setAttribute('aria-label', 'Reading view');
+    toolbar.dataset.chapter = chapter.key;
+    toolbar.setAttribute('aria-expanded', 'false');
+    const defaultBtn = element('button', 'sa-view-pill is-active', 'Default View');
+    defaultBtn.type = 'button';
+    defaultBtn.dataset.viewMode = 'default';
+    defaultBtn.setAttribute('aria-pressed', 'true');
+    defaultBtn.addEventListener('click', () => toolbar.__saCloseAdvanced?.());
+    const advancedBtn = element('button', 'sa-view-pill', 'Advanced View');
+    advancedBtn.type = 'button';
+    advancedBtn.dataset.viewMode = 'advanced';
+    advancedBtn.setAttribute('aria-pressed', 'false');
+    advancedBtn.addEventListener('click', () => {
       if (host.querySelector('.sa-advanced-panel')) return;
       show(host, chapter, toolbar);
     });
-    toolbar.classList.add('sa-advanced-toggle');
-    toolbar.dataset.chapter = chapter.key;
-    toolbar.setAttribute('aria-expanded', 'false');
+    toolbar.append(defaultBtn, advancedBtn);
     const breadcrumb = host.querySelector(':scope > .breadcrumb');
     if (breadcrumb && !document.documentElement.hasAttribute('data-studio')) breadcrumb.after(toolbar);
     else host.prepend(toolbar);

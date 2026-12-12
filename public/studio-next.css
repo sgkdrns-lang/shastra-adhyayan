@@ -950,7 +950,7 @@ html[data-studio] .studio-verse-index {
   flex-wrap: wrap;
 }
 html[data-studio] .sa-sb-overview:not(.scripture-book-overview):has(> .studio-overview-notes) > :is(.sa-sb-hero,.sa-sb-overview-panels,.sa-sb-source-summary,.sa-sb-note,.sa-sb-section,#saSbEditorMount),
-html[data-studio] .sa-sb-overview:not(.scripture-book-overview):has(> .studio-overview-notes) > .sa-sb-section-head :is(.sa-sb-edit,.sa-sb-kicker) {
+html[data-studio] .sa-sb-overview:not(.scripture-book-overview):has(> .studio-overview-notes) > .sa-sb-section-head > .sa-sb-edit {
   display: none !important;
 }
 html[data-studio] .catalog-book-nav-end { display: none; }
@@ -1097,3 +1097,234 @@ html[data-studio] .sa-cc-division-view .sa-sb-section-head:has(> .sa-reading-arr
   text-align: center;
 }
 html[data-studio] .sa-cc-division-view .sa-sb-section-head > .sa-reading-arrows { display: contents; }
+
+/* Unified Vedabase reading aesthetic across all 25 books */
+html[data-studio] .shell.studio-book-context > .main {
+  background: #f5e6cd !important;
+  border-color: #dcc19b !important;
+  color: #1e1612;
+}
+html[data-studio] .shell.studio-book-context > .main .studio-author-crumb,
+html[data-studio] .shell.studio-book-context > .main .breadcrumb {
+  color: #6b4f3d;
+  font-size: .84rem;
+  margin-block: 0 14px;
+}
+html[data-studio] .shell.studio-book-context > .main .studio-crumb-button {
+  color: #6b4f3d;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+html[data-studio] .shell.studio-book-context > .main .studio-crumb-button:hover {
+  color: #8f251f;
+}
+
+html[data-studio] :is(
+  .scripture-book-overview > .sa-sb-section-head,
+  .sa-bg-overview > .sa-sb-section-head,
+  .sa-sb-overview > .sa-sb-section-head,
+  .sa-cc-division-view > .sa-sb-section-head,
+  .source-chapter-verse > .sa-sb-section-head,
+  .catalog-book-view > .spiritual-document-heading
+) {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) 36px;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0 18px;
+  margin: 0 0 16px;
+  border-bottom: 1px solid #d9be97;
+}
+html[data-studio] :is(
+  .scripture-book-overview > .sa-sb-section-head,
+  .sa-bg-overview > .sa-sb-section-head,
+  .sa-sb-overview > .sa-sb-section-head,
+  .sa-cc-division-view > .sa-sb-section-head,
+  .source-chapter-verse > .sa-sb-section-head,
+  .catalog-book-view > .spiritual-document-heading
+) > :is(div, .sa-vedabase-head-copy) {
+  grid-column: 2;
+  grid-row: 1;
+  text-align: center;
+  min-width: 0;
+}
+html[data-studio] .sa-sb-section-head > .sa-reading-arrows,
+html[data-studio] .spiritual-document-heading > .catalog-book-nav {
+  display: contents;
+}
+html[data-studio] .sa-sb-section-head > .sa-reading-arrows > button:first-child,
+html[data-studio] .spiritual-document-heading > .catalog-book-nav > button:first-child {
+  grid-column: 1;
+  grid-row: 1;
+  justify-self: start;
+}
+html[data-studio] .sa-sb-section-head > .sa-reading-arrows > button:last-child,
+html[data-studio] .spiritual-document-heading > .catalog-book-nav > button:last-child {
+  grid-column: 3;
+  grid-row: 1;
+  justify-self: end;
+}
+html[data-studio] .spiritual-document-heading > .catalog-book-nav > [data-catalog-nav="parent"],
+html[data-studio] .spiritual-document-heading > .sa-reading-actions {
+  display: none;
+}
+html[data-studio] .sa-sb-section-head > .sa-reading-arrows button,
+html[data-studio] .spiritual-document-heading > .catalog-book-nav > button {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid #d9be97;
+  border-radius: 999px;
+  background: #fbf0dd;
+  color: #5a3827;
+  font-size: 1.15rem;
+  line-height: 1;
+}
+html[data-studio] .sa-sb-section-head > .sa-reading-arrows button:disabled,
+html[data-studio] .spiritual-document-heading > .catalog-book-nav > button:disabled {
+  opacity: .32;
+}
+html[data-studio] .sa-sb-kicker,
+html[data-studio] .sa-sb-overview .sa-sb-kicker {
+  display: block;
+  margin: 0 0 6px;
+  text-align: center;
+  font-family: system-ui, -apple-system, sans-serif;
+  font-size: 11px;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  color: #942a21;
+  font-weight: 700;
+}
+html[data-studio] :is(
+  .scripture-book-overview > .sa-sb-section-head,
+  .sa-bg-overview > .sa-sb-section-head,
+  .sa-sb-overview > .sa-sb-section-head,
+  .sa-cc-division-view > .sa-sb-section-head,
+  .source-chapter-verse > .sa-sb-section-head,
+  .catalog-book-view > .spiritual-document-heading
+) h1,
+html[data-studio] #bgView > .bg-chapter-heading > h2,
+html[data-studio] .noi-chapter-heading > h2 {
+  margin: 0;
+  font-family: Georgia, "Noto Serif", serif !important;
+  font-weight: 400 !important;
+  font-size: clamp(25px, 3.1vw, 38px) !important;
+  line-height: 1.2 !important;
+  color: #1b1410 !important;
+  text-align: center;
+}
+html[data-studio] .sa-sb-section-head p {
+  display: none;
+}
+html[data-studio] #bgView > .bg-chapter-heading,
+html[data-studio] .noi-chapter-heading {
+  padding-bottom: 14px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid #d9be97;
+}
+html[data-studio] .sa-cc-chapter-actions [data-cc-begin] {
+  display: none;
+}
+html[data-studio] .sa-cc-chapter-actions {
+  margin: 0 0 10px;
+}
+html[data-studio] .sa-cc-chapter-actions [data-cc-summary] {
+  background: #fbf1e0;
+  border-color: #d2b68f;
+  color: #5b3a29;
+  font-size: .82rem;
+  padding: 5px 11px;
+}
+
+html[data-studio] .studio-flow {
+  border-block-end-color: #dec49e;
+  color: #4f382b;
+}
+html[data-studio] .studio-flow > summary {
+  font-size: .9rem;
+  color: #6b422d;
+}
+html[data-studio] :not(.scripture-book-overview) > .studio-chapter-translations > h2 {
+  display: none;
+}
+html[data-studio] .scripture-book-overview .studio-chapter-translations > h2 {
+  font-family: system-ui, -apple-system, sans-serif;
+  font-size: .82rem;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: #8f251f;
+  margin: 10px 0 6px;
+}
+html[data-studio] .studio-verse-summary {
+  padding: .65rem 0;
+  border-bottom: 0;
+  font-family: Georgia, "Noto Serif", serif;
+  font-size: 1.03rem;
+  line-height: 1.65;
+  color: #1e1612;
+}
+html[data-studio] .studio-verse-summary button {
+  color: #9b2c20;
+  font-family: system-ui, -apple-system, sans-serif;
+  font-size: .9rem;
+  font-weight: 700;
+  letter-spacing: .02em;
+  text-decoration: none;
+  margin-inline-end: .4rem;
+}
+html[data-studio] .studio-verse-summary button:is(:hover, :focus-visible) {
+  text-decoration: underline;
+}
+
+html[data-studio] .scripture-book-overview .studio-contents-item,
+html[data-studio] .sa-cc-division-view .source-archive-list li button,
+html[data-studio] .sa-sb-canto-overview .sa-sb-canto-index li button,
+html[data-studio] .catalog-book-view .source-archive-list li button {
+  display: block;
+  width: 100%;
+  padding: .62rem .2rem;
+  border: 0;
+  border-bottom: 1px solid #e4cca7;
+  border-radius: 0;
+  background: transparent;
+  color: #8f251f;
+  font-family: Georgia, "Noto Serif", serif;
+  font-size: 1.04rem;
+  line-height: 1.45;
+  text-align: start;
+}
+html[data-studio] .scripture-book-overview .studio-contents-item strong {
+  color: #1e1612;
+  font-weight: 400;
+}
+html[data-studio] :is(
+  .scripture-book-overview .studio-contents-item,
+  .sa-cc-division-view .source-archive-list li button,
+  .sa-sb-canto-overview .sa-sb-canto-index li button,
+  .catalog-book-view .source-archive-list li button
+):is(:hover, :focus-visible) {
+  background: #edd7b5;
+  text-decoration: none;
+}
+
+html[data-studio] .shell.studio-book-context > .main :is(.versecard, .source-book-reader) {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding-inline: 0 !important;
+}
+html[data-studio] .shell.studio-book-context > .main :is(.bg-content, .noi-purport-prose, .sa-reading-body) {
+  color: #1e1612;
+  font-family: Georgia, "Noto Serif", serif;
+  font-size: 1.04rem;
+  line-height: 1.72;
+}
+html[data-studio] .shell.studio-book-context > .main .bg-section-label,
+html[data-studio] .shell.studio-book-context > .main .source-book-section {
+  color: #8f251f;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  font-size: .78rem;
+  font-weight: 700;
+}
